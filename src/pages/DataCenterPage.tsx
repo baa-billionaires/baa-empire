@@ -15,14 +15,45 @@ import {
 } from 'lucide-react';
 
 import { UaaidcModuleSwitcher } from '../components/navigation/UaaidcModuleSwitcher';
+import { GlobalNeedsMapPanel } from '../components/uadc/GlobalNeedsMapPanel';
+import { INITIAL_SOLUTION_FACTORY_STATE } from '../data/solutionFactoryInitialState';
+import { GlobalNeedDiscovery, SolutionFactoryProject } from '../types/solutionFactory';
 
 interface DataCenterPageProps {
   onNavigate?: (page: string) => void;
 }
 
 export const DataCenterPage: React.FC<DataCenterPageProps> = ({ onNavigate }) => {
+  const [discoveries, setDiscoveries] = useState<GlobalNeedDiscovery[]>(
+    INITIAL_SOLUTION_FACTORY_STATE.discoveries
+  );
+  const [projects, setProjects] = useState<SolutionFactoryProject[]>(
+    INITIAL_SOLUTION_FACTORY_STATE.projects
+  );
+
+  const loadFactoryDiscoveries = async () => {
+    try {
+      const res = await fetch('/api/solution-factory/state');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.state?.discoveries)) {
+          setDiscoveries(data.state.discoveries);
+        }
+        if (Array.isArray(data?.state?.projects)) {
+          setProjects(data.state.projects);
+        }
+      }
+    } catch {
+      // keep initial baseline discoveries cleanly if backend restarts
+    }
+  };
+
+  useEffect(() => {
+    loadFactoryDiscoveries();
+  }, []);
   const [activeRack, setActiveRack] = useState(1);
   const [computeReserved, setComputeReserved] = useState(false);
+  const [reservationConfirmed, setReservationConfirmed] = useState(false);
   const [gpuLoad, setGpuLoad] = useState(87.4);
   const [livePUE, setLivePUE] = useState(1.08);
 
@@ -93,7 +124,78 @@ export const DataCenterPage: React.FC<DataCenterPageProps> = ({ onNavigate }) =>
       </div>
 
       <div className="max-w-7xl mx-auto space-y-10">
-        {/* Real-time Telemetry Metrics Grid */}
+        {/* LIVE DATA CENTER PREVIEW & FLAGSHIP INFRASTRUCTURE SHOWCASE */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div className="lg:col-span-7 bg-zinc-950 border border-zinc-800 rounded-3xl overflow-hidden flex flex-col justify-between">
+            <img
+              src="/assets/aistudio/autononmous_data_center_main_preview_43fb07f4.png"
+              alt="BAA Autonomous Data Center Live Preview"
+              className="w-full h-auto object-cover"
+              referrerPolicy="no-referrer"
+            />
+            <div className="p-4 sm:p-5 border-t border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span className="text-[10px] font-mono font-bold uppercase text-emerald-400 block">
+                  LIVE DATA CENTER PREVIEW &bull; 4D AUTONOMOUS OPERATIONS
+                </span>
+                <p className="text-xs text-zinc-300 mt-0.5">
+                  DISCOVER NEEDS. BUILD SOLUTIONS. POWER THE WORLD. &bull; Preview metrics illustrate target Kainji Hydro &amp; distributed mesh architecture.
+                </p>
+              </div>
+              {onNavigate && (
+                <button
+                  onClick={() => onNavigate('uadc-lab')}
+                  className="px-4 py-2 rounded-xl bg-[#00FF88] text-black font-mono font-bold text-xs uppercase hover:brightness-110 transition cursor-pointer shrink-0 whitespace-nowrap"
+                >
+                  Open 5-Tier UADC Builder &amp; 19 Colonies
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 bg-zinc-950 border border-zinc-800 rounded-3xl overflow-hidden flex flex-col justify-between">
+            <img
+              src="/assets/aistudio/autonomous_data_center_banner_main_8cbfd540.png"
+              alt="Universal Autonomous Data Center (UADC) Flagship Ecosystem"
+              className="w-full h-auto object-cover"
+              referrerPolicy="no-referrer"
+            />
+            <div className="p-4 sm:p-5 border-t border-zinc-800 space-y-2">
+              <span className="text-[10px] font-mono font-bold uppercase text-[#FFD700] block">
+                BUILD ONCE. CONNECT GLOBALLY. COMPUTE INTELLIGENTLY.
+              </span>
+              <p className="text-xs text-zinc-400 leading-relaxed">
+                Launch Personal, Business, Institutional, Government, or Sovereign UADC portals powered by AssetMINT, 19 specialized AI agent colonies, and BaaCoin EVM settlement.
+              </p>
+              {onNavigate && (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={() => onNavigate('solution-factory')}
+                    className="w-full sm:w-auto flex-1 py-2 px-3 rounded-xl bg-[#00D4FF] text-black font-mono font-bold text-xs uppercase transition cursor-pointer"
+                  >
+                    Global Solution Factory &rarr;
+                  </button>
+                  <button
+                    onClick={() => onNavigate('uadc-lab')}
+                    className="w-full sm:w-auto flex-1 py-2 px-3 rounded-xl bg-zinc-900 border border-[#FFD700]/40 hover:border-[#FFD700] text-[#FFD700] font-mono font-bold text-xs uppercase transition cursor-pointer"
+                  >
+                    23-Module Command &rarr;
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* INTERACTIVE GLOBAL NEEDS DISCOVERY WORLD MAP DASHBOARD */}
+        <GlobalNeedsMapPanel
+          discoveries={discoveries}
+          projects={projects}
+          onRefreshState={loadFactoryDiscoveries}
+          onOpenSolutionFactory={onNavigate ? () => onNavigate('solution-factory') : undefined}
+        />
+
+        {/* Real-time Telemetry Metrics Grid (Demonstration / Target Architecture Values) */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="p-5 rounded-2xl bg-zinc-950 border border-zinc-800">
             <div className="flex items-center justify-between text-zinc-400 text-xs font-mono mb-2">
@@ -286,9 +388,27 @@ export const DataCenterPage: React.FC<DataCenterPageProps> = ({ onNavigate }) =>
                   />
                 </div>
 
+                <label className="flex items-start gap-2 text-[11px] text-zinc-300 cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={reservationConfirmed}
+                    onChange={(e) => setReservationConfirmed(e.target.checked)}
+                    required
+                    className="mt-0.5 accent-[#00D4FF]"
+                  />
+                  <span>
+                    I confirm this reservation request represents an inquiry requiring infrastructure team &amp; human commercial approval.
+                  </span>
+                </label>
+
                 <button
                   type="submit"
-                  className="w-full py-3 bg-gradient-to-r from-[#00D4FF] to-[#0080FF] text-black font-bold text-xs uppercase tracking-wider rounded-xl hover:brightness-110 active:scale-95 transition"
+                  disabled={!reservationConfirmed}
+                  className={`w-full py-3 font-bold text-xs uppercase tracking-wider rounded-xl transition ${
+                    reservationConfirmed
+                      ? 'bg-gradient-to-r from-[#00D4FF] to-[#0080FF] text-black hover:brightness-110 active:scale-95 cursor-pointer'
+                      : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
+                  }`}
                 >
                   Request Dedicated GPU Allocation
                 </button>

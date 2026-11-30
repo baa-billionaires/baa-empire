@@ -478,6 +478,16 @@ export const UdwnDashboard: React.FC<UdwnDashboardProps> = ({ onNavigate }) => {
           </div>
         </div>
 
+        {/* ENTANGLED DIGITAL ECOSYSTEM DEVICE MESH BANNER */}
+        <div className="rounded-2xl overflow-hidden border border-[#00FF88]/40 bg-black">
+          <img
+            src="/assets/aistudio/entangled_device_banner_f61d8db3.png"
+            alt="Entangled Digital Ecosystem — Phones, Laptops and All Devices Connected to UDWN"
+            className="w-full h-auto max-h-[380px] object-cover object-center"
+            referrerPolicy="no-referrer"
+          />
+        </div>
+
         {/* 4 LIVE TELEMETRY TILES */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 text-left">

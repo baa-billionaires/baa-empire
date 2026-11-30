@@ -26,6 +26,7 @@ import {
   PaymentAssetType
 } from '../../types/m2mOre';
 import { M2MGenealogyTree } from './M2MGenealogyTree';
+import { MachineLedger } from './MachineLedger';
 
 export interface M2MWorkspaceSharedProps {
   state: M2MOreState;
@@ -36,6 +37,7 @@ export interface M2MWorkspaceSharedProps {
   onApiPost: (url: string, body?: Record<string, unknown>, busyLabel?: string) => Promise<boolean>;
   onApiPatch: (url: string, body?: Record<string, unknown>, busyLabel?: string) => Promise<boolean>;
   onUpdateMachineStatus: (machineId: string, status: M2MMachine['operationalStatus']) => Promise<void>;
+  onRefresh?: () => void;
 }
 
 const MOTHER_SPECIALIZATIONS = [
@@ -77,7 +79,8 @@ export const M2MWorkspacesPrimary: React.FC<M2MWorkspaceSharedProps> = ({
   onSelectMachine,
   onApiPost,
   onApiPatch,
-  onUpdateMachineStatus
+  onUpdateMachineStatus,
+  onRefresh
 }) => {
   // Registry filter & form state
   const [registryFilter, setRegistryFilter] = useState<string>('ALL');
@@ -258,6 +261,17 @@ export const M2MWorkspacesPrimary: React.FC<M2MWorkspaceSharedProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Real-Time Verified Machine Ledger Preview */}
+        <MachineLedger
+          jobs={state.jobs}
+          machines={state.machines}
+          ledgerEntries={state.ledgerEntries}
+          contracts={state.contracts}
+          onSelectMachine={onSelectMachine}
+          onRefresh={onRefresh}
+          compact
+        />
 
         {/* Live Audit Event Stream */}
         <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
@@ -1222,6 +1236,15 @@ export const M2MWorkspacesPrimary: React.FC<M2MWorkspaceSharedProps> = ({
             Fiat USD, Internal Platform Credits, Idea-Coins, and USDC accounts are tracked independently. Zero cross-asset conflation.
           </p>
         </div>
+
+        <MachineLedger
+          jobs={state.jobs}
+          machines={state.machines}
+          ledgerEntries={state.ledgerEntries}
+          contracts={state.contracts}
+          onSelectMachine={onSelectMachine}
+          onRefresh={onRefresh}
+        />
 
         {/* Machine Segregated Accounts */}
         <div className="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-950">

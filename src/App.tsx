@@ -15,6 +15,7 @@ import { CourseDetailPage } from './pages/CourseDetailPage';
 import { LearnPage } from './pages/LearnPage';
 import { UniversityPage } from './pages/UniversityPage';
 import { DataCenterPage } from './pages/DataCenterPage';
+import { GlobalSolutionFactoryPage } from './pages/GlobalSolutionFactoryPage';
 import { ToolsPage } from './pages/ToolsPage';
 import { EbooksPage } from './pages/EbooksPage';
 import { MarketplacePage } from './pages/MarketplacePage';
@@ -59,11 +60,11 @@ import { ProjectsFundingPage } from './pages/ProjectsFundingPage';
 import { GeneralMarketplacePage } from './pages/GeneralMarketplacePage';
 import { AutonomousCyberEcoDashboard } from './components/AutonomousCyberEcoDashboard';
 import { AutonomousGrowthMafiaPage } from './pages/AutonomousGrowthMafiaPage';
+import { GrowthIntelligencePage } from './pages/GrowthIntelligencePage';
 import { GlobalDealRoomPage } from './pages/GlobalDealRoomPage';
 import { GlobalGovernanceInstitutePage } from './pages/GlobalGovernanceInstitutePage';
 import { GlobalPolicyObservatoryPage } from './pages/GlobalPolicyObservatoryPage';
 import { AIRecruiterPortal } from './components/AIRecruiterPortal';
-import { SpotlightNewsDrawer } from './components/SpotlightNewsDrawer';
 import { AmbienceProvider } from './context/AmbienceContext';
 import { AmbienceBackground } from './components/AmbienceBackground';
 import { AmbienceCustomizerModal } from './components/AmbienceCustomizerModal';
@@ -227,6 +228,16 @@ function AppContent() {
         return;
       }
 
+      if (window.location.pathname === '/growth-intelligence' || window.location.pathname === '/growth-os') {
+        navigateTo('growth-intelligence');
+        return;
+      }
+
+      if (window.location.pathname === '/solution-factory' || window.location.pathname === '/global-solution-factory') {
+        navigateTo('solution-factory');
+        return;
+      }
+
       const hash = window.location.hash.replace('#', '');
       if (hash) {
         if (hash.startsWith('learn/')) {
@@ -268,9 +279,9 @@ function AppContent() {
           'whatsapp-closer', 'whatsapp-contacts', 'translations', 
           'course-studio', 'bulk-videos', 'ai-workforce', 'omni-ad-swarm', 'exchange', 'cyber-eco', 'referrals', 'projects', 'general-marketplace', 'growth-mafia', 'mafia',
           'mindhive-v20', 'social-hive', 'mindhive-v22', 'v22', 'kcx', 'gka', 'havc',
-          'nova-protocol', 'nova', 'm2m-ore', 'm2m', 'leads-dashboard', 'leads'
+          'nova-protocol', 'nova', 'm2m-ore', 'm2m', 'leads-dashboard', 'leads', 'growth-intelligence', 'growth-os', 'solution-factory'
         ].includes(hash)) {
-          navigateTo(hash === 'library' ? 'ebooks' : (hash === 'mafia' ? 'growth-mafia' : (hash === 'aurum' ? 'aurum-colony' : (hash === 'mind-hive' ? 'genesis' : (hash === 'v22' ? 'mindhive-v22' : (hash === 'nova' ? 'nova-protocol' : (hash === 'm2m' ? 'm2m-ore' : (hash === 'leads' ? 'leads-dashboard' : hash))))))));
+          navigateTo(hash === 'library' ? 'ebooks' : (hash === 'mafia' ? 'growth-mafia' : (hash === 'aurum' ? 'aurum-colony' : (hash === 'mind-hive' ? 'genesis' : (hash === 'v22' ? 'mindhive-v22' : (hash === 'nova' ? 'nova-protocol' : (hash === 'm2m' ? 'm2m-ore' : (hash === 'leads' ? 'leads-dashboard' : (hash === 'growth-os' ? 'growth-intelligence' : hash)))))))));
         }
       }
 
@@ -391,7 +402,11 @@ function AppContent() {
           <UADCLab onNavigate={handleNav} initialTab="uaaig" />
         )}
 
-        {(currentPage === 'uadc-lab' || currentPage === 'udwn') && (
+        {currentPage === 'uadc-lab' && (
+          <UADCLab onNavigate={handleNav} initialTab="uadc-command" />
+        )}
+
+        {currentPage === 'udwn' && (
           <UADCLab onNavigate={handleNav} initialTab="udwn" />
         )}
 
@@ -471,6 +486,10 @@ function AppContent() {
           <AutonomousGrowthMafiaPage onNavigate={handleNav} />
         )}
 
+        {(currentPage === 'growth-intelligence' || currentPage === 'growth-os') && (
+          <GrowthIntelligencePage onNavigate={handleNav} />
+        )}
+
         {currentPage === 'exchange' && (
           <ExchangePage />
         )}
@@ -514,6 +533,10 @@ function AppContent() {
 
         {currentPage === 'datacenter' && (
           <DataCenterPage onNavigate={handleNav} />
+        )}
+
+        {currentPage === 'solution-factory' && (
+          <GlobalSolutionFactoryPage onNavigate={handleNav} />
         )}
 
         {currentPage === 'tools' && (
@@ -737,9 +760,6 @@ function AppContent() {
             onNavigateToAcademy={() => handleNav('academy')}
           />
         )}
-        {/* Floating Spotlight & Video News Radar with Periodic Notifications */}
-        <SpotlightNewsDrawer onNavigate={handleNav} />
-
         {/* Ambience, Color, & Video Theme Customizer Floating Toolbar & Modal */}
         <AmbienceCustomizerModal />
 

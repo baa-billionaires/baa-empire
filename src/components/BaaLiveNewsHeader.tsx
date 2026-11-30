@@ -19,6 +19,11 @@ import {
   Eye,
   Maximize2
 } from 'lucide-react';
+import { useEcosystem } from '../context/EcosystemContext';
+import { SpotlightNewsDrawer } from './SpotlightNewsDrawer';
+
+export const TOPIC_BADGES = ['AI', 'Blockchain', 'Mining', 'Governance'] as const;
+export type NewsTopicBadge = (typeof TOPIC_BADGES)[number];
 
 export interface NewsItem {
   id: string;
@@ -26,6 +31,7 @@ export interface NewsItem {
   sourceRole: string;
   sourceOrg: string;
   category: 'Tech Giants' | 'Robotics & AI' | 'Government Policy' | 'Student Stars' | 'AI TV Live' | 'Featured Courses';
+  topicBadges?: NewsTopicBadge[];
   headline: string;
   fullQuote: string;
   analysis: string;
@@ -38,6 +44,46 @@ export interface NewsItem {
   relatedActionPage: string;
 }
 
+const TOPIC_BADGE_STYLES: Record<NewsTopicBadge, { idle: string; active: string }> = {
+  AI: {
+    idle: 'bg-[#00D4FF]/10 text-[#00D4FF] border-[#00D4FF]/35 hover:bg-[#00D4FF]/25 hover:border-[#00D4FF]',
+    active: 'bg-[#00D4FF] text-black border-[#00D4FF] shadow-sm shadow-[#00D4FF]/30'
+  },
+  Blockchain: {
+    idle: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/35 hover:bg-emerald-500/25 hover:border-emerald-400',
+    active: 'bg-emerald-400 text-black border-emerald-300 shadow-sm shadow-emerald-500/30'
+  },
+  Mining: {
+    idle: 'bg-[#FFD700]/10 text-[#FFD700] border-[#FFD700]/35 hover:bg-[#FFD700]/25 hover:border-[#FFD700]',
+    active: 'bg-[#FFD700] text-black border-[#FFD700] shadow-sm shadow-[#FFD700]/30'
+  },
+  Governance: {
+    idle: 'bg-violet-500/10 text-violet-300 border-violet-500/35 hover:bg-violet-500/25 hover:border-violet-400',
+    active: 'bg-violet-400 text-black border-violet-300 shadow-sm shadow-violet-500/30'
+  }
+};
+
+export const getTopicBadgesForNews = (item: NewsItem): NewsTopicBadge[] => {
+  if (item.topicBadges && item.topicBadges.length > 0) {
+    return item.topicBadges;
+  }
+  const text = `${item.headline} ${item.featuredTopic} ${item.category}`.toLowerCase();
+  const badges: NewsTopicBadge[] = [];
+  if (/\b(ai|llm|agent|robot|neural|prompt|autonomous|saas|intelligence)\b/.test(text)) {
+    badges.push('AI');
+  }
+  if (/\b(blockchain|smart contract|nft|on-chain|base l2|ledger|web3|decentralized)\b/.test(text)) {
+    badges.push('Blockchain');
+  }
+  if (/\b(mine|mining|baacoin|mint|yield|stak|token|bounty|cash flow)\b/.test(text)) {
+    badges.push('Mining');
+  }
+  if (/\b(governance|policy|grant|tender|civic|sovereign|political|compliance|african union|hipaa)\b/.test(text)) {
+    badges.push('Governance');
+  }
+  return badges.length > 0 ? badges : ['AI'];
+};
+
 export const BREAKING_NEWS_ITEMS: NewsItem[] = [
   {
     id: 'course-saas-factory-2026',
@@ -45,6 +91,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     sourceRole: 'Curriculum Director',
     sourceOrg: 'Billionaires AI Academy',
     category: 'Featured Courses',
+    topicBadges: ['AI', 'Mining'],
     headline: 'NEW COURSE: AI Autonomous SaaS Factory (Zero-Code Micro-SaaS in 24h) — Architect and deploy cash-flowing micro-SaaS with zero manual code.',
     fullQuote: '“You no longer need 6 months and venture capital to build scalable software. With autonomous prompt swarms and self-healing cloud microservices, students can deploy functional, monetized SaaS platforms in under 24 hours and mine BaaCoin continuously.”',
     analysis: 'This flagship masterclass breaks down rapid full-stack agent orchestration, auto-provisioning databases, Stripe/Paystack payment hooks, and autonomous marketing engines.',
@@ -61,6 +108,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     sourceRole: 'Senior Proposal Auditor',
     sourceOrg: 'International Tender Exchange',
     category: 'Featured Courses',
+    topicBadges: ['AI', 'Governance'],
     headline: 'NEW COURSE: Autonomous AI Grant & Global Tender Hunter — Capture $100K–$5M in non-dilutive global tech tenders with autonomous proposal synthesizers.',
     fullQuote: '“Over $120 billion in non-dilutive grant capital is allocated every year across the UN, EU, World Bank, and private foundations. Autonomous grant swarms monitor RFPs, synthesize evidence, and structure winning institutional bids.”',
     analysis: 'Students learn to deploy multi-agent synthesizers that draft compliance-verified proposals and monitor live global procurement portals.',
@@ -77,6 +125,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     sourceRole: 'AI Capital & Health Fellow',
     sourceOrg: 'Sovereign Clinical Labs',
     category: 'Featured Courses',
+    topicBadges: ['AI', 'Governance'],
     headline: 'NEW COURSE: AI Medical Assistant Clinics — Deploy compliant clinical triage, EHR synthesis, and diagnostic intake across private medical practices.',
     fullQuote: '“By pairing specialized local LLMs with doctor oversight, private clinics can reduce intake time by 75% and eliminate clinician burnout while expanding triage access to thousands of underserved patients.”',
     analysis: 'A comprehensive curriculum on HIPAA/data protection, local offline edge inference for health clinics, and automated patient diagnosis summarization.',
@@ -93,6 +142,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     sourceRole: 'Electoral Strategist',
     sourceOrg: 'Global Governance Center',
     category: 'Featured Courses',
+    topicBadges: ['AI', 'Governance'],
     headline: 'NEW COURSE: AI Political Campaign Machine — Master real-time voter sentiment telemetry, demographic micro-targeting, and multilingual speech engines.',
     fullQuote: '“Elections in the digital age demand instantaneous response to voter concerns. Autonomous civic intelligence models synthesize public debate, counter misinformation, and craft localized community engagement.”',
     analysis: 'Covers ethical sentiment monitoring, predictive demographic voter models, and ground-game mobilization pipelines.',
@@ -109,6 +159,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     sourceRole: 'Prompt Monetization Lead',
     sourceOrg: 'BaaCoin Treasury',
     category: 'Featured Courses',
+    topicBadges: ['AI', 'Mining'],
     headline: 'COURSE SPOTLIGHT: ChatGPT ATM ($100 Daily Copy-Paste Workflows) — Execute verified prompt workflows with instant 10x locked networth.',
     fullQuote: '“Turn conversational AI into daily cash flow. Over 4,200 students are already utilizing these exact prompt templates to fulfill freelance contracts and digital asset orders on autopilot.”',
     analysis: 'Hands-on practical walkthrough of highest-demand freelance micro-deliverables with live prompt labs and Learn-to-Mine token rewards.',
@@ -125,6 +176,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     sourceRole: 'Founder & CEO',
     sourceOrg: 'Tesla & xAI',
     category: 'Robotics & AI',
+    topicBadges: ['AI', 'Mining'],
     headline: 'Optimus humanoid robots will surpass human population and redefine global production — decentralized compute is the new oil.',
     fullQuote: '“Optimus will ultimately be worth more than the rest of Tesla combined. We are looking at a world where humanoid robotics paired with autonomous AI agents will create an economy of infinite abundance. But it requires decentralized, low-cost sovereign solar compute clusters.”',
     analysis: 'Elon Musk highlighted that industrial robotics combined with end-to-end neural vision models will automate 80% of manufacturing by 2029, urging engineers to learn autonomous agent orchestration.',
@@ -142,6 +194,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     sourceRole: 'Founder & CEO',
     sourceOrg: 'Meta AI',
     category: 'Tech Giants',
+    topicBadges: ['AI'],
     headline: 'Llama 4 and open-weights intelligence empower 200M sovereign builders in Africa and emerging markets to bypass cloud monopolies.',
     fullQuote: '“Open-source AI is the single most leveling technology in human history. By making frontier intelligence freely downloadable, developers in Lagos, Nairobi, and Cairo can build sovereign multi-million dollar agent companies without paying massive cloud tolls.”',
     analysis: 'Zuckerberg reiterated Meta’s commitment to open-source foundation models, predicting that decentralized fine-tuned models will power specialized sovereign applications across finance and healthcare.',
@@ -159,6 +212,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     sourceRole: 'Founder & CEO',
     sourceOrg: 'NVIDIA',
     category: 'Tech Giants',
+    topicBadges: ['AI', 'Governance'],
     headline: 'Every country and university must own its data and manufacture its own intelligence — sovereign AI data centers are the modern power grid.',
     fullQuote: '“You cannot allow other countries to process your language, your culture, and your economy. Sovereign AI isn’t just national pride — it’s national infrastructure. Token generation is the new electricity.”',
     analysis: 'Jensen Huang delivered a landmark address urging African and developing economies to invest in domestic GPU clouds, directly validating the Universal Autonomous AI Data Center architecture.',
@@ -176,6 +230,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     sourceRole: 'CEO',
     sourceOrg: 'OpenAI',
     category: 'Tech Giants',
+    topicBadges: ['AI', 'Mining'],
     headline: 'Autonomous multi-agent swarms will run complete corporations in 2026 — prompt literacy is sovereign wealth.',
     fullQuote: '“We are moving from conversational chatbots to autonomous agents that execute multi-step economic tasks across weeks without supervision. One disciplined engineer with an agent fleet can now out-produce a 50-person agency.”',
     analysis: 'Sam Altman outlined the roadmap towards full agentic autonomy, reinforcing the Billionaires AI Academy curriculum of multi-agent orchestration and prompt royalty monetization.',
@@ -193,6 +248,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     sourceRole: 'Minister of Tech & African Union',
     sourceOrg: 'Pan-African Sovereign AI Alliance',
     category: 'Government Policy',
+    topicBadges: ['Governance', 'Blockchain', 'AI'],
     headline: 'African Union deploys 50,000 GPU Sovereign Grid across Nigeria, Kenya, Rwanda, and South Africa for native multilingual LLMs.',
     fullQuote: '“Africa will not remain a consumer of Western cognition. With 70% of our population under 30, our youth will train foundational models in Yoruba, Swahili, Hausa, Zulu, and Igbo to drive sovereign African GDP.”',
     analysis: 'The landmark $1.2B initiative establishes cross-border fiber and sovereign data hubs, directly integrating with university-accredited blockchain credentialing.',
@@ -210,6 +266,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     sourceRole: 'Autonomous Broadcast Anchors',
     sourceOrg: 'BAA AI TV 24/7',
     category: 'AI TV Live',
+    topicBadges: ['Mining', 'Blockchain', 'AI'],
     headline: 'BAA Live Wire: Over ₦184,000,000 in BaaCoin minted today! 1,377 autonomous recruiter leads closed, 2,400 smart contracts verified.',
     fullQuote: '“Good evening builders. Autonomous metrics just crossed a new all-time high on the Africa Blockchain & AI University subnet. 840 students completed their capstone NFTs in the last 6 hours, streaming 10x tuition back into verified wallets.”',
     analysis: 'BAA AI TV broadcasts continuous autonomous market analysis, technical deep dives, and student graduation ceremonies 24 hours a day on the decentralized broadcast network.',
@@ -227,6 +284,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     sourceRole: 'Academy Graduate & Blockchain Fellow',
     sourceOrg: 'Africa Blockchain & AI University',
     category: 'Student Stars',
+    topicBadges: ['Blockchain', 'Mining'],
     headline: 'Student Chioma minted on-chain Smart Contract Auditor NFT, claimed ₦150,000 fintech bounty, and unlocked 1,200 BaaCoin networth.',
     fullQuote: '“I joined the Academy 3 weeks ago with zero blockchain coding background. The AI Tutor Dr. Chike Obi guided my smart contract fuzzing, and yesterday I won the Paystack verification security bounty on the platform!”',
     analysis: 'Chioma’s capstone auditor NFT certificate has been permanently inscribed on the decentralized ledger, qualifying her for automatic placement in top fintech engineering cohorts.',
@@ -244,6 +302,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     sourceRole: 'CEO & Nobel Laureate',
     sourceOrg: 'Google DeepMind',
     category: 'Tech Giants',
+    topicBadges: ['AI'],
     headline: 'Generative AI will discover clean nuclear fusion catalysts and design customized vaccines in minutes before 2030.',
     fullQuote: '“AI is not just about language or code — it is the ultimate tool for accelerating the scientific method itself. We are entering an era of automated scientific discovery that will compress a century of biology into five years.”',
     analysis: 'DeepMind’s recent breakthroughs in structural biology highlight how algorithmic synthesis can solve critical human health and environmental sustainability challenges.',
@@ -262,12 +321,20 @@ interface BaaLiveNewsHeaderProps {
 }
 
 export const BaaLiveNewsHeader: React.FC<BaaLiveNewsHeaderProps> = ({ onNavigate }) => {
+  const { studentSpotlights, topStakers, projectProposals } = useEcosystem();
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [selectedStory, setSelectedStory] = useState<NewsItem | null>(null);
   const [isPlayingMarquee, setIsPlayingMarquee] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speechRate, setSpeechRate] = useState<number>(1);
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
+  const [spotlightTab, setSpotlightTab] = useState<'video' | 'students' | 'projects' | 'stakers' | 'partners'>('video');
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const openSpotlight = (tab: 'video' | 'students' | 'projects' | 'stakers' | 'partners' = 'video') => {
+    setSpotlightTab(tab);
+    setSpotlightOpen(true);
+  };
 
   // Dynamic news list supporting autonomous book release bulletins
   const [newsList, setNewsList] = useState<NewsItem[]>(() => {
@@ -327,11 +394,101 @@ export const BaaLiveNewsHeader: React.FC<BaaLiveNewsHeaderProps> = ({ onNavigate
     return () => window.removeEventListener('baa_book_autonomously_generated', handleAutoBook);
   }, []);
 
-  const categories = ['All', 'Featured Courses', 'Tech Giants', 'Robotics & AI', 'Government Policy', 'Student Stars', 'AI TV Live'];
+  const categories = [
+    'All',
+    ...TOPIC_BADGES,
+    'Spotlight',
+    'Featured Courses',
+    'Tech Giants',
+    'Robotics & AI',
+    'Government Policy',
+    'Student Stars',
+    'AI TV Live'
+  ];
 
-  const filteredNews = activeCategory === 'All'
-    ? newsList
-    : newsList.filter(item => item.category === activeCategory);
+  const isTopicBadge = (value: string): value is NewsTopicBadge =>
+    (TOPIC_BADGES as readonly string[]).includes(value);
+
+  const handleToggleCategoryFilter = (category: string, e?: React.MouseEvent) => {
+    if (e) {
+      e.stopPropagation();
+    }
+    setActiveCategory(prev => (prev === category && category !== 'All' ? 'All' : category));
+    if (scrollRef.current) {
+      scrollRef.current.scrollLeft = 0;
+    }
+  };
+
+  const spotlightItems: Array<{
+    id: string;
+    tab: 'video' | 'students' | 'projects' | 'stakers' | 'partners';
+    badge: string;
+    title: string;
+    subtitle: string;
+    detail: string;
+    avatarUrl: string;
+  }> = [
+    {
+      id: 'spot-hub',
+      tab: 'video',
+      badge: 'SPOTLIGHT',
+      title: 'BAA Global Spotlight · News & Stars',
+      subtitle: 'Video News · Student Scores · Top Stakers',
+      detail: 'Open full interactive broadcast radar, student achievements, ventures & stakers.',
+      avatarUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=200&auto=format&fit=crop&q=80'
+    },
+    ...(studentSpotlights[0]
+      ? [
+          {
+            id: `spot-student-${studentSpotlights[0].id}`,
+            tab: 'students' as const,
+            badge: 'STAR',
+            title: `Student Spotlight: ${studentSpotlights[0].name}`,
+            subtitle: `${studentSpotlights[0].cohort} · ${studentSpotlights[0].baacoin_earned.toLocaleString()} BAA`,
+            detail: studentSpotlights[0].project_lead_title,
+            avatarUrl: studentSpotlights[0].avatar_url
+          }
+        ]
+      : []),
+    ...(projectProposals[0]
+      ? [
+          {
+            id: `spot-proj-${projectProposals[0].id}`,
+            tab: 'projects' as const,
+            badge: 'VENTURE',
+            title: `Venture Spotlight: ${projectProposals[0].title}`,
+            subtitle: `${projectProposals[0].category} · ${projectProposals[0].backers_count} Backers`,
+            detail: `${Math.min(100, Math.round((projectProposals[0].total_funded_baacoin / projectProposals[0].funding_ask_baacoin) * 100))}% of ${projectProposals[0].funding_ask_baacoin.toLocaleString()} BAA goal funded.`,
+            avatarUrl: 'https://images.unsplash.com/photo-1642543492481-44e81e3914a7?w=200&auto=format&fit=crop&q=80'
+          }
+        ]
+      : []),
+    ...(topStakers[0]
+      ? [
+          {
+            id: `spot-staker-${topStakers[0].rank}`,
+            tab: 'stakers' as const,
+            badge: 'STAKER',
+            title: `Top Staker #1: ${topStakers[0].name}`,
+            subtitle: `${topStakers[0].tier} · ${topStakers[0].staked_baacoin.toLocaleString()} BAA`,
+            detail: `Daily yield +${topStakers[0].daily_yield_baacoin} BAA/day · Uptime ${topStakers[0].uptime_percent}`,
+            avatarUrl: topStakers[0].avatar_url
+          }
+        ]
+      : [])
+  ];
+
+  const filteredNews =
+    activeCategory === 'All'
+      ? newsList
+      : activeCategory === 'Spotlight'
+      ? []
+      : isTopicBadge(activeCategory)
+      ? newsList.filter(item => getTopicBadgesForNews(item).includes(activeCategory))
+      : newsList.filter(item => item.category === activeCategory);
+
+  const visibleSpotlightItems =
+    activeCategory === 'All' || activeCategory === 'Spotlight' ? spotlightItems : [];
 
   // Auto-scroll ticker smoothly
   useEffect(() => {
@@ -418,11 +575,15 @@ export const BaaLiveNewsHeader: React.FC<BaaLiveNewsHeaderProps> = ({ onNavigate
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {categories.map(cat => (
             <button
+              type="button"
               key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={`px-2 py-0.5 rounded-md transition text-[9px] font-semibold whitespace-nowrap ${
+              onClick={() => handleToggleCategoryFilter(cat)}
+              aria-pressed={activeCategory === cat}
+              className={`px-2 py-0.5 rounded-md transition text-[9px] font-semibold whitespace-nowrap cursor-pointer ${
                 activeCategory === cat
                   ? 'bg-[#FFD700] text-black font-bold'
+                  : isTopicBadge(cat)
+                  ? 'bg-zinc-900/90 text-cyan-300 hover:text-white border border-cyan-500/35'
                   : 'bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800'
               }`}
             >
@@ -430,10 +591,19 @@ export const BaaLiveNewsHeader: React.FC<BaaLiveNewsHeaderProps> = ({ onNavigate
             </button>
           ))}
 
-          <div className="pl-2 border-l border-zinc-800 flex items-center gap-1">
+          <div className="pl-2 border-l border-zinc-800 flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => openSpotlight('video')}
+              className="px-2 py-0.5 rounded bg-[#FFD700] hover:brightness-110 text-black font-bold text-[10px] flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              title="Open BAA Global Spotlight (Video News, Student Stars, Ventures & Stakers)"
+            >
+              <Radio className="w-3 h-3" />
+              <span>Spotlight</span>
+            </button>
             <button
               onClick={() => setIsPlayingMarquee(!isPlayingMarquee)}
-              className="p-1 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white"
+              className="p-1 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white cursor-pointer"
               title={isPlayingMarquee ? 'Pause scrolling' : 'Resume scrolling'}
             >
               {isPlayingMarquee ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 text-emerald-400" />}
@@ -442,56 +612,198 @@ export const BaaLiveNewsHeader: React.FC<BaaLiveNewsHeaderProps> = ({ onNavigate
         </div>
       </div>
 
-      {/* Scrolling Interactive News Cards Marquee */}
+      {/* Scrolling Interactive News & Spotlight Cards Marquee */}
       <div
         ref={scrollRef}
         onMouseEnter={() => setIsPlayingMarquee(false)}
         onMouseLeave={() => setIsPlayingMarquee(true)}
         className="flex items-center gap-3 px-3 py-2.5 overflow-x-auto no-scrollbar scroll-smooth bg-gradient-to-b from-black to-zinc-950"
       >
-        {filteredNews.map(item => (
+        {visibleSpotlightItems.slice(0, 2).map((spot) => (
           <div
-            key={item.id}
-            onClick={() => handleOpenStory(item)}
-            className="group shrink-0 flex items-center gap-3 p-2 rounded-xl bg-zinc-900/80 hover:bg-zinc-800/90 border border-zinc-800 hover:border-[#FFD700]/50 transition-all cursor-pointer max-w-sm sm:max-w-md shadow-md hover:shadow-lg hover:shadow-[#FFD700]/5"
+            key={spot.id}
+            onClick={() => openSpotlight(spot.tab)}
+            className="group shrink-0 flex items-center gap-3 p-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800/90 border border-[#FFD700]/45 hover:border-[#FFD700] transition-all cursor-pointer max-w-sm sm:max-w-md shadow-md"
           >
-            {/* Source Photo with Glow */}
             <div className="relative shrink-0">
               <img
-                src={item.avatarUrl}
-                alt={item.sourceName}
-                className="w-11 h-11 rounded-xl object-cover border border-zinc-700 group-hover:border-[#FFD700] transition"
+                src={spot.avatarUrl}
+                alt={spot.title}
+                className="w-11 h-11 rounded-xl object-cover border border-[#FFD700]/60 transition"
               />
-              <span className={`absolute -bottom-1 -right-1 px-1 py-0.2 rounded text-[8px] font-mono font-bold border ${
-                item.category === 'Featured Courses'
-                  ? 'bg-black text-[#FFD700] border-[#FFD700]/70 animate-pulse'
-                  : 'bg-black/90 text-[#00D4FF] border-zinc-700'
-              }`}>
-                {item.category === 'Featured Courses' ? 'COURSE' : 'LIVE'}
+              <span className="absolute -bottom-1 -right-1 px-1 py-0.2 rounded text-[8px] font-mono font-bold border bg-black text-[#FFD700] border-[#FFD700]/70">
+                {spot.badge}
               </span>
             </div>
 
-            {/* Story Details */}
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-bold text-white group-hover:text-[#FFD700] transition truncate font-sans">
-                  {item.sourceName}
+                <span className="text-[10px] font-bold text-[#FFD700] group-hover:text-white transition truncate font-sans">
+                  {spot.title}
                 </span>
-                <span className="text-[9px] font-mono text-zinc-500 shrink-0">
-                  {item.timestamp}
+                <span className="text-[9px] font-mono text-zinc-400 shrink-0">
+                  Spotlight
                 </span>
               </div>
               <p className="text-[9px] font-mono text-zinc-400 truncate">
-                {item.sourceRole} • {item.sourceOrg}
+                {spot.subtitle}
               </p>
               <p className="text-[11px] text-zinc-200 line-clamp-1 font-sans mt-0.5 leading-tight group-hover:text-white">
-                {item.headline}
+                {spot.detail}
               </p>
             </div>
 
-            {/* Video Play Icon indicator */}
-            <div className="shrink-0 p-1.5 rounded-lg bg-zinc-800 group-hover:bg-[#FFD700] text-zinc-400 group-hover:text-black transition">
-              <Play className="w-3.5 h-3.5 fill-current" />
+            <div className="shrink-0 p-1.5 rounded-lg bg-[#FFD700]/15 group-hover:bg-[#FFD700] text-[#FFD700] group-hover:text-black transition">
+              <Sparkles className="w-3.5 h-3.5" />
+            </div>
+          </div>
+        ))}
+
+        {filteredNews.map((item, idx) => (
+          <React.Fragment key={item.id}>
+            <div
+              onClick={() => handleOpenStory(item)}
+              className="group shrink-0 flex items-center gap-3 p-2 rounded-xl bg-zinc-900/80 hover:bg-zinc-800/90 border border-zinc-800 hover:border-[#FFD700]/50 transition-all cursor-pointer max-w-sm sm:max-w-md shadow-md hover:shadow-lg hover:shadow-[#FFD700]/5"
+            >
+              {/* Source Photo with Glow */}
+              <div className="relative shrink-0">
+                <img
+                  src={item.avatarUrl}
+                  alt={item.sourceName}
+                  className="w-11 h-11 rounded-xl object-cover border border-zinc-700 group-hover:border-[#FFD700] transition"
+                />
+                <span className={`absolute -bottom-1 -right-1 px-1 py-0.2 rounded text-[8px] font-mono font-bold border ${
+                  item.category === 'Featured Courses'
+                    ? 'bg-black text-[#FFD700] border-[#FFD700]/70'
+                    : 'bg-black/90 text-[#00D4FF] border-zinc-700'
+                }`}>
+                  {item.category === 'Featured Courses' ? 'COURSE' : 'LIVE'}
+                </span>
+              </div>
+
+              {/* Story Details */}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] font-bold text-white group-hover:text-[#FFD700] transition truncate font-sans">
+                    {item.sourceName}
+                  </span>
+                  <span className="text-[9px] font-mono text-zinc-500 shrink-0">
+                    {item.timestamp}
+                  </span>
+                </div>
+                <p className="text-[9px] font-mono text-zinc-400 truncate">
+                  {item.sourceRole} • {item.sourceOrg}
+                </p>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <p className="text-[11px] text-zinc-200 line-clamp-1 font-sans leading-tight group-hover:text-white flex-1 min-w-0">
+                    {item.headline}
+                  </p>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {getTopicBadgesForNews(item).map(badge => {
+                      const isActive = activeCategory === badge;
+                      return (
+                        <button
+                          key={badge}
+                          type="button"
+                          onClick={e => handleToggleCategoryFilter(badge, e)}
+                          aria-pressed={isActive}
+                          title={
+                            isActive
+                              ? `Showing ${badge} news — click to show all`
+                              : `Filter breaking news by ${badge}`
+                          }
+                          className={`px-1.5 py-0.5 rounded text-[8px] font-mono font-bold uppercase tracking-wide border transition cursor-pointer ${
+                            isActive ? TOPIC_BADGE_STYLES[badge].active : TOPIC_BADGE_STYLES[badge].idle
+                          }`}
+                        >
+                          {badge}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Video Play Icon indicator */}
+              <div className="shrink-0 p-1.5 rounded-lg bg-zinc-800 group-hover:bg-[#FFD700] text-zinc-400 group-hover:text-black transition">
+                <Play className="w-3.5 h-3.5 fill-current" />
+              </div>
+            </div>
+
+            {idx === 2 && visibleSpotlightItems.slice(2).map((spot) => (
+              <div
+                key={spot.id}
+                onClick={() => openSpotlight(spot.tab)}
+                className="group shrink-0 flex items-center gap-3 p-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800/90 border border-[#FFD700]/45 hover:border-[#FFD700] transition-all cursor-pointer max-w-sm sm:max-w-md shadow-md"
+              >
+                <div className="relative shrink-0">
+                  <img
+                    src={spot.avatarUrl}
+                    alt={spot.title}
+                    className="w-11 h-11 rounded-xl object-cover border border-[#FFD700]/60 transition"
+                  />
+                  <span className="absolute -bottom-1 -right-1 px-1 py-0.2 rounded text-[8px] font-mono font-bold border bg-black text-[#FFD700] border-[#FFD700]/70">
+                    {spot.badge}
+                  </span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] font-bold text-[#FFD700] group-hover:text-white transition truncate font-sans">
+                      {spot.title}
+                    </span>
+                    <span className="text-[9px] font-mono text-zinc-400 shrink-0">
+                      Spotlight
+                    </span>
+                  </div>
+                  <p className="text-[9px] font-mono text-zinc-400 truncate">
+                    {spot.subtitle}
+                  </p>
+                  <p className="text-[11px] text-zinc-200 line-clamp-1 font-sans mt-0.5 leading-tight group-hover:text-white">
+                    {spot.detail}
+                  </p>
+                </div>
+                <div className="shrink-0 p-1.5 rounded-lg bg-[#FFD700]/15 group-hover:bg-[#FFD700] text-[#FFD700] group-hover:text-black transition">
+                  <Sparkles className="w-3.5 h-3.5" />
+                </div>
+              </div>
+            ))}
+          </React.Fragment>
+        ))}
+
+        {activeCategory === 'Spotlight' && visibleSpotlightItems.slice(2).map((spot) => (
+          <div
+            key={spot.id}
+            onClick={() => openSpotlight(spot.tab)}
+            className="group shrink-0 flex items-center gap-3 p-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800/90 border border-[#FFD700]/45 hover:border-[#FFD700] transition-all cursor-pointer max-w-sm sm:max-w-md shadow-md"
+          >
+            <div className="relative shrink-0">
+              <img
+                src={spot.avatarUrl}
+                alt={spot.title}
+                className="w-11 h-11 rounded-xl object-cover border border-[#FFD700]/60 transition"
+              />
+              <span className="absolute -bottom-1 -right-1 px-1 py-0.2 rounded text-[8px] font-mono font-bold border bg-black text-[#FFD700] border-[#FFD700]/70">
+                {spot.badge}
+              </span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[10px] font-bold text-[#FFD700] group-hover:text-white transition truncate font-sans">
+                  {spot.title}
+                </span>
+                <span className="text-[9px] font-mono text-zinc-400 shrink-0">
+                  Spotlight
+                </span>
+              </div>
+              <p className="text-[9px] font-mono text-zinc-400 truncate">
+                {spot.subtitle}
+              </p>
+              <p className="text-[11px] text-zinc-200 line-clamp-1 font-sans mt-0.5 leading-tight group-hover:text-white">
+                {spot.detail}
+              </p>
+            </div>
+            <div className="shrink-0 p-1.5 rounded-lg bg-[#FFD700]/15 group-hover:bg-[#FFD700] text-[#FFD700] group-hover:text-black transition">
+              <Sparkles className="w-3.5 h-3.5" />
             </div>
           </div>
         ))}
@@ -510,10 +822,29 @@ export const BaaLiveNewsHeader: React.FC<BaaLiveNewsHeaderProps> = ({ onNavigate
                   className="w-12 h-12 rounded-2xl object-cover border-2 border-[#FFD700]"
                 />
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-xs font-mono font-bold text-[#00D4FF] uppercase tracking-wider">
                       {selectedStory.category}
                     </span>
+                    {getTopicBadgesForNews(selectedStory).map(badge => {
+                      const isActive = activeCategory === badge;
+                      return (
+                        <button
+                          key={badge}
+                          type="button"
+                          onClick={e => {
+                            handleToggleCategoryFilter(badge, e);
+                            handleCloseModal();
+                          }}
+                          title={`Filter news feed by ${badge}`}
+                          className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase border transition cursor-pointer ${
+                            isActive ? TOPIC_BADGE_STYLES[badge].active : TOPIC_BADGE_STYLES[badge].idle
+                          }`}
+                        >
+                          {badge}
+                        </button>
+                      );
+                    })}
                     <span className="text-zinc-600">•</span>
                     <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
                       <Eye className="w-3 h-3" />
@@ -665,6 +996,13 @@ export const BaaLiveNewsHeader: React.FC<BaaLiveNewsHeaderProps> = ({ onNavigate
           </div>
         </div>
       )}
+      {/* Controlled Spotlight Modal triggered cleanly from the Header News Bar */}
+      <SpotlightNewsDrawer
+        onNavigate={onNavigate}
+        isOpen={spotlightOpen}
+        onOpenChange={setSpotlightOpen}
+        initialTab={spotlightTab}
+      />
     </div>
   );
 };

@@ -28,6 +28,7 @@ export const UniversityPage: React.FC<{ onNavigateToAcademy: () => void }> = ({ 
   const [selectedCampusNode, setSelectedCampusNode] = useState<string>('node-1');
   const [validatorQuery, setValidatorQuery] = useState<string>('0xBAAC-990-SOVEREIGN-MASTER-2026');
   const [previewCert, setPreviewCert] = useState<CertificateNFT | null>(null);
+  const [bannerError, setBannerError] = useState(false);
 
   const campusNodes = [
     {
@@ -73,27 +74,74 @@ export const UniversityPage: React.FC<{ onNavigateToAcademy: () => void }> = ({ 
   ];
 
   return (
-    <div className="min-h-screen bg-black text-slate-100 py-12 px-4 sm:px-6 lg:px-8">
-      {/* University Header */}
-      <div className="max-w-7xl mx-auto mb-10 text-center sm:text-left flex flex-col sm:flex-row sm:items-end justify-between gap-6 border-b border-zinc-800 pb-8">
-        <div>
-          <span className="text-xs font-mono text-[#00D4FF] tracking-widest uppercase font-bold flex items-center gap-1.5 justify-center sm:justify-start">
-            <GraduationCap className="w-4 h-4 text-[#00D4FF]" />
-            Africa Blockchain &amp; AI University (ABAU)
-          </span>
-          <h1 className="text-3xl sm:text-5xl font-heading font-black text-white mt-2">
-            The Sovereign African Institution
-          </h1>
-          <p className="text-xs sm:text-sm text-zinc-400 mt-2 max-w-2xl leading-relaxed">
-            Pioneering autonomous curriculum, EVM blockchain infrastructure, and sovereign African machine intelligence. Offering accredited undergraduate, master's, and doctoral fellowships.
-          </p>
+    <div className="min-h-screen bg-black text-slate-100 py-8 sm:py-10 px-4 sm:px-6 lg:px-8">
+      {/* University Landing Banner & Institution Header */}
+      <div className="max-w-7xl mx-auto mb-10 space-y-6 border-b border-zinc-800 pb-8">
+        {/* Top ABAU Showcase Banner */}
+        <div className="rounded-3xl overflow-hidden border border-[#FFD700]/40 bg-[#030712] shadow-2xl shadow-[#FFD700]/10">
+          <div className="relative w-full bg-[#030712]">
+            {!bannerError ? (
+              <img
+                src="/assets/aistudio/africa_blockchain_university_4dedecab.png"
+                alt="Billionaires AI Academy & Africa Blockchain University (ABAU) — Learn Today, Mine Tomorrow, Earn For Life"
+                referrerPolicy="no-referrer"
+                onError={() => setBannerError(true)}
+                className="w-full h-auto max-h-[600px] object-contain mx-auto block"
+              />
+            ) : (
+              <div className="py-16 px-6 text-center bg-zinc-950 text-white space-y-3">
+                <GraduationCap className="w-12 h-12 text-[#00D4FF] mx-auto" />
+                <h2 className="text-2xl sm:text-4xl font-heading font-black">
+                  Africa Blockchain &amp; AI University (ABAU)
+                </h2>
+                <p className="text-sm text-zinc-400">
+                  The Sovereign African Institution — Learn Today, Mine Tomorrow, Earn For Life.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-zinc-950 border-t border-zinc-800/90 px-5 sm:px-8 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div>
+              <span className="text-xs font-mono text-[#00D4FF] tracking-widest uppercase font-bold flex items-center gap-1.5 justify-center sm:justify-start">
+                <GraduationCap className="w-4 h-4 text-[#00D4FF]" />
+                Africa Blockchain &amp; AI University (ABAU)
+              </span>
+              <h1 className="text-3xl sm:text-5xl font-heading font-black text-white mt-2">
+                The Sovereign African Institution
+              </h1>
+              <p className="text-xs sm:text-sm text-zinc-300 mt-2 max-w-3xl leading-relaxed">
+                Pioneering autonomous curriculum, EVM blockchain infrastructure, and sovereign African machine intelligence. Offering accredited undergraduate, master&apos;s, and doctoral fellowships.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={onNavigateToAcademy}
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#FFD700] via-[#F3C200] to-[#E5A800] text-black font-heading font-black text-xs uppercase tracking-wider hover:brightness-110 active:scale-95 transition shadow-lg shadow-[#FFD700]/20 flex items-center gap-2 whitespace-nowrap cursor-pointer"
+              >
+                <span>Enroll for $99 → 990 BaaCoin</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+
+              <a
+                href="https://wa.me/2348025516793"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/50 hover:bg-emerald-500/25 text-emerald-300 font-mono text-xs font-bold transition whitespace-nowrap"
+              >
+                WhatsApp +234 802 551 6793
+              </a>
+            </div>
+          </div>
         </div>
 
         {/* Tab Controls */}
-        <div className="flex flex-wrap p-1.5 bg-zinc-950 border border-zinc-800 rounded-2xl self-center sm:self-auto shrink-0 text-xs gap-1">
+        <div className="flex flex-wrap p-1.5 bg-zinc-950 border border-zinc-800 rounded-2xl w-fit mx-auto sm:mx-0 text-xs gap-1">
           <button
             onClick={() => setActiveTab('programs')}
-            className={`px-4 py-2 rounded-xl font-bold transition ${
+            className={`px-4 py-2 rounded-xl font-bold transition cursor-pointer ${
               activeTab === 'programs'
                 ? 'bg-[#FFD700] text-black shadow-md'
                 : 'text-zinc-400 hover:text-white'
@@ -103,7 +151,7 @@ export const UniversityPage: React.FC<{ onNavigateToAcademy: () => void }> = ({ 
           </button>
           <button
             onClick={() => setActiveTab('map')}
-            className={`px-4 py-2 rounded-xl font-bold transition ${
+            className={`px-4 py-2 rounded-xl font-bold transition cursor-pointer ${
               activeTab === 'map'
                 ? 'bg-[#00D4FF] text-black shadow-md'
                 : 'text-zinc-400 hover:text-white'
@@ -113,7 +161,7 @@ export const UniversityPage: React.FC<{ onNavigateToAcademy: () => void }> = ({ 
           </button>
           <button
             onClick={() => setActiveTab('faculty')}
-            className={`px-4 py-2 rounded-xl font-bold transition ${
+            className={`px-4 py-2 rounded-xl font-bold transition cursor-pointer ${
               activeTab === 'faculty'
                 ? 'bg-[#FFD700] text-black shadow-md'
                 : 'text-zinc-400 hover:text-white'
@@ -123,7 +171,7 @@ export const UniversityPage: React.FC<{ onNavigateToAcademy: () => void }> = ({ 
           </button>
           <button
             onClick={() => setActiveTab('validator')}
-            className={`px-4 py-2 rounded-xl font-bold transition flex items-center gap-1.5 ${
+            className={`px-4 py-2 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'validator'
                 ? 'bg-gradient-to-r from-emerald-400 to-[#00D4FF] text-black shadow-md'
                 : 'text-zinc-400 hover:text-white'

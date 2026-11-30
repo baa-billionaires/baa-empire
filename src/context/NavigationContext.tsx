@@ -134,6 +134,16 @@ export const ALL_PAGES: PageMetadata[] = [
     badge: 'LIVE RADAR'
   },
   {
+    id: 'growth-intelligence',
+    title: 'BAA Autonomous Growth Intelligence System (Modules 1–16)',
+    shortTitle: 'Growth Intelligence',
+    category: 'ai_autonomous',
+    categoryLabel: 'Autonomous Growth & Leads',
+    description: '16-module student acquisition, B2C/B2B hunters, shared CRM, 10-agent marketing factory, partnerships, revenue intelligence & governance.',
+    iconName: 'TrendingUp',
+    badge: '16 MODULES'
+  },
+  {
     id: 'growth-mafia',
     title: 'Growth OS & MAFIA™ Multi-Agent Colony',
     shortTitle: 'Growth OS + MAFIA™',
@@ -319,8 +329,18 @@ export const ALL_PAGES: PageMetadata[] = [
     shortTitle: 'Data Center',
     category: 'ai_autonomous',
     categoryLabel: 'Autonomous AI',
-    description: 'High-yield GPU clusters, decentralized node grid, and revenue pulse streams.',
+    description: 'High-yield GPU clusters, Global Needs World Map, and revenue pulse streams.',
     iconName: 'Server'
+  },
+  {
+    id: 'solution-factory',
+    title: 'UADC Global Intelligence & Solution Factory',
+    shortTitle: 'Solution Factory',
+    category: 'ai_autonomous',
+    categoryLabel: 'Autonomous AI & Global Economy',
+    description: 'Global Needs Discovery across 15 domains, 13 autonomous research agents, 10-stage Solution Factory, AssetMINT & Marketplace.',
+    iconName: 'Sparkles',
+    badge: 'FLAGSHIP'
   },
   {
     id: 'cyber-eco',
@@ -617,6 +637,7 @@ export const NavigationProvider: React.FC<{
     if (page === 'nova' || page === 'nova-protocol' || page === 'living-internet' || page === 'v16') targetPage = 'nova-protocol';
     if (page === 'm2m' || page === 'm2m-ore' || page === 'machine-economy') targetPage = 'm2m-ore';
     if (page === 'leads' || page === 'leads-dashboard' || page === 'leads-output') targetPage = 'leads-dashboard';
+    if (page === 'growth-os' || page === 'growth-intelligence' || page === 'growth-system') targetPage = 'growth-intelligence';
     if (targetPage === currentPage) return;
 
     setCurrentPage(targetPage);

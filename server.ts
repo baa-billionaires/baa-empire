@@ -13,6 +13,8 @@ import { registerMindHiveV22Routes } from './src/server/mindHiveV22Routes';
 import { registerNovaProtocolRoutes } from './src/server/novaProtocolRoutes';
 import { registerLeadsOutputRoutes } from './src/server/leadsOutputRoutes';
 import { registerM2MOreRoutes } from './src/server/m2mOreRoutes';
+import { registerGrowthIntelligenceRoutes } from './src/server/growthIntelligenceRoutes';
+import { registerSolutionFactoryRoutes } from './src/server/solutionFactoryRoutes';
 
 dotenv.config();
 
@@ -1011,6 +1013,12 @@ registerLeadsOutputRoutes(app);
 
 // Register M2M ORE PROTOCOL V18 (Module 6 - Autonomous Machine-to-Machine Service Economy) Routes
 registerM2MOreRoutes(app);
+
+// Register BAA Autonomous Growth Intelligence System (Modules 1-16) Routes
+registerGrowthIntelligenceRoutes(app);
+
+// Register BAA UADC Global Intelligence & Solution Factory Routes
+registerSolutionFactoryRoutes(app);
 
 // AI-powered course thumbnail generator endpoint using Gemini API
 app.post('/api/generate-thumbnail', async (req: Request, res: Response) => {

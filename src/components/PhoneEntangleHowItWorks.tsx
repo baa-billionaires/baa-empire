@@ -119,6 +119,24 @@ export const PhoneEntangleHowItWorks: React.FC<PhoneEntangleHowItWorksProps> = (
       <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-80 h-80 bg-[#00D4FF]/10 rounded-full blur-3xl pointer-events-none" />
 
+      {/* ENTANGLED DIGITAL ECOSYSTEM BANNER */}
+      <div className="relative z-10 rounded-2xl overflow-hidden border border-emerald-500/40 bg-black shadow-2xl">
+        <img
+          src="/assets/aistudio/entangled_device_banner_f61d8db3.png"
+          alt="Entangled Digital Ecosystem — Phones, Laptops and All Devices Connected, Intelligent, Limitless"
+          className="w-full h-auto max-h-[420px] object-cover object-center"
+          referrerPolicy="no-referrer"
+        />
+        <div className="px-4 py-2.5 bg-zinc-950/95 border-t border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] font-mono">
+          <span className="text-[#00FF88] font-bold">
+            ENTANGLED TODAY... EMPOWERED FOREVER... &bull; Cross-Device Synergy &amp; Real-Time Sync
+          </span>
+          <span className="text-zinc-400">
+            Explicit Device-Owner Consent &bull; Pause or Withdraw Anytime
+          </span>
+        </div>
+      </div>
+
       {/* TOP HEADER: EXACT REQUESTED EARNINGS UPGRADE */}
       <div className="relative z-10 space-y-6">
         <div className="p-6 sm:p-8 rounded-3xl bg-zinc-950/80 border border-emerald-500/30 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-xl">

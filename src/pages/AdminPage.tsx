@@ -609,6 +609,33 @@ create policy "Allow all uadc_twins" on uadc_twins for all using (true) with che
                   </button>
                 </div>
 
+                {/* 0B. AUTONOMOUS GROWTH INTELLIGENCE SYSTEM (MODULES 1-16) */}
+                <div className="p-5 rounded-2xl bg-gradient-to-br from-zinc-900 via-cyan-950/30 to-zinc-900 border-2 border-cyan-500/60 hover:border-cyan-400 transition flex flex-col justify-between group shadow-xl shadow-cyan-950/20">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="p-2 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/40">
+                        <BarChart3 className="w-5 h-5 text-cyan-400" />
+                      </span>
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/50">
+                        GROWTH INTELLIGENCE · 16 MODULES
+                      </span>
+                    </div>
+                    <h3 className="text-base font-heading font-black text-white group-hover:text-cyan-300 transition">
+                      AI GROWTH COMMAND &amp; REVENUE OS
+                    </h3>
+                    <p className="text-xs text-zinc-300">
+                      Unified B2C/B2B Hunters, Shared Consent CRM, 10-Agent Marketing Factory, Institutional Contracts, Course Factory, Retention &amp; Emergency Pause.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => onNavigate && onNavigate('growth-intelligence')}
+                    className="mt-4 w-full py-2.5 px-4 rounded-xl bg-cyan-400 hover:brightness-110 text-black font-heading font-black text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+                  >
+                    <span>Open 16-Module Growth OS</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
                 {/* 0. Flagship: Autonomous Growth OS + MAFIA™ */}
                 <div className="p-5 rounded-2xl bg-gradient-to-br from-zinc-900 via-emerald-950/20 to-zinc-900 border-2 border-emerald-500/60 hover:border-emerald-400 transition flex flex-col justify-between group shadow-xl shadow-emerald-950/30">
                   <div className="space-y-2">
@@ -1256,13 +1283,13 @@ create policy "Allow all uadc_twins" on uadc_twins for all using (true) with che
               <div className="text-xs font-mono text-zinc-400">Current Logo Preview:</div>
               <div className="p-3 bg-black rounded-lg border border-zinc-800">
                 <img
-                  src={customLogoUrl || '/logo.svg'}
-                  alt="Logo"
+                  src={customLogoUrl || '/assets/aistudio/baa_logo_a3de46ae.png'}
+                  alt="BAA Main Logo"
                   className="w-12 h-12 object-contain"
                 />
               </div>
               <div className="text-xs font-mono text-zinc-300">
-                {customLogoUrl ? 'Custom Logo Active' : 'Default Official SVG (/logo.svg)'}
+                {customLogoUrl ? 'Custom Logo Active' : 'Default Official BAA Logo'}
               </div>
             </div>
 

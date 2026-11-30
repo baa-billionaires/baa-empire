@@ -6,7 +6,6 @@ import {
   Coins,
   Radar,
   Lock,
-  Unlock,
   Shield,
   Menu,
   X,
@@ -46,6 +45,7 @@ import { useAmbience } from '../context/AmbienceContext';
 import { ViewModeSwitcherBar } from './viewmodes/ViewModeSwitcherBar';
 import { useNavigation } from '../context/NavigationContext';
 import { UaaidcModuleSwitcher } from './navigation/UaaidcModuleSwitcher';
+import { BaaCoinBalanceDisplay } from './navigation/BaaCoinBalanceDisplay';
 
 interface NavbarProps {
   currentPage: string;
@@ -58,7 +58,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   setCurrentPage,
   openAdminModal
 }) => {
-  const { profile, isAdmin, scoutStats, customLogoUrl, language, setLanguage, baacoinPrice, baacoinPriceChange } = useEcosystem();
+  const { isAdmin, scoutStats, customLogoUrl, language, setLanguage, baacoinPrice, baacoinPriceChange } = useEcosystem();
   const { openThemeModal, openLiveClass, primaryAccent } = useAmbience();
   const { goBack, goForward, canGoBack, canGoForward, previousPage, nextPage, openAllPagesModal, allPages } = useNavigation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -69,6 +69,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navLinks = [
     { id: 'home', label: 'Home', icon: Compass },
     { id: 'cyber-eco', label: 'Autonomous Hub', icon: Layers, badge: '5-PILLARS' },
+    { id: 'growth-intelligence', label: 'Growth Intelligence (16M)', icon: TrendingUp, badge: '16 MODULES' },
     { id: 'growth-mafia', label: 'Growth OS & MAFIA™', icon: Zap, badge: '13-AGENTS' },
     { id: 'general-marketplace', label: '🛒 General Market', icon: ShoppingCart, badge: 'CARS/TECH' },
     { id: 'referrals', label: '🎁 Referral Hub', icon: Gift, badge: 'EARN BAA' },
@@ -100,6 +101,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const desktopPrimaryLinks = [
     { id: 'home', label: 'Home' },
+    { id: 'growth-intelligence', label: 'Growth OS', badge: '16M' },
     { id: 'leads-dashboard', label: 'Leads Output', badge: 'LEADS' },
     { id: 'nova-protocol', label: 'NOVA V16', badge: 'M5' },
     { id: 'm2m-ore', label: 'M2M ORE', badge: 'M6' },
@@ -189,23 +191,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           </span>
         </div>
 
-        {/* Student Quick Networth Summary */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={() => handleNav('wallet')}
-            className="flex items-center gap-1.5 hover:text-white transition text-zinc-300 cursor-pointer"
-          >
-            {profile.baacoin_locked ? (
-              <span className="flex items-center gap-1 text-amber-400 font-bold">
-                <Lock className="w-3 h-3" /> Networth: {profile.baacoin_networth} BaaCoin (${profile.baacoin_networth})
-              </span>
-            ) : (
-              <span className="flex items-center gap-1 text-emerald-400 font-bold">
-                <Unlock className="w-3 h-3" /> Balance: {profile.baacoin_balance} BaaCoin
-              </span>
-            )}
-          </button>
-        </div>
+        {/* Real-Time BaaCoin Mining Rewards & Total Holdings */}
+        <BaaCoinBalanceDisplay onNavigate={handleNav} />
       </div>
 
       {/* Main Navbar */}

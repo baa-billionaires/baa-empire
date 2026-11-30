@@ -52,7 +52,7 @@ interface AutonomousGrowthMafiaPageProps {
   onNavigate?: (tab: string) => void;
 }
 
-export const AutonomousGrowthMafiaPage: React.FC<AutonomousGrowthMafiaPageProps> = () => {
+export const AutonomousGrowthMafiaPage: React.FC<AutonomousGrowthMafiaPageProps> = ({ onNavigate }) => {
   const [state, setState] = useState<FullGrowthMafiaState>(() => loadGrowthMafiaState());
   const [activeTab, setActiveTab] = useState<'orchestration' | 'mafia_agents' | 'market_radar' | 'geo_prospects' | 'crm_pipeline' | 'digital_products' | 'email_engine' | 'revenue_loops' | 'pr_partners' | 'audit_log'>('orchestration');
 
@@ -198,6 +198,20 @@ export const AutonomousGrowthMafiaPage: React.FC<AutonomousGrowthMafiaPageProps>
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-200">
+      {onNavigate && (
+        <div className="bg-zinc-950 border-b border-zinc-800 px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-mono text-zinc-400">
+            Legacy Growth MAFIA™ Colony · Upgraded backend &amp; shared CRM available in the 16-Module Growth Intelligence System.
+          </span>
+          <button
+            type="button"
+            onClick={() => onNavigate('growth-intelligence')}
+            className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-mono font-bold whitespace-nowrap cursor-pointer"
+          >
+            Open Upgraded 16-Module Growth OS →
+          </button>
+        </div>
+      )}
       {/* Top Banner: Emergency Stop & Operational Mode Indicator */}
       {state.emergencyStopEngaged && (
         <div className="bg-rose-950 border-b border-rose-800 text-rose-200 px-6 py-3 flex items-center justify-between sticky top-0 z-50 shadow-xl animate-pulse">

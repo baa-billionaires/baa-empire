@@ -93,6 +93,16 @@ export const AcademyPage: React.FC<AcademyPageProps> = ({ onSelectCourse }) => {
       </div>
 
       <div className="max-w-7xl mx-auto space-y-8">
+        {/* Core Courses & Certifications Banner */}
+        <div className="rounded-3xl overflow-hidden border border-[#FFD700]/35 bg-white shadow-2xl shadow-[#FFD700]/10">
+          <img
+            src="/assets/aistudio/baa_banner_for_courses_2a9e71cc.png"
+            alt="Billionaire AI Academy — Our Core Courses & Certifications"
+            referrerPolicy="no-referrer"
+            className="w-full h-auto max-h-[460px] object-contain mx-auto block"
+          />
+        </div>
+
         {/* Search & Category Filter Controls */}
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
           {/* Search Bar */}

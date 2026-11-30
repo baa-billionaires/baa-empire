@@ -52,193 +52,275 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectCour
     onSelectCourse(courseId);
   };
 
+  const [mainBannerError, setMainBannerError] = useState(false);
+  const [commandCenterBannerError, setCommandCenterBannerError] = useState(false);
+  const [coursesBannerError, setCoursesBannerError] = useState(false);
+
   return (
     <div className="min-h-screen bg-black text-slate-100 overflow-hidden">
-      {/* Top Internal Promotional Banner */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-        <InternalAdRenderer
-          position="homepage_hero"
-          onCtaClick={() => setCurrentPage('academy')}
-        />
-      </div>
-
-      {/* 1. HERO SECTION WITH 4D WEBGL SHADER SOLAR SYSTEM & LIVE TELEMETRY */}
-      <section className="relative pt-10 pb-20 px-4 sm:px-6 lg:px-8 border-b border-zinc-900 cyber-grid">
+      {/* 1. FIRST HOMEPAGE CENTER BANNER */}
+      <section className="relative pt-6 pb-14 px-4 sm:px-6 lg:px-8 border-b border-zinc-900 cyber-grid">
         <div className="max-w-7xl mx-auto space-y-10">
-          {/* Top Hero Headline & Quick Value Props */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Hero Left Content */}
-            <div className="lg:col-span-8 space-y-5 text-left">
-              {/* Autonomous Status Pill */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-900/90 border border-[#FFD700]/40 backdrop-blur-md">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-                <span className="text-xs font-mono text-[#FFD700] font-bold">
-                  AI Scout Active: {scoutStats.discovered.toLocaleString()} Leads Discovered Today
-                </span>
-              </div>
-
-              {/* Institution Pre-Title */}
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs sm:text-sm font-mono text-[#00D4FF] tracking-[0.22em] uppercase font-bold flex items-center gap-2">
-                  <GraduationCap className="w-4 h-4 text-[#00D4FF]" />
-                  <span>Sovereign Pan-African Institution &bull; EVM Blockchain</span>
-                </span>
-              </div>
-
-              {/* Main Headline - Extra Large App Title */}
-              <h1 className="text-4xl sm:text-6xl lg:text-7xl font-heading font-black tracking-tight text-white leading-[1.04]">
-                <span className="bg-gradient-to-r from-[#FFF275] via-[#FFD700] to-[#E5A800] bg-clip-text text-transparent drop-shadow-md">
-                  Billionaires AI Academy
-                </span>
-                <span className="block text-2xl sm:text-4xl lg:text-5xl font-heading font-bold text-zinc-200 mt-2">
-                  &amp; Africa Blockchain University
-                </span>
-              </h1>
-
-              {/* Powerful Tagline */}
-              <p className="text-lg sm:text-2xl font-heading font-bold bg-gradient-to-r from-[#00D4FF] via-teal-300 to-emerald-400 bg-clip-text text-transparent leading-snug">
-                Pioneering Sovereign African AI, EVM Blockchain Infrastructure &amp; Autonomous Billionaire Wealth Creation
-              </p>
-
-              {/* Sub-headline */}
-              <p className="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-3xl font-sans">
-                Learn-to-Mine with our <span className="text-[#FFD700] font-bold">10x BaaCoin Networth System</span>. Enroll for $99, instantly receive 990 BaaCoin ($990 networth), mine cryptocurrency as you learn, and command Africa's sovereign 4D autonomous data center.
-              </p>
-
-              {/* BaaCoin 10x Networth Quick Calculation Banner */}
-              <div className="p-4 rounded-2xl bg-zinc-950/80 border border-[#FFD700]/30 shadow-lg shadow-[#FFD700]/5 flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#FFD700]/10 flex items-center justify-center text-[#FFD700]">
-                    <Coins className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider block">
-                      Autonomous Guarantee
-                    </span>
-                    <span className="text-sm font-bold text-white">
-                      $99 Tuition = <span className="text-[#FFD700]">990 BaaCoin Networth</span> (10x Value)
-                    </span>
-                  </div>
+          {/* Main Centerpiece Banner Showcase */}
+          <div className="rounded-3xl overflow-hidden border border-[#FFD700]/40 bg-[#030712] shadow-2xl shadow-[#FFD700]/10">
+            <div className="relative w-full bg-[#030712]">
+              {!mainBannerError ? (
+                <img
+                  src="/assets/aistudio/baa_main_banner_262533cb.png"
+                  alt="Billionaires AI Academy & Africa Blockchain University — Pioneering Sovereign African AI, EVM Blockchain Infrastructure & Autonomous Wealth Creation"
+                  referrerPolicy="no-referrer"
+                  onError={() => setMainBannerError(true)}
+                  className="w-full h-auto max-h-[640px] object-contain mx-auto block"
+                />
+              ) : (
+                <div className="py-16 px-6 text-center bg-zinc-950 text-white space-y-3">
+                  <GraduationCap className="w-12 h-12 text-[#FFD700] mx-auto" />
+                  <h2 className="text-2xl sm:text-4xl font-heading font-black">
+                    Billionaires AI Academy &amp; Africa Blockchain University
+                  </h2>
+                  <p className="text-sm text-zinc-400">
+                    Pioneering Sovereign African AI, EVM Blockchain Infrastructure &amp; Autonomous Wealth Creation
+                  </p>
                 </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono text-[#00D4FF] bg-[#00D4FF]/10 px-2.5 py-1 rounded-full border border-[#00D4FF]/30">
-                    Unlocked on Graduation
-                  </span>
-                </div>
-              </div>
-
-              {/* CTA Buttons */}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  onClick={() => setCurrentPage('academy')}
-                  className="px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#FFD700] via-[#F3C200] to-[#E5A800] text-black font-heading font-black text-xs uppercase tracking-widest hover:brightness-110 active:scale-95 transition shadow-xl shadow-[#FFD700]/20 flex items-center gap-2"
-                >
-                  <span>Explore 100 Courses</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-
-                <button
-                  onClick={() => setCurrentPage('uadc-lab')}
-                  className="px-6 py-3.5 rounded-xl bg-[#00FF88]/15 border border-[#00FF88]/50 hover:bg-[#00FF88]/25 text-[#00FF88] font-mono text-xs uppercase tracking-wider font-bold transition flex items-center gap-2 shadow-lg shadow-[#00FF88]/10 cursor-pointer"
-                >
-                  <Cpu className="w-4 h-4 text-[#00FF88]" />
-                  <span>Enter UADC Lab 🧠</span>
-                </button>
-
-                <button
-                  onClick={() => setCurrentPage('m2m-ore')}
-                  className="px-6 py-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/50 hover:bg-emerald-500/25 text-emerald-300 font-mono text-xs uppercase tracking-wider font-bold transition flex items-center gap-2 cursor-pointer"
-                >
-                  <Bot className="w-4 h-4 text-emerald-400" />
-                  <span>M2M ORE V18 (Module 6)</span>
-                </button>
-
-                <button
-                  onClick={() => setCurrentPage('investor-one-pager')}
-                  className="px-5 py-3.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-[#00C853] text-white font-mono text-xs uppercase tracking-wider hover:bg-zinc-800 transition flex items-center gap-2 cursor-pointer"
-                >
-                  <Sparkles className="w-4 h-4 text-[#00C853]" />
-                  <span>Investor Deck ($500k)</span>
-                </button>
-
-                <button
-                  onClick={() => setCurrentPage('ai-workforce')}
-                  className="px-5 py-3.5 rounded-xl bg-purple-500/15 border border-purple-500/50 hover:bg-purple-500/25 text-purple-300 font-mono text-xs uppercase tracking-wider font-bold transition flex items-center gap-2 shadow-lg shadow-purple-500/10"
-                >
-                  <Bot className="w-4 h-4 text-purple-400" />
-                  <span>🤖 AI Workforce</span>
-                </button>
-
-                <button
-                  onClick={() => setCurrentPage('omni-ad-swarm')}
-                  className="px-5 py-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/50 hover:bg-emerald-500/25 text-emerald-300 font-mono text-xs uppercase tracking-wider font-bold transition flex items-center gap-2"
-                >
-                  <Radio className="w-4 h-4 text-emerald-400" />
-                  <span>📡 Omni-Ad Swarm</span>
-                </button>
-
-                <button
-                  onClick={() => setCurrentPage('exchange')}
-                  className="px-5 py-3.5 rounded-xl bg-[#FFD700]/15 border border-[#FFD700]/50 hover:bg-[#FFD700]/25 text-[#FFD700] font-mono text-xs uppercase tracking-wider font-bold transition flex items-center gap-2"
-                >
-                  <Coins className="w-4 h-4 text-[#FFD700]" />
-                  <span>💱 BaaCoin Swap</span>
-                </button>
-
-                <button
-                  onClick={() => setCurrentPage('referrals')}
-                  className="px-5 py-3.5 rounded-xl bg-amber-500/15 border border-amber-500/50 hover:bg-amber-500/25 text-[#FFD700] font-mono text-xs uppercase tracking-wider font-bold transition flex items-center gap-2"
-                >
-                  <Gift className="w-4 h-4 text-[#FFD700]" />
-                  <span>🎁 Referral Hub</span>
-                </button>
-
-                <button
-                  onClick={() => setCurrentPage('projects')}
-                  className="px-5 py-3.5 rounded-xl bg-sky-500/15 border border-sky-500/50 hover:bg-sky-500/25 text-[#00D4FF] font-mono text-xs uppercase tracking-wider font-bold transition flex items-center gap-2"
-                >
-                  <Flame className="w-4 h-4 text-[#00D4FF]" />
-                  <span>🚀 Projects &amp; Grants</span>
-                </button>
-              </div>
+              )}
             </div>
 
-            {/* Quick Micro Telemetry */}
-            <div className="lg:col-span-4 bg-zinc-950/90 border border-zinc-800/90 rounded-3xl p-6 space-y-4 shadow-xl">
-              <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-                <span className="text-xs font-mono text-emerald-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                  Ecosystem Telemetry
-                </span>
-                <span className="text-[10px] font-mono text-zinc-500">4D LIVE</span>
-              </div>
+            {/* Banner Narrative & Primary Actions Strip */}
+            <div className="bg-zinc-950 border-t border-zinc-800/90 px-5 sm:px-8 py-6 space-y-5">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div className="space-y-2.5 max-w-3xl">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#00D4FF] tracking-[0.14em] uppercase font-bold">
+                    <GraduationCap className="w-4 h-4 text-[#00D4FF] shrink-0" />
+                    <span>Sovereign Pan-African Institution</span>
+                    <span className="text-zinc-600" aria-hidden="true">·</span>
+                    <span className="text-emerald-400">EVM Blockchain Infrastructure</span>
+                  </div>
 
-              <div className="space-y-3 font-mono text-xs">
-                <div className="flex justify-between items-center p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
-                  <span className="text-zinc-400">Total Courses:</span>
-                  <span className="text-white font-bold text-sm">100 Master Classes</span>
+                  <h1 className="text-2xl sm:text-4xl font-heading font-black tracking-tight text-white leading-tight">
+                    <span className="bg-gradient-to-r from-[#FFF275] via-[#FFD700] to-[#E5A800] bg-clip-text text-transparent">
+                      Billionaires AI Academy
+                    </span>{' '}
+                    <span className="text-zinc-100">&amp; Africa Blockchain University</span>
+                  </h1>
+
+                  <p className="text-sm sm:text-base font-heading font-semibold text-teal-300 leading-snug">
+                    Pioneering Sovereign African AI, EVM Blockchain Infrastructure &amp; Autonomous Wealth Creation
+                  </p>
+
+                  <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed font-sans">
+                    Learn-to-Mine with our <span className="text-[#FFD700] font-bold">10x BaaCoin Networth System</span>. Enroll for $99, instantly receive 990 BaaCoin ($990 networth unlocked on graduation), mine cryptocurrency as you learn, and operate Africa&apos;s sovereign 4D autonomous data center.
+                  </p>
                 </div>
 
-                <div className="flex justify-between items-center p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
-                  <span className="text-zinc-400">Networth / Student:</span>
-                  <span className="text-[#FFD700] font-bold text-sm">$990 (990 BaaCoin)</span>
-                </div>
+                <div className="flex flex-wrap lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage('academy')}
+                    className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#FFD700] via-[#F3C200] to-[#E5A800] text-black font-heading font-black text-xs uppercase tracking-wider hover:brightness-110 active:scale-95 transition shadow-lg shadow-[#FFD700]/20 flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <span>Enroll Now ($99 → 990 BaaCoin)</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
 
-                <div className="flex justify-between items-center p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
-                  <span className="text-zinc-400">Mesh Idle CPUs:</span>
-                  <span className="text-[#00FF88] font-bold text-sm">2,400+ Phones Active</span>
-                </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage('uadc-lab')}
+                      className="px-4 py-2.5 rounded-xl bg-zinc-900 border border-[#00FF88]/40 hover:bg-[#00FF88]/15 text-[#00FF88] font-mono text-xs font-bold transition flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <Cpu className="w-4 h-4" />
+                      <span>Operate 4D Data Center</span>
+                    </button>
 
-                <div className="flex justify-between items-center p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
-                  <span className="text-zinc-400">Legal Entity:</span>
-                  <span className="text-zinc-300 font-bold text-[11px]">BN: UY/009049</span>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage('wallet')}
+                      className="px-4 py-2.5 rounded-xl bg-zinc-900 border border-[#FFD700]/35 hover:border-[#FFD700] text-[#FFD700] font-mono text-xs font-bold transition flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <Coins className="w-4 h-4" />
+                      <span>Mine &amp; View BaaCoin</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage('university')}
+                      className="px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-[#00D4FF] text-zinc-200 hover:text-white font-mono text-xs font-bold transition whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      Blockchain University
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* 4D-STYLE ANIMATED HERO BANNER COMPONENT */}
+          {/* Ecosystem Modules Launchpad & Live Telemetry */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+            {/* Left Column: Autonomous Ecosystem Modules */}
+            <div className="lg:col-span-8 group launchpad-banner-entrance gold-glow-hover bg-zinc-950/90 border border-[#FFD700]/40 hover:border-[#FFD700]/80 rounded-3xl overflow-hidden flex flex-col justify-between">
+              {!commandCenterBannerError && (
+                <div className="relative w-full bg-[#030712] overflow-hidden">
+                  <img
+                    src="/assets/aistudio/command_center_banner_085bcf55.png"
+                    alt="Autonomous Ecosystem Launchpads — 10x Networth + Learn-to-Mine Active — Command Every Sovereign AI & Blockchain Module"
+                    referrerPolicy="no-referrer"
+                    onError={() => setCommandCenterBannerError(true)}
+                    className="w-full h-auto object-contain mx-auto block transition-transform duration-700 ease-out group-hover:scale-[1.015]"
+                  />
+                  {/* Subtle Gold Light Sweep & Edge Accent on Hover */}
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-[#FFD700]/0 via-[#FFD700]/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-[#FFD700]/15 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out" />
+                </div>
+              )}
+
+              {/* Full Launchpad Information & Organized Ecosystem Quick-Launch Grid */}
+              <div className="p-6 sm:p-8 flex flex-col justify-between gap-6 border-t border-zinc-800/80 bg-zinc-950">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-mono text-[#FFD700] uppercase tracking-wider font-bold">
+                      Autonomous Ecosystem Launchpads
+                    </span>
+                    <span className="text-xs font-mono text-emerald-400 font-bold">
+                      10x Networth + Learn-to-Mine Active
+                    </span>
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-heading font-black text-white">
+                    Command Every Sovereign AI &amp; Blockchain Module
+                  </h2>
+                  <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed max-w-2xl">
+                    Launch autonomous agent swarms, M2M machine settlement ledgers, BaaCoin liquidity pools, institutional grant pipelines, and free builder toolkits directly below.
+                  </p>
+                </div>
+
+                <div className="space-y-4 pt-5 border-t border-zinc-800/80">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-2xl sm:text-3xl font-heading font-black text-white tracking-tight">
+                      Core Platform Modules
+                    </h3>
+                    <span className="text-xs sm:text-sm font-mono text-[#FFD700] font-bold">
+                      $99 Tuition = 990 BaaCoin Networth
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage('m2m-ore')}
+                      className="px-4 py-3.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-emerald-400/60 text-emerald-300 font-heading text-base font-extrabold tracking-tight transition flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <Bot className="w-5 h-5 text-emerald-400 shrink-0" />
+                      <span>M2M ORE V18</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage('investor-one-pager')}
+                      className="px-4 py-3.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-[#00C853]/60 text-white font-heading text-base font-extrabold tracking-tight transition flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <Sparkles className="w-5 h-5 text-[#00C853] shrink-0" />
+                      <span>Investor Deck</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage('ai-workforce')}
+                      className="px-4 py-3.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-purple-400/60 text-purple-300 font-heading text-base font-extrabold tracking-tight transition flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <Bot className="w-5 h-5 text-purple-400 shrink-0" />
+                      <span>AI Workforce</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage('omni-ad-swarm')}
+                      className="px-4 py-3.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-emerald-400/60 text-emerald-300 font-heading text-base font-extrabold tracking-tight transition flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <Radio className="w-5 h-5 text-emerald-400 shrink-0" />
+                      <span>Omni-Ad Swarm</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage('exchange')}
+                      className="px-4 py-3.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-[#FFD700]/60 text-[#FFD700] font-heading text-base font-extrabold tracking-tight transition flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <Coins className="w-5 h-5 text-[#FFD700] shrink-0" />
+                      <span>BaaCoin Swap</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage('referrals')}
+                      className="px-4 py-3.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-amber-400/60 text-amber-300 font-heading text-base font-extrabold tracking-tight transition flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <Gift className="w-5 h-5 text-amber-400 shrink-0" />
+                      <span>Referral Hub</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage('projects')}
+                      className="px-4 py-3.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-[#00D4FF]/60 text-[#00D4FF] font-heading text-base font-extrabold tracking-tight transition flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <Flame className="w-5 h-5 text-[#00D4FF] shrink-0" />
+                      <span>Projects &amp; Grants</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage('free')}
+                      className="px-4 py-3.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-500 text-white font-heading text-base font-extrabold tracking-tight transition flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <BookOpen className="w-5 h-5 text-zinc-200 shrink-0" />
+                      <span>Free Resources</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Live Ecosystem Telemetry */}
+            <div className="lg:col-span-4 bg-zinc-950/90 border border-zinc-800/90 rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-4 shadow-xl">
+              <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <h3 className="text-lg sm:text-xl font-heading font-black text-white tracking-tight flex items-center gap-2">
+                  <Radar className="w-5 h-5 text-emerald-400 shrink-0" />
+                  <span>Ecosystem Telemetry</span>
+                </h3>
+                <span className="text-[11px] font-mono text-emerald-400 font-bold">4D LIVE</span>
+              </div>
+
+              <div className="space-y-2.5 font-mono text-xs tabular-nums flex-1 flex flex-col justify-center">
+                <div className="flex justify-between items-center p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/80">
+                  <span className="text-zinc-400">AI Scout Leads Today</span>
+                  <span className="text-emerald-400 font-bold text-sm">
+                    {scoutStats.discovered.toLocaleString()}
+                  </span>
+                </div>
+
+                <div className="flex justify-between items-center p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/80">
+                  <span className="text-zinc-400">Total Courses</span>
+                  <span className="text-white font-bold text-sm">100 Master Classes</span>
+                </div>
+
+                <div className="flex justify-between items-center p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/80">
+                  <span className="text-zinc-400">Networth / Student</span>
+                  <span className="text-[#FFD700] font-bold text-sm">$990 (990 BAA)</span>
+                </div>
+
+                <div className="flex justify-between items-center p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/80">
+                  <span className="text-zinc-400">Mesh Idle CPUs</span>
+                  <span className="text-[#00FF88] font-bold text-sm">2,400+ Active</span>
+                </div>
+
+                <div className="flex justify-between items-center p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/80">
+                  <span className="text-zinc-400">CAC Legal Entity</span>
+                  <span className="text-zinc-200 font-bold text-xs">BN: UY/009049</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 4D-STYLE ANIMATED PLANETARY ENGINE */}
           <div className="space-y-3">
             <div className="flex items-center justify-between px-2">
               <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
@@ -246,11 +328,11 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectCour
                 <span className="text-white font-bold uppercase tracking-wider">
                   Interactive 4D Planetary Engine
                 </span>
-                <span className="text-zinc-600">•</span>
+                <span className="text-zinc-600" aria-hidden="true">·</span>
                 <span className="text-emerald-400">Rotate &amp; Inspect Any of the 11 Solar Bodies</span>
               </div>
               <span className="text-[11px] font-mono text-[#FFD700] hidden sm:inline">
-                Three.js + GLSL WebGL Shaders + Framer Motion
+                Three.js + GLSL WebGL Shaders
               </span>
             </div>
 
@@ -264,7 +346,11 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectCour
 
       {/* INTERACTIVE AUTONOMOUS CYBER-ACADEMY 5-PILLAR ECOSYSTEM HUB */}
       <section className="py-16 px-4 sm:px-6 lg:px-8 border-b border-zinc-900 bg-gradient-to-b from-black via-zinc-950 to-black">
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-7xl mx-auto space-y-10">
+          <InternalAdRenderer
+            position="homepage_hero"
+            onCtaClick={() => setCurrentPage('academy')}
+          />
           <AutonomousCyberEcoDashboard onNavigate={setCurrentPage} />
         </div>
       </section>
@@ -450,8 +536,62 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectCour
 
       {/* 3. FEATURED COURSES CAROUSEL / GRID (FROM 100 SEEDED COURSES) */}
       <section className="py-20 px-4 sm:px-6 lg:px-8 border-b border-zinc-900">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
+        <div className="max-w-7xl mx-auto space-y-10">
+          {/* Moved Core Courses & Certifications Center Banner */}
+          <div className="rounded-3xl overflow-hidden border border-[#FFD700]/40 bg-zinc-950 shadow-2xl shadow-[#FFD700]/10">
+            <div className="relative w-full bg-white">
+              {!coursesBannerError ? (
+                <img
+                  src="/assets/aistudio/baa_banner_for_courses_2a9e71cc.png"
+                  alt="Billionaire AI Academy — Transform Your Mind, Master AI, Create Billionaire Results — Core Courses and Certifications"
+                  referrerPolicy="no-referrer"
+                  onError={() => setCoursesBannerError(true)}
+                  className="w-full h-auto max-h-[580px] object-contain mx-auto block"
+                />
+              ) : (
+                <div className="py-12 px-6 text-center bg-zinc-950 text-white space-y-2">
+                  <GraduationCap className="w-10 h-10 text-[#FFD700] mx-auto" />
+                  <h3 className="text-2xl font-heading font-black">
+                    Our Core Courses &amp; Certifications
+                  </h3>
+                  <p className="text-sm text-zinc-400">
+                    Transform Your Mind. Master AI. Create Billionaire Results.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="bg-zinc-950 border-t border-zinc-800/90 px-5 sm:px-8 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm font-sans text-zinc-300">
+                <span className="font-heading font-bold text-[#FFD700]">
+                  BAA Certified Programs
+                </span>
+                <span className="text-zinc-600" aria-hidden="true">·</span>
+                <span>100% Practical Hands-On Training</span>
+                <span className="text-zinc-600 hidden sm:inline" aria-hidden="true">·</span>
+                <span className="hidden sm:inline">Lifetime Access to Resources</span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage('academy')}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#FFD700] via-[#F3C200] to-[#E5A800] text-black font-heading font-black text-xs uppercase tracking-wider hover:brightness-110 active:scale-95 transition shadow-lg shadow-[#FFD700]/20 flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>Browse All 100 Courses</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <a
+                  href="tel:+2348025516793"
+                  className="px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-[#FFD700]/60 text-zinc-200 hover:text-white font-mono text-xs font-bold transition whitespace-nowrap shrink-0"
+                >
+                  Call +2348025516793
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <span className="text-xs font-mono text-[#FFD700] tracking-widest uppercase font-bold">
                 100 Seeded Courses

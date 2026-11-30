@@ -230,6 +230,23 @@ export const M2MOrePage: React.FC<M2MOrePageProps> = ({ onNavigate }) => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveWorkspace('passports')}
+              className="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-cyan-500/50 text-xs font-mono text-cyan-300 flex items-center gap-1.5 whitespace-nowrap cursor-pointer tabular-nums"
+              title="Inspect verified M2M Machine Digital Identities & Passports"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
+              <span>M2M Identity: {state.machines.filter((m) => m.verificationStatus === 'verified' || m.verificationStatus === 'certified').length}/{state.machines.length}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveWorkspace('ledger')}
+              className="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-emerald-500/50 text-xs font-mono text-emerald-300 flex items-center gap-1.5 whitespace-nowrap cursor-pointer tabular-nums"
+            >
+              <Lock className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Machine Ledger</span>
+            </button>
             {onNavigate && (
               <UaaidcModuleSwitcher
                 currentPage="m2m-ore"
@@ -319,6 +336,7 @@ export const M2MOrePage: React.FC<M2MOrePageProps> = ({ onNavigate }) => {
                 onApiPost={handleApiPost}
                 onApiPatch={handleApiPatch}
                 onUpdateMachineStatus={handleUpdateMachineStatus}
+                onRefresh={fetchState}
               />
             ) : (
               <M2MWorkspacesSecondary

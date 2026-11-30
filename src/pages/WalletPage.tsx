@@ -232,34 +232,95 @@ export const WalletPage: React.FC<WalletPageProps> = ({ onNavigate }) => {
         )}
 
         {/* HEADER: BAACOIN (BAA) - Africa's Student Economy Coin */}
-        <div className="bg-zinc-950/90 border border-zinc-800/80 rounded-3xl p-6 sm:p-8 backdrop-blur-2xl shadow-2xl relative overflow-hidden space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-zinc-800 pb-5">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#00FF88] animate-ping" />
-                <span className="text-[11px] font-mono font-bold tracking-widest text-[#00FF88] uppercase bg-[#00FF88]/10 px-2.5 py-0.5 rounded-md border border-[#00FF88]/30">
-                  OFFICIAL SOVEREIGN WALLET
-                </span>
-                <span className="text-xs font-mono text-zinc-500 hidden sm:inline">•</span>
-                <span className="text-xs font-mono text-emerald-400 hidden sm:inline">
-                  Base L2 Verified
-                </span>
+        <div className="bg-zinc-950/90 border border-zinc-800/80 rounded-3xl p-6 sm:p-8 backdrop-blur-2xl shadow-2xl relative overflow-hidden space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+              <div className="shrink-0 w-28 h-28 sm:w-36 sm:h-36 rounded-2xl overflow-hidden border border-[#FFD700]/45 bg-black shadow-xl shadow-[#FFD700]/15">
+                <img
+                  src="/assets/aistudio/baa_coin_logo_main_25a362b5.png"
+                  alt="BaaCoin (BAA) Official Sovereign Coin Emblem"
+                  className="w-full h-full object-contain"
+                  referrerPolicy="no-referrer"
+                />
               </div>
-              <h1 className="text-2xl sm:text-4xl font-heading font-black tracking-tight text-white flex items-center gap-3">
-                <span>BAACOIN (BAA)</span>
-                <span className="text-xs sm:text-sm font-mono px-3 py-1 rounded-full bg-[#00FF88]/20 text-[#00FF88] border border-[#00FF88]/40">
-                  Africa's Student Economy Coin
-                </span>
-              </h1>
-              <p className="text-xs sm:text-sm font-mono text-zinc-400">
-                Price: <strong className="text-[#00FF88]">$1.00 USD (Stable Peg)</strong> | Blockchain: <strong>Base L2 (Ethereum)</strong> | Contract: <strong>{contractAddress.slice(0, 8)}...{contractAddress.slice(-6)}</strong>
-              </p>
+
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#00FF88] animate-ping" />
+                  <span className="text-[11px] font-mono font-bold tracking-widest text-[#00FF88] uppercase bg-[#00FF88]/10 px-2.5 py-0.5 rounded-md border border-[#00FF88]/30">
+                    OFFICIAL SOVEREIGN WALLET
+                  </span>
+                  <span className="text-xs font-mono text-zinc-500">•</span>
+                  <span className="text-xs font-mono text-emerald-400 font-bold">
+                    Base L2 Verified
+                  </span>
+                </div>
+                <h1 className="text-3xl sm:text-4xl font-heading font-black tracking-tight text-white flex flex-wrap items-center gap-3">
+                  <span>BAACOIN (BAA)</span>
+                  <span className="text-xs sm:text-sm font-mono px-3 py-1 rounded-full bg-[#00FF88]/20 text-[#00FF88] border border-[#00FF88]/40">
+                    Africa&apos;s Student Economy Coin
+                  </span>
+                </h1>
+              </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <span className="text-xs font-mono px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-300">
+              <span className="text-xs sm:text-sm font-mono font-bold px-4 py-2 rounded-xl bg-zinc-900 border border-[#FFD700]/40 text-[#FFD700]">
                 1 BAA = ₦1,500 Cashout
               </span>
+            </div>
+          </div>
+
+          {/* PROMINENT BAACOIN TOKEN SPECIFICATIONS: PRICE | BLOCKCHAIN | CONTRACT */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 border-y border-zinc-800 py-4">
+            <div className="p-3.5 rounded-2xl bg-zinc-900/80 border border-emerald-500/35 flex flex-col justify-between">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-bold">
+                Price
+              </span>
+              <div className="text-lg sm:text-xl font-heading font-black text-[#00FF88] mt-1 tabular-nums">
+                $1.00 USD <span className="text-xs font-mono font-semibold text-emerald-300">(Stable Peg)</span>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-zinc-900/80 border border-[#00D4FF]/35 flex flex-col justify-between">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-bold">
+                Blockchain
+              </span>
+              <div className="text-lg sm:text-xl font-heading font-black text-white mt-1">
+                Base L2 <span className="text-xs font-mono font-semibold text-[#00D4FF]">(Ethereum • Chain 8453)</span>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-zinc-900/80 border border-[#FFD700]/35 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-bold block">
+                  Contract
+                </span>
+                <div
+                  className="text-base sm:text-lg font-mono font-black text-[#FFD700] mt-1 truncate"
+                  title={contractAddress}
+                >
+                  {contractAddress.slice(0, 8)}...{contractAddress.slice(-6)}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyContract}
+                title="Copy full Base L2 contract address"
+                className="px-3 py-2 rounded-xl bg-black border border-zinc-700 hover:border-[#FFD700] text-xs font-mono font-bold text-zinc-200 hover:text-white transition flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                {copiedContract ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="text-emerald-400">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-[#FFD700]" />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
 

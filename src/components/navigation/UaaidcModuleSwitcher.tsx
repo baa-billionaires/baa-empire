@@ -50,10 +50,19 @@ export const UAAIDC_MODULES: UaaidcModuleItem[] = [
     id: 'datacenter',
     moduleTag: 'SUPERCLUSTER',
     title: 'Kainji Hydro Data Center',
-    subtitle: 'H100 / B200 Green Sovereign Clusters',
+    subtitle: 'H100 / B200 Green Sovereign Clusters & Needs Map',
     anatomy: 'Power Plant',
     color: 'text-emerald-400',
     icon: Server
+  },
+  {
+    id: 'solution-factory',
+    moduleTag: 'FLAGSHIP',
+    title: 'Global Intelligence & Solution Factory',
+    subtitle: '15 Domains, 13 Research Colonies & 10-Stage Factory',
+    anatomy: 'Invention Engine',
+    color: 'text-[#FFD700]',
+    icon: Sparkles
   },
   {
     id: 'ce-colony',

@@ -51,15 +51,31 @@ import { UdwnDashboard } from '../components/udwn/UdwnDashboard';
 import { UaaigCommandGrid } from '../components/uaaig/UaaigCommandGrid';
 import { CeColonyPage } from './CeColonyPage';
 import { UaaidcModuleSwitcher } from '../components/navigation/UaaidcModuleSwitcher';
+import { UadcCommandSuite } from '../components/uadc/UadcCommandSuite';
+import { UADC_BRAND_PHILOSOPHY } from '../data/uadcCommandData';
+
+export type UadcLabTab =
+  | 'uadc-command'
+  | 'ce-colony'
+  | 'uaaig'
+  | 'udwn'
+  | 'all'
+  | 'engines'
+  | 'hardware'
+  | 'leaderboard';
 
 interface UADCLabProps {
   onNavigate?: (page: string) => void;
-  initialTab?: 'ce-colony' | 'uaaig' | 'udwn' | 'all' | 'engines' | 'hardware' | 'leaderboard';
+  initialTab?: UadcLabTab;
 }
 
-export const UADCLab: React.FC<UADCLabProps> = ({ onNavigate, initialTab = 'udwn' }) => {
+export const UADCLab: React.FC<UADCLabProps> = ({ onNavigate, initialTab = 'uadc-command' }) => {
   const { profile, updateProfile } = useEcosystem();
-  const [labTab, setLabTab] = useState<'ce-colony' | 'uaaig' | 'udwn' | 'all' | 'engines' | 'hardware' | 'leaderboard'>(initialTab);
+  const [labTab, setLabTab] = useState<UadcLabTab>(initialTab);
+
+  useEffect(() => {
+    setLabTab(initialTab);
+  }, [initialTab]);
 
   // Top Live Counters
   const [computeMined, setComputeMined] = useState(12450.84);
@@ -260,24 +276,23 @@ export const UADCLab: React.FC<UADCLabProps> = ({ onNavigate, initialTab = 'udwn
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-zinc-800/80">
             <div className="space-y-2">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#00FF88] animate-ping" />
                 <span className="text-[11px] font-mono font-bold tracking-widest text-[#00FF88] uppercase bg-[#00FF88]/10 px-2.5 py-1 rounded-md border border-[#00FF88]/30">
-                  UADC EMPIRE CORE • 15 MONETIZATION ENGINES ACTIVE
+                  BAA FLAGSHIP INFRASTRUCTURE &bull; 23 COMMAND VIEWS &bull; 19 AI COLONIES
                 </span>
-                <span className="text-xs font-mono text-zinc-500 hidden sm:inline">•</span>
                 <span className="text-xs font-mono text-[#FFD700] hidden sm:inline font-bold">
-                  AUTONOMOUS REVENUE SUITE
+                  {UADC_BRAND_PHILOSOPHY.primary}
                 </span>
               </div>
-              <h1 className="text-3xl sm:text-5xl font-heading font-black tracking-tight text-white flex items-center gap-3">
+              <h1 className="text-3xl sm:text-5xl font-heading font-black tracking-tight text-white flex flex-wrap items-center gap-3">
                 <span>Universal Autonomous Data Center</span>
                 <span className="text-xl px-2.5 py-0.5 rounded-lg bg-[#00FF88]/20 text-[#00FF88] border border-[#00FF88]/40 font-mono">
-                  LAB 🧠
+                  UADC
                 </span>
               </h1>
-              <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl font-sans">
-                Turn idle smartphones, decentralized African nodes, and cognitive compute into multi-stream billionaire wealth. Built for students, builders, and sovereign data shareholders.
+              <p className="text-xs sm:text-sm text-zinc-400 max-w-3xl font-sans">
+                {UADC_BRAND_PHILOSOPHY.secondary} {UADC_BRAND_PHILOSOPHY.mission}
               </p>
             </div>
 
@@ -291,6 +306,24 @@ export const UADCLab: React.FC<UADCLabProps> = ({ onNavigate, initialTab = 'udwn
               )}
               <span className="text-xs font-mono px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-300">
                 Mode Digital &amp; Rossyst (BN: UY/009049)
+              </span>
+            </div>
+          </div>
+
+          {/* FLAGSHIP UADC MAIN BANNER SHOWCASE */}
+          <div className="mt-6 rounded-2xl overflow-hidden border border-zinc-800 bg-black">
+            <img
+              src="/assets/aistudio/autonomous_data_center_banner_main_8cbfd540.png"
+              alt="Universal Autonomous Data Center (UADC) — The World's Distributed, Self-Evolving AI Computing Universe"
+              className="w-full h-auto max-h-[520px] object-cover object-center"
+              referrerPolicy="no-referrer"
+            />
+            <div className="px-4 sm:px-6 py-3 bg-zinc-950 border-t border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
+              <span className="text-[#FFD700] font-bold">
+                {UADC_BRAND_PHILOSOPHY.statement}
+              </span>
+              <span className="text-zinc-400">
+                Consent-Gated Computing &bull; Interactive Blueprints &amp; Sandbox Telemetry
               </span>
             </div>
           </div>
@@ -353,6 +386,19 @@ export const UADCLab: React.FC<UADCLabProps> = ({ onNavigate, initialTab = 'udwn
 
         {/* TOP LEVEL LAB NAVIGATION TABS */}
         <div className="flex flex-wrap items-center gap-2 border-b border-zinc-800 pb-3">
+          <button
+            onClick={() => setLabTab('uadc-command')}
+            className={`px-4 py-2.5 rounded-xl text-xs font-mono font-bold transition flex items-center gap-2 cursor-pointer ${
+              labTab === 'uadc-command'
+                ? 'bg-[#00FF88] text-black shadow-lg shadow-[#00FF88]/25'
+                : 'bg-zinc-900 text-[#00FF88] hover:text-white border border-[#00FF88]/40 hover:border-[#00FF88]'
+            }`}
+          >
+            <Server className="w-3.5 h-3.5 text-current" />
+            <span>UADC Flagship Builder &amp; 19 Colonies</span>
+            <span className="text-[10px] px-1.5 py-0.2 rounded bg-black/30 font-mono font-black">23 VIEWS</span>
+          </button>
+
           <button
             onClick={() => setLabTab('ce-colony')}
             className={`px-4 py-2.5 rounded-xl text-xs font-mono font-bold transition flex items-center gap-2 cursor-pointer ${
@@ -467,6 +513,16 @@ export const UADCLab: React.FC<UADCLabProps> = ({ onNavigate, initialTab = 'udwn
             <span>🏆 Leaderboard &amp; Founder Showcase</span>
           </button>
         </div>
+
+        {/* UADC FLAGSHIP BUILDER, LIVE PREVIEW, GLOBAL NEEDS & 19 COLONIES SUITE */}
+        {(labTab === 'uadc-command' || labTab === 'all') && (
+          <section className="space-y-4">
+            <UadcCommandSuite
+              onNavigateExternalTab={(target) => setLabTab(target)}
+              onNavigatePage={onNavigate}
+            />
+          </section>
+        )}
 
         {/* CE COLONY V12: COMPUTER ENGINEERING WEALTH OS */}
         {labTab === 'ce-colony' && (
@@ -836,6 +892,15 @@ export const UADCLab: React.FC<UADCLabProps> = ({ onNavigate, initialTab = 'udwn
                 <span className="text-xs font-mono text-[#00FF88] font-bold">
                   {activeDevices.toLocaleString()} Devices Active
                 </span>
+              </div>
+
+              <div className="rounded-2xl overflow-hidden border border-zinc-800 bg-black">
+                <img
+                  src="/assets/aistudio/entangled_device_banner_f61d8db3.png"
+                  alt="Entangled Digital Ecosystem Device Mesh"
+                  className="w-full h-auto max-h-[210px] object-cover object-center"
+                  referrerPolicy="no-referrer"
+                />
               </div>
 
               {/* Animated Interactive SVG Nigeria Map with Pulsing City Nodes */}

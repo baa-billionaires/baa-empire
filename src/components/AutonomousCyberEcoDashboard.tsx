@@ -50,12 +50,14 @@ export const AutonomousCyberEcoDashboard: React.FC<AutonomousCyberEcoDashboardPr
   const [activePillarTab, setActivePillarTab] = useState<'tutor' | 'marketplace' | 'exchange' | 'subentities' | 'pok_ubei'>('tutor');
 
   // Pillar 1: AI Tutor State
+  const [tutorBannerError, setTutorBannerError] = useState(false);
   const [tutorMessages, setTutorMessages] = useState<Array<{ sender: 'ai' | 'user'; text: string; time: string }>>([]);
   const [userInput, setUserInput] = useState('');
   const [selectedStreamLang, setSelectedStreamLang] = useState<string>('English');
   const [s2eCohortMonth, setS2eCohortMonth] = useState<number>(3); // 1-6 months
 
   // Pillar 2: Dual Marketplace State
+  const [marketplaceBannerError, setMarketplaceBannerError] = useState(false);
   const [marketplaceFilter, setMarketplaceFilter] = useState<'all' | 'student_prompts' | 'community_items'>('all');
   const [membershipTier, setMembershipTier] = useState<'free' | 'pro' | 'institutional'>('free');
   const [purchasedItemModal, setPurchasedItemModal] = useState<string | null>(null);
@@ -212,6 +214,35 @@ export const AutonomousCyberEcoDashboard: React.FC<AutonomousCyberEcoDashboardPr
       {/* PILLAR 1: ACADEMY & MULTI-LINGUAL AI TUTORS */}
       {activePillarTab === 'tutor' && (
         <div className="space-y-6">
+          {/* Sovereign Multi-Lingual AI Tutor Flagship Banner */}
+          <div className="rounded-3xl overflow-hidden border border-[#FFD700]/35 bg-[#030712] shadow-2xl shadow-[#FFD700]/10">
+            {!tutorBannerError && (
+              <div className="relative w-full bg-[#030712]">
+                <img
+                  src="/assets/aistudio/multi_liqua_tutor_8feaaab3.png"
+                  alt="Sovereign Multi-Lingual AI Tutor — Fluent in 9 Pan-African & Global Languages"
+                  referrerPolicy="no-referrer"
+                  onError={() => setTutorBannerError(true)}
+                  className="w-full h-auto max-h-[540px] object-contain mx-auto block"
+                />
+              </div>
+            )}
+            <div className="bg-zinc-950 border-t border-zinc-800/80 px-5 sm:px-7 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-lg sm:text-xl font-heading font-black text-white flex items-center gap-2">
+                  <span>Sovereign Multi-Lingual AI Tutor</span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                </h3>
+                <p className="text-xs sm:text-sm font-mono text-zinc-300">
+                  Fluent in 9 Pan-African &amp; Global Languages &bull; Real-Time Translation, Voice Pronunciation &amp; Study-to-Earn
+                </p>
+              </div>
+              <span className="text-xs font-mono font-bold text-[#FFD700] px-3 py-1.5 rounded-xl bg-[#FFD700]/10 border border-[#FFD700]/30 shrink-0">
+                9 Languages Active
+              </span>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left: Interactive Multi-Lingual AI Tutor Chat */}
             <div className="lg:col-span-7 bg-zinc-950 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
@@ -369,37 +400,52 @@ export const AutonomousCyberEcoDashboard: React.FC<AutonomousCyberEcoDashboardPr
       {/* PILLAR 2: DUAL PROMPT & PRODUCT MARKETPLACE */}
       {activePillarTab === 'marketplace' && (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-4">
-            <div>
-              <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                <Store className="w-5 h-5 text-[#00D4FF]" />
-                Dual Prompt &amp; Product Marketplace
-              </h3>
-              <p className="text-xs text-zinc-400">
-                Filter between student AI-packaged prompts and verified community vendor workflows.
-              </p>
-            </div>
+          {/* Dual Prompt & Product Marketplace Flagship Banner */}
+          <div className="rounded-3xl overflow-hidden border border-[#00D4FF]/35 bg-[#030712] shadow-2xl shadow-[#00D4FF]/10">
+            {!marketplaceBannerError && (
+              <div className="relative w-full bg-[#030712]">
+                <img
+                  src="/assets/aistudio/dual_prompt_and_product_marketplace_banner_1a307613.png"
+                  alt="Dual Prompt & Product Marketplace — Discover, Use, Sell, Earn"
+                  referrerPolicy="no-referrer"
+                  onError={() => setMarketplaceBannerError(true)}
+                  className="w-full h-auto max-h-[540px] object-contain mx-auto block"
+                />
+              </div>
+            )}
 
-            {/* Filter Pills */}
-            <div className="flex items-center gap-2 font-mono text-xs">
-              <button
-                onClick={() => setMarketplaceFilter('all')}
-                className={`px-3 py-1 rounded-xl transition ${marketplaceFilter === 'all' ? 'bg-[#FFD700] text-black font-bold' : 'bg-zinc-900 text-zinc-400'}`}
-              >
-                All Items
-              </button>
-              <button
-                onClick={() => setMarketplaceFilter('student_prompts')}
-                className={`px-3 py-1 rounded-xl transition ${marketplaceFilter === 'student_prompts' ? 'bg-[#00D4FF] text-black font-bold' : 'bg-zinc-900 text-zinc-400'}`}
-              >
-                Student Prompts (60/40)
-              </button>
-              <button
-                onClick={() => setMarketplaceFilter('community_items')}
-                className={`px-3 py-1 rounded-xl transition ${marketplaceFilter === 'community_items' ? 'bg-purple-400 text-black font-bold' : 'bg-zinc-900 text-zinc-400'}`}
-              >
-                Community Hardware &amp; Workflows
-              </button>
+            <div className="bg-zinc-950 border-t border-zinc-800/80 px-5 sm:px-7 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-lg sm:text-xl font-heading font-black text-white flex items-center gap-2">
+                  <Store className="w-5 h-5 text-[#00D4FF] shrink-0" />
+                  <span>Dual Prompt &amp; Product Marketplace</span>
+                </h3>
+                <p className="text-xs sm:text-sm text-zinc-300 mt-0.5">
+                  Filter between student AI-packaged prompts and verified community vendor workflows.
+                </p>
+              </div>
+
+              {/* Filter Pills */}
+              <div className="flex flex-wrap items-center gap-2 font-mono text-xs shrink-0">
+                <button
+                  onClick={() => setMarketplaceFilter('all')}
+                  className={`px-3 py-1.5 rounded-xl transition cursor-pointer ${marketplaceFilter === 'all' ? 'bg-[#FFD700] text-black font-bold' : 'bg-zinc-900 text-zinc-300 hover:text-white border border-zinc-800'}`}
+                >
+                  All Items
+                </button>
+                <button
+                  onClick={() => setMarketplaceFilter('student_prompts')}
+                  className={`px-3 py-1.5 rounded-xl transition cursor-pointer ${marketplaceFilter === 'student_prompts' ? 'bg-[#00D4FF] text-black font-bold' : 'bg-zinc-900 text-zinc-300 hover:text-white border border-zinc-800'}`}
+                >
+                  Student Prompts (60/40)
+                </button>
+                <button
+                  onClick={() => setMarketplaceFilter('community_items')}
+                  className={`px-3 py-1.5 rounded-xl transition cursor-pointer ${marketplaceFilter === 'community_items' ? 'bg-purple-400 text-black font-bold' : 'bg-zinc-900 text-zinc-300 hover:text-white border border-zinc-800'}`}
+                >
+                  Community Hardware &amp; Workflows
+                </button>
+              </div>
             </div>
           </div>
 
@@ -554,14 +600,26 @@ export const AutonomousCyberEcoDashboard: React.FC<AutonomousCyberEcoDashboardPr
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* ABAU On-Chain Degree Verifier */}
             <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-6 space-y-5">
-              <div>
-                <span className="text-[10px] font-mono text-purple-400 uppercase tracking-widest font-bold">
-                  AFRICA BLOCKCHAIN &amp; AI UNIVERSITY
-                </span>
-                <h3 className="text-xl font-bold text-white mt-1">On-Chain Degree &amp; Credential Validator</h3>
-                <p className="text-xs text-zinc-400 mt-1">
-                  Verify authentic student degrees cryptographically on the Base L2 smart contract.
-                </p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <span className="text-[10px] font-mono text-purple-400 uppercase tracking-widest font-bold">
+                    AFRICA BLOCKCHAIN &amp; AI UNIVERSITY
+                  </span>
+                  <h3 className="text-xl font-bold text-white mt-1">On-Chain Degree &amp; Credential Validator</h3>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    Verify authentic student degrees cryptographically on the Base L2 smart contract.
+                  </p>
+                </div>
+                {onNavigate && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('university')}
+                    className="px-3.5 py-2 rounded-xl bg-[#00D4FF]/15 border border-[#00D4FF]/40 hover:bg-[#00D4FF]/25 text-[#00D4FF] font-mono text-xs font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  >
+                    <span>Open Blockchain University</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
 
               <form onSubmit={handleVerifyDegree} className="space-y-3 font-mono text-xs">

@@ -186,9 +186,9 @@ export const FounderEcosystemShowcase: React.FC = () => {
         <div className="relative shrink-0">
           <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-3xl overflow-hidden border-2 border-[#FFD700] p-1.5 bg-gradient-to-br from-zinc-900 to-black shadow-2xl shadow-[#FFD700]/15">
             <img
-              src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80"
+              src="/assets/aistudio/Titowise_host_Pic_16b5ffb7.png"
               alt="Emmanuel Bassey Joe"
-              className="w-full h-full object-cover rounded-2xl grayscale hover:grayscale-0 transition duration-500"
+              className="w-full h-full object-cover object-top rounded-2xl transition duration-500 hover:scale-105"
             />
           </div>
           <span className="absolute -bottom-2 inset-x-0 mx-auto w-max px-3 py-1 rounded-full bg-emerald-950 border border-emerald-500/50 text-emerald-400 font-mono text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-lg">

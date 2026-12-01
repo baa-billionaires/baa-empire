@@ -15,7 +15,7 @@ export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   { code: 'sw', name: 'Swahili', native: 'Kiswahili', flag: '🇰🇪' },
   { code: 'fr', name: 'French', native: 'Français', flag: '🇫🇷' },
   { code: 'es', name: 'Spanish', native: 'Español', flag: '🇪🇸' },
-  { code: 'zh', name: 'Mandarin', native: '中文 (Chinese)', flag: '🇨🇳' },
+  { code: 'zh', name: 'Chinese (Mandarin)', native: '中文 · 普通话', flag: '🇨🇳' },
   { code: 'yo', name: 'Yoruba', native: 'Èdè Yorùbá', flag: '🇳🇬' },
   { code: 'ar', name: 'Arabic', native: 'العربية (Arabic)', flag: '🇸🇦' },
   { code: 'ha', name: 'Hausa', native: 'Harshen Hausa', flag: '🇳🇬' },

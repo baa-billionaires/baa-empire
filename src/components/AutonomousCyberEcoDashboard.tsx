@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useEcosystem } from '../context/EcosystemContext';
+import { useAmbience } from '../context/AmbienceContext';
 import { MULTILINGUAL_TUTOR_SCRIPTS } from '../lib/autonomousData';
 import { SUPPORTED_LANGUAGES, SupportedLanguage } from './LanguageChip';
 import {
@@ -27,7 +28,8 @@ import {
   Layers,
   Check,
   Building,
-  DollarSign
+  DollarSign,
+  Tv
 } from 'lucide-react';
 
 interface AutonomousCyberEcoDashboardProps {
@@ -46,6 +48,7 @@ export const AutonomousCyberEcoDashboard: React.FC<AutonomousCyberEcoDashboardPr
     microStartups,
     stakingPools
   } = useEcosystem();
+  const { openLiveClass } = useAmbience();
 
   const [activePillarTab, setActivePillarTab] = useState<'tutor' | 'marketplace' | 'exchange' | 'subentities' | 'pok_ubei'>('tutor');
 
@@ -237,9 +240,19 @@ export const AutonomousCyberEcoDashboard: React.FC<AutonomousCyberEcoDashboardPr
                   Fluent in 9 Pan-African &amp; Global Languages &bull; Real-Time Translation, Voice Pronunciation &amp; Study-to-Earn
                 </p>
               </div>
-              <span className="text-xs font-mono font-bold text-[#FFD700] px-3 py-1.5 rounded-xl bg-[#FFD700]/10 border border-[#FFD700]/30 shrink-0">
-                9 Languages Active
-              </span>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <span className="text-xs font-mono font-bold text-[#FFD700] px-3 py-1.5 rounded-xl bg-[#FFD700]/10 border border-[#FFD700]/30">
+                  9 Languages Active
+                </span>
+                <button
+                  type="button"
+                  onClick={openLiveClass}
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FFD700] to-[#00FF88] text-black font-heading font-black text-xs uppercase tracking-wider hover:brightness-110 transition flex items-center gap-2 cursor-pointer"
+                >
+                  <Tv className="w-4 h-4" />
+                  <span>Watch Live Preview Class</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -337,7 +350,7 @@ export const AutonomousCyberEcoDashboard: React.FC<AutonomousCyberEcoDashboardPr
                       <option value="Swahili">Swahili 🇰🇪</option>
                       <option value="French">Français 🇫🇷</option>
                       <option value="Spanish">Español 🇪🇸</option>
-                      <option value="Mandarin">Mandarin 🇨🇳</option>
+                      <option value="Chinese (Mandarin)">Chinese (Mandarin) 🇨🇳</option>
                       <option value="Yoruba">Yoruba 🇳🇬</option>
                       <option value="Arabic">Arabic 🇸🇦</option>
                       <option value="Hausa">Hausa 🇳🇬</option>

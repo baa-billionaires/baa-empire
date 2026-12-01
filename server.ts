@@ -1122,18 +1122,77 @@ app.post('/api/generate-thumbnail', async (req: Request, res: Response) => {
   }
 });
 
-// Helper to generate dynamic, high-fidelity SVG course hero banners
+// Helper to generate dynamic, high-fidelity topic-matched SVG lecture visuals & banners
 function generateThemedFallbackSvg(topic: string, category: string, style?: string): string {
   const safeTopic = topic.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const safeCategory = category.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const safeStyle = (style || 'Autonomous AI Masterclass').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const safeStyle = (style || 'Autonomous AI Lecture Visual').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const lower = topic.toLowerCase();
+
+  let sceneIllustration = '';
+  if (lower.includes('dam') || lower.includes('kainji') || lower.includes('hydro') || lower.includes('water') || lower.includes('river')) {
+    sceneIllustration = `
+      <g opacity="0.95">
+        <path d="M740 490 L860 270 L1180 270 L1240 490 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2" />
+        <rect x="860" y="255" width="320" height="22" rx="4" fill="#475569" stroke="#FFD700" stroke-width="1.5" />
+        <path d="M890 277 L855 490 M940 277 L915 490 M990 277 L975 490 M1040 277 L1035 490" stroke="#60EFFF" stroke-width="18" stroke-linecap="round" opacity="0.72" />
+        <path d="M815 490 Q910 465 1010 490 T1215 490" fill="none" stroke="#00D4FF" stroke-width="5" />
+        <circle cx="1125" cy="360" r="34" fill="#064e3b" stroke="#00FF88" stroke-width="3" />
+        <text x="1125" y="366" fill="#00FF88" font-family="monospace" font-size="14" font-weight="800" text-anchor="middle">1.08 PUE</text>
+      </g>
+    `;
+  } else if (lower.includes('cocoa') || lower.includes('farm') || lower.includes('agro') || lower.includes('harvest') || lower.includes('moisture')) {
+    sceneIllustration = `
+      <g opacity="0.95">
+        <rect x="820" y="275" width="330" height="210" rx="16" fill="#0f291e" stroke="#00FF88" stroke-width="2.5" />
+        <circle cx="915" cy="375" r="54" fill="#14532d" stroke="#FFD700" stroke-width="3" />
+        <text x="915" y="370" fill="#FFD700" font-family="sans-serif" font-size="18" font-weight="900" text-anchor="middle">7.1%</text>
+        <text x="915" y="392" fill="#bbf7d0" font-family="monospace" font-size="11" text-anchor="middle">MOISTURE</text>
+        <rect x="995" y="325" width="130" height="96" rx="10" fill="#052e16" stroke="#00FF88" stroke-width="2" />
+        <text x="1060" y="365" fill="#00FF88" font-family="monospace" font-size="13" font-weight="800" text-anchor="middle">ORACLE OK</text>
+        <text x="1060" y="392" fill="#ffffff" font-family="sans-serif" font-size="12" text-anchor="middle">Base L2 Paid</text>
+      </g>
+    `;
+  } else if (lower.includes('gpu') || lower.includes('server') || lower.includes('lab') || lower.includes('kano') || lower.includes('node') || lower.includes('compute')) {
+    sceneIllustration = `
+      <g opacity="0.95">
+        <rect x="820" y="255" width="95" height="235" rx="10" fill="#091526" stroke="#00D4FF" stroke-width="2" />
+        <rect x="935" y="255" width="95" height="235" rx="10" fill="#091526" stroke="#00FF88" stroke-width="2" />
+        <rect x="1050" y="255" width="95" height="235" rx="10" fill="#091526" stroke="#FFD700" stroke-width="2" />
+        <line x1="840" y1="295" x2="895" y2="295" stroke="#00FF88" stroke-width="6" />
+        <line x1="840" y1="325" x2="895" y2="325" stroke="#00D4FF" stroke-width="6" />
+        <line x1="955" y1="295" x2="1010" y2="295" stroke="#00FF88" stroke-width="6" />
+        <line x1="955" y1="325" x2="1010" y2="325" stroke="#FFD700" stroke-width="6" />
+        <line x1="1070" y1="295" x2="1125" y2="295" stroke="#00FF88" stroke-width="6" />
+        <line x1="1070" y1="325" x2="1125" y2="325" stroke="#00D4FF" stroke-width="6" />
+      </g>
+    `;
+  } else if (lower.includes('tutor') || lower.includes('student') || lower.includes('person') || lower.includes('amara') || lower.includes('adaora') || lower.includes('ibrahim') || lower.includes('scholar')) {
+    sceneIllustration = `
+      <g opacity="0.95">
+        <circle cx="1010" cy="340" r="95" fill="#0f172a" stroke="#FFD700" stroke-width="4" />
+        <circle cx="1010" cy="312" r="32" fill="#8b5a3c" stroke="#FFD700" stroke-width="2" />
+        <path d="M950 408 C950 362 1070 362 1070 408" fill="#1e3a8a" stroke="#00D4FF" stroke-width="2.5" />
+        <text x="1010" y="464" fill="#00FF88" font-family="monospace" font-size="13" font-weight="800" text-anchor="middle">SPEAKER SPOTLIGHT</text>
+      </g>
+    `;
+  } else {
+    sceneIllustration = `
+      <g>
+        <circle cx="1030" cy="360" r="135" fill="none" stroke="url(#goldGrad)" stroke-width="6" opacity="0.82" />
+        <circle cx="1030" cy="360" r="96" fill="none" stroke="url(#cyanGrad)" stroke-width="3" opacity="0.9" />
+        <circle cx="1030" cy="360" r="56" fill="#FFD700" opacity="0.16" />
+        <polygon points="1030,318 1068,382 992,382" fill="url(#goldGrad)" />
+      </g>
+    `;
+  }
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
     <defs>
       <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#050505" />
-        <stop offset="50%" stop-color="#0c0e14" />
-        <stop offset="100%" stop-color="#030303" />
+        <stop offset="0%" stop-color="#050914" />
+        <stop offset="50%" stop-color="#0c1528" />
+        <stop offset="100%" stop-color="#04070e" />
       </linearGradient>
       <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
         <stop offset="0%" stop-color="#FFF2A3" />
@@ -1151,54 +1210,40 @@ function generateThemedFallbackSvg(topic: string, category: string, style?: stri
     </defs>
     
     <rect width="1280" height="720" fill="url(#bgGrad)" />
-    
-    <!-- Ambient Neon Orbs -->
-    <circle cx="1100" cy="180" r="240" fill="#FFD700" opacity="0.12" filter="url(#glow)" />
-    <circle cx="200" cy="580" r="280" fill="#00D4FF" opacity="0.15" filter="url(#glow)" />
-    <circle cx="640" cy="360" r="320" fill="#9D00FF" opacity="0.08" filter="url(#glow)" />
+    <circle cx="1080" cy="180" r="240" fill="#FFD700" opacity="0.12" filter="url(#glow)" />
+    <circle cx="220" cy="560" r="260" fill="#00D4FF" opacity="0.14" filter="url(#glow)" />
 
-    <!-- Grid lines -->
-    <path d="M0,180 L1280,180 M0,360 L1280,360 M0,540 L1280,540" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1" />
-    <path d="M320,0 L320,720 M640,0 L640,720 M960,0 L960,720" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1" />
+    <path d="M0,180 L1280,180 M0,360 L1280,360 M0,540 L1280,540" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1" />
+    <path d="M320,0 L320,720 M640,0 L640,720 M960,0 L960,720" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1" />
     
-    <!-- Top Pill -->
-    <rect x="80" y="80" width="300" height="40" rx="20" fill="#000000" stroke="#FFD700" stroke-opacity="0.5" stroke-width="1.5" />
-    <circle cx="105" cy="100" r="5" fill="#FFD700" />
-    <text x="125" y="105" fill="#FFD700" font-family="sans-serif" font-size="13" font-weight="700" letter-spacing="2">BILLIONAIRES AI ACADEMY</text>
+    <rect x="80" y="75" width="320" height="40" rx="20" fill="#000000" stroke="#FFD700" stroke-opacity="0.55" stroke-width="1.5" />
+    <circle cx="106" cy="95" r="5" fill="#00FF88" />
+    <text x="124" y="100" fill="#FFD700" font-family="sans-serif" font-size="13" font-weight="700" letter-spacing="1.5">LIVE SMARTBOARD ILLUSTRATION</text>
     
-    <!-- Category Badge -->
-    <rect x="400" y="80" width="200" height="40" rx="20" fill="#00D4FF" fill-opacity="0.1" stroke="#00D4FF" stroke-opacity="0.4" stroke-width="1.5" />
-    <text x="500" y="105" fill="#00D4FF" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle" letter-spacing="1.5">${safeCategory.toUpperCase()}</text>
+    <rect x="420" y="75" width="230" height="40" rx="20" fill="#00D4FF" fill-opacity="0.12" stroke="#00D4FF" stroke-opacity="0.45" stroke-width="1.5" />
+    <text x="535" y="100" fill="#00D4FF" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle">${safeCategory.toUpperCase()}</text>
 
-    <!-- Main Title (Centered & Multi-Line Ready) -->
-    <text x="80" y="270" fill="url(#goldGrad)" font-family="sans-serif" font-size="48" font-weight="900" letter-spacing="-0.5">
-      ${safeTopic.length > 36 ? safeTopic.substring(0, 34) + '...' : safeTopic}
+    <text x="80" y="260" fill="url(#goldGrad)" font-family="sans-serif" font-size="44" font-weight="900">
+      ${safeTopic.length > 28 ? safeTopic.substring(0, 26) + '...' : safeTopic}
     </text>
-    <text x="80" y="340" fill="#FFFFFF" font-family="sans-serif" font-size="34" font-weight="800" opacity="0.95">
-      Verified Autonomous Masterclass
+    <text x="80" y="325" fill="#FFFFFF" font-family="sans-serif" font-size="28" font-weight="800" opacity="0.95">
+      Interactive Lecture Visual Graphic
+    </text>
+    <text x="80" y="390" fill="#94a3b8" font-family="sans-serif" font-size="18" font-weight="500">
+      ${safeStyle} · Synchronized With AI Tutor Explanation
     </text>
 
-    <text x="80" y="420" fill="#A1A1AA" font-family="sans-serif" font-size="20" font-weight="500">
-      Style: ${safeStyle} • Base L2 Soulbound Proof
-    </text>
+    ${sceneIllustration}
 
-    <!-- Bottom Metrics Strip -->
-    <rect x="80" y="560" width="1120" height="90" rx="24" fill="#0c0e14" fill-opacity="0.8" stroke="#27272A" stroke-width="1" />
-    
-    <text x="130" y="605" fill="#71717A" font-family="monospace" font-size="12" letter-spacing="1">LEARN-TO-MINE REWARD</text>
-    <text x="130" y="632" fill="#00FF88" font-family="sans-serif" font-size="18" font-weight="800">+990 BaaCoin ($990 USD)</text>
+    <rect x="80" y="560" width="1120" height="90" rx="24" fill="#0c0e14" fill-opacity="0.88" stroke="#27272A" stroke-width="1" />
+    <text x="130" y="602" fill="#94a3b8" font-family="monospace" font-size="12">VISUAL SUBJECT</text>
+    <text x="130" y="632" fill="#00FF88" font-family="sans-serif" font-size="18" font-weight="800">${safeTopic.length > 34 ? safeTopic.substring(0, 32) + '...' : safeTopic}</text>
 
-    <text x="460" y="605" fill="#71717A" font-family="monospace" font-size="12" letter-spacing="1">ACCREDITATION</text>
-    <text x="460" y="632" fill="#FFFFFF" font-family="sans-serif" font-size="18" font-weight="800">Pan-Africa AI University</text>
+    <text x="560" y="602" fill="#94a3b8" font-family="monospace" font-size="12">CLASSROOM ENGINE</text>
+    <text x="560" y="632" fill="#FFFFFF" font-family="sans-serif" font-size="18" font-weight="800">Animated Smartboard Slide</text>
 
-    <text x="800" y="605" fill="#71717A" font-family="monospace" font-size="12" letter-spacing="1">SOULBOUND NFT CHIP</text>
-    <text x="800" y="632" fill="#FFD700" font-family="sans-serif" font-size="18" font-weight="800">Base L2 On-Chain</text>
-
-    <!-- Decorative 3D Gold Rings -->
-    <circle cx="1080" cy="360" r="140" fill="none" stroke="url(#goldGrad)" stroke-width="6" opacity="0.8" />
-    <circle cx="1080" cy="360" r="100" fill="none" stroke="url(#cyanGrad)" stroke-width="3" opacity="0.9" />
-    <circle cx="1080" cy="360" r="60" fill="#FFD700" opacity="0.15" />
-    <polygon points="1080,320 1115,380 1045,380" fill="url(#goldGrad)" />
+    <text x="920" y="602" fill="#94a3b8" font-family="monospace" font-size="12">STATUS</text>
+    <text x="920" y="632" fill="#FFD700" font-family="sans-serif" font-size="18" font-weight="800">Active On Stage</text>
   </svg>`;
 
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;

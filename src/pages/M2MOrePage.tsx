@@ -29,6 +29,7 @@ import { INITIAL_M2M_ORE_STATE } from '../data/m2mOreInitialState';
 import { M2MWorkspacesPrimary } from '../components/m2m/M2MWorkspacesPrimary';
 import { M2MWorkspacesSecondary } from '../components/m2m/M2MWorkspacesSecondary';
 import { M2MPassportModal } from '../components/m2m/M2MPassportModal';
+import { M2MEconomyEducationShowcase } from '../components/m2m/M2MEconomyEducationShowcase';
 import { UaaidcModuleSwitcher } from '../components/navigation/UaaidcModuleSwitcher';
 
 interface M2MOrePageProps {
@@ -207,16 +208,32 @@ export const M2MOrePage: React.FC<M2MOrePageProps> = ({ onNavigate }) => {
     'Governance & System'
   ];
 
+  const handleJumpToWorkspace = (ws: M2MWorkspaceId) => {
+    setActiveWorkspace(ws);
+    const el = document.getElementById('m2m-live-console');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-black text-slate-100 py-6 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen bg-[#02050d] text-slate-100 py-6 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-10">
+        {/* Complete Educational Webpage Showcase (Hero Banner + 9 Curriculum Sections + Cinematic Closing) */}
+        <M2MEconomyEducationShowcase
+          onJumpToWorkspace={handleJumpToWorkspace}
+          onNavigate={onNavigate}
+        />
+
+        {/* LIVE 24-WORKSPACE M2M ORE PROTOCOL CONSOLE */}
+        <div id="m2m-live-console" className="scroll-mt-24 space-y-6 pt-4 border-t border-slate-800/80">
         {/* Top Module Header Bar */}
         <div className="p-5 rounded-2xl bg-zinc-950 border border-zinc-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
               <span className="text-emerald-400 font-bold">MODULE 6 · M2M ORE PROTOCOL V18</span>
               <span className="text-zinc-600">·</span>
-              <span className="text-zinc-400">Autonomous Machine-to-Machine Service Economy</span>
+              <span className="text-zinc-400">Live Machine-to-Machine Swarm &amp; Clearinghouse Console</span>
               {state.globalKillSwitchActive && (
                 <>
                   <span className="text-zinc-600">·</span>
@@ -224,9 +241,9 @@ export const M2MOrePage: React.FC<M2MOrePageProps> = ({ onNavigate }) => {
                 </>
               )}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-heading font-black text-white tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-heading font-black text-white tracking-tight">
               UA-AIDC Machine Swarm, Escrow Contracts &amp; Service Clearinghouse
-            </h1>
+            </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -351,6 +368,7 @@ export const M2MOrePage: React.FC<M2MOrePageProps> = ({ onNavigate }) => {
               />
             )}
           </main>
+        </div>
         </div>
       </div>
 

@@ -26,7 +26,10 @@ import {
   Cpu,
   Radio,
   ShieldCheck,
-  ArrowUpRight
+  ArrowUpRight,
+  AlertTriangle,
+  ArrowUpDown,
+  Filter
 } from 'lucide-react';
 import { useEcosystem } from '../context/EcosystemContext';
 import { ScoutLead } from '../types';
@@ -40,10 +43,21 @@ import {
   EngagementAgentId
 } from '../lib/leadHandoff';
 
+export type LeadTriageStatus = 'new' | 'processing' | 'urgent';
+export type LeadSortOption =
+  | 'default'
+  | 'urgent_first'
+  | 'new_first'
+  | 'processing_first'
+  | 'source_channel'
+  | 'highest_value'
+  | 'newest';
+
 interface UnifiedLead extends ScoutLead {
   origin_module: string;
   origin_url?: string;
   source_category: SourceCategory;
+  triage_hint?: LeadTriageStatus;
   is_live_online?: boolean;
   identity_handle?: string;
   referred_by?: string;
@@ -77,6 +91,45 @@ function formatLiveAgo(isoDate: string, nowMs: number): string {
   if (diffHr < 24) return `${diffHr}h ago`;
   return `${Math.floor(diffHr / 24)}d ago`;
 }
+
+function deriveLeadTriageStatus(lead: UnifiedLead): LeadTriageStatus {
+  if (lead.triage_hint) {
+    return lead.triage_hint;
+  }
+  const signalText = `${lead.intent_signal || ''} ${(lead.skills_or_focus || []).join(' ')}`.toLowerCase();
+  const hasUrgentSignal =
+    /\b(urgent|urgency:\s*(high|urgent|critical)|immediate|deadline|asap|cutover)\b/.test(signalText) ||
+    (!lead.converted && (lead.lead_score ?? 0) >= 95);
+
+  if (hasUrgentSignal && !lead.converted) {
+    return 'urgent';
+  }
+  if (lead.converted || lead.status === 'contacted' || lead.status === 'qualified' || lead.status === 'converted') {
+    return 'processing';
+  }
+  return 'new';
+}
+
+const TRIAGE_STATUS_META: Record<
+  LeadTriageStatus,
+  { label: string; badgeClass: string; activeBtnClass: string }
+> = {
+  urgent: {
+    label: 'Urgent',
+    badgeClass: 'bg-red-500/20 text-red-300 border-red-500/50',
+    activeBtnClass: 'bg-red-500 text-white border-red-500'
+  },
+  new: {
+    label: 'New',
+    badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40',
+    activeBtnClass: 'bg-[#00D4FF] text-black border-[#00D4FF]'
+  },
+  processing: {
+    label: 'Processing',
+    badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
+    activeBtnClass: 'bg-[#00FF88] text-black border-[#00FF88]'
+  }
+};
 
 const CHANNEL_META: Record<
   SourceCategory,
@@ -139,9 +192,19 @@ export const LeadsOutputDashboardPage: React.FC<LeadsOutputDashboardPageProps> =
   const [isScanning, setIsScanning] = useState(false);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
-  // Filters
+  // Filters & Sorting
   const [activeTab, setActiveTab] = useState<'all_leads' | 'outreach_history'>('all_leads');
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | LeadTriageStatus>('all');
+  const [sortBy, setSortBy] = useState<LeadSortOption>('default');
+  const [statusOverrides, setStatusOverrides] = useState<Record<string, LeadTriageStatus>>(() => {
+    try {
+      const saved = localStorage.getItem('ua_aidc_lead_status_overrides');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
   const [categoryFilter, setCategoryFilter] = useState<'all' | SourceCategory>('all');
   const [sourceFilter, setSourceFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
@@ -400,9 +463,41 @@ export const LeadsOutputDashboardPage: React.FC<LeadsOutputDashboardPageProps> =
     [allUnifiedLeads]
   );
 
-  // Filtered list
+  const getLeadStatus = (lead: UnifiedLead): LeadTriageStatus =>
+    statusOverrides[lead.id] || deriveLeadTriageStatus(lead);
+
+  const handleSetLeadTriageStatus = (lead: UnifiedLead, nextStatus: LeadTriageStatus) => {
+    setStatusOverrides((prev) => {
+      const updated = { ...prev, [lead.id]: nextStatus };
+      try {
+        localStorage.setItem('ua_aidc_lead_status_overrides', JSON.stringify(updated));
+      } catch {
+        // ignore storage quota errors
+      }
+      return updated;
+    });
+    if (scoutLeads.some((s) => s.id === lead.id)) {
+      if (nextStatus === 'processing') updateLeadStatus(lead.id, 'contacted');
+      else if (nextStatus === 'urgent') updateLeadStatus(lead.id, 'qualified');
+      else updateLeadStatus(lead.id, 'discovered');
+    }
+  };
+
+  // Status Triage Counts (New, Processing, Urgent)
+  const statusCounts = useMemo(() => {
+    const counts: Record<LeadTriageStatus, number> = { new: 0, processing: 0, urgent: 0 };
+    allUnifiedLeads.forEach((l) => {
+      const st = statusOverrides[l.id] || deriveLeadTriageStatus(l);
+      counts[st] += 1;
+    });
+    return counts;
+  }, [allUnifiedLeads, statusOverrides]);
+
+  // Filtered & Sorted list
   const filteredLeads = useMemo(() => {
-    return allUnifiedLeads.filter((l) => {
+    const matched = allUnifiedLeads.filter((l) => {
+      const triageStatus = statusOverrides[l.id] || deriveLeadTriageStatus(l);
+      if (statusFilter !== 'all' && triageStatus !== statusFilter) return false;
       if (categoryFilter !== 'all' && l.source_category !== categoryFilter) return false;
       if (sourceFilter !== 'all' && l.source_platform !== sourceFilter) return false;
       if (typeFilter !== 'all' && l.type !== typeFilter) return false;
@@ -411,12 +506,45 @@ export const LeadsOutputDashboardPage: React.FC<LeadsOutputDashboardPageProps> =
       if (channelFilter === 'has_linkedin' && !l.linkedin_url) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const hay = `${l.name} ${l.title || ''} ${l.organization || ''} ${l.email} ${l.phone_or_wa || ''} ${l.source_platform} ${l.source_category} ${l.origin_module} ${l.location || ''} ${l.intent_signal || ''} ${l.identity_handle || ''}`.toLowerCase();
+        const hay = `${l.name} ${l.title || ''} ${l.organization || ''} ${l.email} ${l.phone_or_wa || ''} ${l.source_platform} ${l.source_category} ${l.origin_module} ${l.location || ''} ${l.intent_signal || ''} ${l.identity_handle || ''} ${triageStatus}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [allUnifiedLeads, categoryFilter, sourceFilter, typeFilter, channelFilter, searchQuery]);
+
+    if (sortBy === 'default') return matched;
+
+    const priorityOrders: Record<'urgent_first' | 'new_first' | 'processing_first', Record<LeadTriageStatus, number>> = {
+      urgent_first: { urgent: 0, new: 1, processing: 2 },
+      new_first: { new: 0, urgent: 1, processing: 2 },
+      processing_first: { processing: 0, urgent: 1, new: 2 }
+    };
+
+    return [...matched].sort((a, b) => {
+      const stA = statusOverrides[a.id] || deriveLeadTriageStatus(a);
+      const stB = statusOverrides[b.id] || deriveLeadTriageStatus(b);
+
+      if (sortBy === 'urgent_first' || sortBy === 'new_first' || sortBy === 'processing_first') {
+        const order = priorityOrders[sortBy];
+        if (order[stA] !== order[stB]) return order[stA] - order[stB];
+        return (b.lead_score || 0) - (a.lead_score || 0);
+      }
+      if (sortBy === 'source_channel') {
+        const catCmp = a.source_category.localeCompare(b.source_category);
+        if (catCmp !== 0) return catCmp;
+        const platCmp = a.source_platform.localeCompare(b.source_platform);
+        if (platCmp !== 0) return platCmp;
+        return priorityOrders.urgent_first[stA] - priorityOrders.urgent_first[stB];
+      }
+      if (sortBy === 'highest_value') {
+        return (b.estimated_value || 0) - (a.estimated_value || 0);
+      }
+      if (sortBy === 'newest') {
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      }
+      return 0;
+    });
+  }, [allUnifiedLeads, statusOverrides, statusFilter, categoryFilter, sourceFilter, typeFilter, channelFilter, searchQuery, sortBy]);
 
   const totalPipelineUsd = useMemo(
     () => allUnifiedLeads.reduce((acc, l) => acc + (l.estimated_value || 990), 0),
@@ -589,7 +717,8 @@ export const LeadsOutputDashboardPage: React.FC<LeadsOutputDashboardPageProps> =
       'Score',
       'Est Value USD',
       'Intent Signal',
-      'Status'
+      'Triage Status',
+      'Pipeline Stage'
     ];
     const rows = filteredLeads.map((l) => [
       `"${l.name}"`,
@@ -607,6 +736,7 @@ export const LeadsOutputDashboardPage: React.FC<LeadsOutputDashboardPageProps> =
       l.lead_score || 90,
       l.estimated_value || 990,
       `"${(l.intent_signal || '').replace(/"/g, '""')}"`,
+      `"${TRIAGE_STATUS_META[getLeadStatus(l)].label}"`,
       `"${l.status}"`
     ]);
 
@@ -688,6 +818,24 @@ export const LeadsOutputDashboardPage: React.FC<LeadsOutputDashboardPageProps> =
                   variant="banner"
                 />
               )}
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('all_leads');
+                  setStatusFilter('all');
+                  setCategoryFilter('all');
+                  setSourceFilter('all');
+                  setTypeFilter('all');
+                  setChannelFilter('all');
+                  setSortBy('default');
+                  setSearchQuery('');
+                  document.getElementById('leads-output-matrix')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="px-4 py-2.5 rounded-xl bg-[#00FF88] text-black font-heading font-black text-xs uppercase tracking-wider hover:brightness-110 transition flex items-center gap-2 cursor-pointer"
+              >
+                <Users className="w-4 h-4" />
+                <span>View All Leads ({allUnifiedLeads.length})</span>
+              </button>
               <button
                 onClick={handleDiscoverNew}
                 disabled={isScanning}
@@ -938,44 +1086,131 @@ export const LeadsOutputDashboardPage: React.FC<LeadsOutputDashboardPageProps> =
           </div>
         </div>
 
-        {/* TABS + SEARCH & FILTERS */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex gap-2 bg-zinc-950 p-1.5 rounded-2xl border border-zinc-800 text-xs font-mono">
-            <button
-              onClick={() => setActiveTab('all_leads')}
-              className={`px-4 py-2 rounded-xl font-bold cursor-pointer transition ${
-                activeTab === 'all_leads' ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              📋 Live Leads Output Matrix ({filteredLeads.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('outreach_history')}
-              className={`px-4 py-2 rounded-xl font-bold cursor-pointer transition flex items-center gap-1.5 ${
-                activeTab === 'outreach_history' ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              <History className="w-3.5 h-3.5" />
-              <span>Sent Messages Log ({outreachLogs.length})</span>
-            </button>
+        {/* TABS + STATUS & SOURCE CHANNEL FILTERING & SORTING BAR */}
+        <div className="space-y-3 bg-zinc-950/90 border border-zinc-800 rounded-3xl p-4 sm:p-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2 bg-black p-1.5 rounded-2xl border border-zinc-800 text-xs font-mono">
+              <button
+                onClick={() => setActiveTab('all_leads')}
+                className={`px-4 py-2 rounded-xl font-bold cursor-pointer transition ${
+                  activeTab === 'all_leads' ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                📋 Live Leads Output Matrix ({filteredLeads.length})
+              </button>
+              <button
+                onClick={() => setActiveTab('outreach_history')}
+                className={`px-4 py-2 rounded-xl font-bold cursor-pointer transition flex items-center gap-1.5 ${
+                  activeTab === 'outreach_history' ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <History className="w-3.5 h-3.5" />
+                <span>Sent Messages Log ({outreachLogs.length})</span>
+              </button>
+            </div>
+
+            {/* Status Filter Pills: All, Urgent, New, Processing */}
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
+              <span className="text-[10px] text-zinc-400 uppercase font-bold mr-1 flex items-center gap-1">
+                <Filter className="w-3 h-3 text-[#FFD700]" />
+                <span>Status:</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('all')}
+                className={`px-3 py-1.5 rounded-xl border font-bold transition cursor-pointer ${
+                  statusFilter === 'all'
+                    ? 'bg-white text-black border-white'
+                    : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:text-white'
+                }`}
+              >
+                All ({allUnifiedLeads.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter(statusFilter === 'urgent' ? 'all' : 'urgent')}
+                className={`px-3 py-1.5 rounded-xl border font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                  statusFilter === 'urgent'
+                    ? TRIAGE_STATUS_META.urgent.activeBtnClass
+                    : 'bg-red-950/30 text-red-300 border-red-500/40 hover:border-red-400'
+                }`}
+              >
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span>Urgent ({statusCounts.urgent})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter(statusFilter === 'new' ? 'all' : 'new')}
+                className={`px-3 py-1.5 rounded-xl border font-bold transition cursor-pointer ${
+                  statusFilter === 'new'
+                    ? TRIAGE_STATUS_META.new.activeBtnClass
+                    : 'bg-cyan-950/30 text-cyan-300 border-cyan-500/35 hover:border-cyan-400'
+                }`}
+              >
+                New ({statusCounts.new})
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter(statusFilter === 'processing' ? 'all' : 'processing')}
+                className={`px-3 py-1.5 rounded-xl border font-bold transition cursor-pointer ${
+                  statusFilter === 'processing'
+                    ? TRIAGE_STATUS_META.processing.activeBtnClass
+                    : 'bg-emerald-950/30 text-emerald-300 border-emerald-500/35 hover:border-emerald-400'
+                }`}
+              >
+                Processing ({statusCounts.processing})
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-            <div className="relative flex-1 sm:w-64">
+          {/* Search, Source Channel Selector, Sort Selector & Contact Channel Filters */}
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono pt-3 border-t border-zinc-900">
+            <div className="relative flex-1 min-w-[220px]">
               <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search identity, handle, origin, phone..."
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-9 pr-3 py-2 text-white outline-none focus:border-[#00D4FF]"
+                className="w-full bg-black border border-zinc-800 rounded-xl pl-9 pr-3 py-2 text-white outline-none focus:border-[#00D4FF]"
               />
+            </div>
+
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value as 'all' | SourceCategory)}
+              aria-label="Filter by source channel"
+              className="bg-black border border-zinc-800 focus:border-[#00D4FF] rounded-xl px-3 py-2 text-white outline-none"
+            >
+              <option value="all">All Source Channels</option>
+              <option value="Social">Social Media</option>
+              <option value="Referral">Referral &amp; Affiliates</option>
+              <option value="Direct">Direct &amp; Funnels</option>
+              <option value="Autonomous Swarm">Autonomous Swarm / KCX</option>
+            </select>
+
+            <div className="flex items-center gap-1.5 bg-black border border-zinc-800 rounded-xl px-2.5 py-2">
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#00FF88] shrink-0" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as LeadSortOption)}
+                aria-label="Sort leads"
+                className="bg-black text-white outline-none"
+              >
+                <option value="default">Sort: Default Feed</option>
+                <option value="urgent_first">Sort: Status (Urgent First)</option>
+                <option value="new_first">Sort: Status (New First)</option>
+                <option value="processing_first">Sort: Status (Processing First)</option>
+                <option value="source_channel">Sort: Source Channel (A&ndash;Z)</option>
+                <option value="highest_value">Sort: Highest Est. Value ($)</option>
+                <option value="newest">Sort: Most Recent</option>
+              </select>
             </div>
 
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
-              className="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
+              className="bg-black border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
             >
               <option value="all">All Identities</option>
               <option value="student">Students</option>
@@ -988,13 +1223,37 @@ export const LeadsOutputDashboardPage: React.FC<LeadsOutputDashboardPageProps> =
             <select
               value={channelFilter}
               onChange={(e) => setChannelFilter(e.target.value as any)}
-              className="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
+              className="bg-black border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
             >
               <option value="all">All Contact Channels</option>
               <option value="has_whatsapp">Has WhatsApp / Phone</option>
               <option value="has_email">Has Verified Email</option>
               <option value="has_linkedin">Has LinkedIn URL</option>
             </select>
+
+            {(statusFilter !== 'all' ||
+              categoryFilter !== 'all' ||
+              sourceFilter !== 'all' ||
+              typeFilter !== 'all' ||
+              channelFilter !== 'all' ||
+              sortBy !== 'default' ||
+              searchQuery.trim() !== '') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('all');
+                  setCategoryFilter('all');
+                  setSourceFilter('all');
+                  setTypeFilter('all');
+                  setChannelFilter('all');
+                  setSortBy('default');
+                  setSearchQuery('');
+                }}
+                className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-cyan-300 font-bold cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
 
             <button
               onClick={handleExportCSV}
@@ -1008,7 +1267,10 @@ export const LeadsOutputDashboardPage: React.FC<LeadsOutputDashboardPageProps> =
 
         {/* MAIN LEADS OUTPUT MATRIX */}
         {activeTab === 'all_leads' ? (
-          <div className="rounded-3xl bg-zinc-950 border border-zinc-800 overflow-hidden shadow-2xl">
+          <div
+            id="leads-output-matrix"
+            className="rounded-3xl bg-zinc-950 border border-zinc-800 overflow-hidden shadow-2xl"
+          >
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -1020,9 +1282,18 @@ export const LeadsOutputDashboardPage: React.FC<LeadsOutputDashboardPageProps> =
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-900 text-xs">
-                  {filteredLeads.map((lead) => {
+                  {filteredLeads.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-12 px-4 text-center font-mono text-xs text-zinc-400">
+                        No leads match your selected Status ({statusFilter}) and Source Channel ({categoryFilter}) filters.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredLeads.map((lead) => {
                     const agent = recommendEngagementAgent(lead);
                     const meta = CHANNEL_META[lead.source_category];
+                    const triageStatus = getLeadStatus(lead);
+                    const triageMeta = TRIAGE_STATUS_META[triageStatus];
                     return (
                       <tr key={lead.id} className="hover:bg-zinc-900/40 transition align-top">
                         {/* COLUMN 1: REAL-TIME IDENTITY */}
@@ -1049,6 +1320,9 @@ export const LeadsOutputDashboardPage: React.FC<LeadsOutputDashboardPageProps> =
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="font-heading font-bold text-sm text-white">
                                   {lead.name}
+                                </span>
+                                <span className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-bold uppercase border ${triageMeta.badgeClass}`}>
+                                  {triageMeta.label}
                                 </span>
                                 <span className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-bold uppercase border ${
                                   lead.type === 'investor'
@@ -1235,16 +1509,25 @@ export const LeadsOutputDashboardPage: React.FC<LeadsOutputDashboardPageProps> =
                               </button>
                             </div>
 
-                            <div className="flex items-center gap-2 text-[10px]">
-                              <span className={`px-2 py-0.5 rounded uppercase font-bold ${
-                                lead.converted
-                                  ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/40'
-                                  : lead.status === 'contacted'
-                                  ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/30'
-                                  : 'bg-zinc-900 text-zinc-400 border border-zinc-800'
-                              }`}>
-                                Status: {lead.converted ? 'Converted' : lead.status}
-                              </span>
+                            <div className="flex flex-wrap items-center justify-end gap-2 text-[10px]">
+                              <select
+                                value={triageStatus}
+                                onChange={(e) =>
+                                  handleSetLeadTriageStatus(lead, e.target.value as LeadTriageStatus)
+                                }
+                                aria-label={`Change triage status for ${lead.name}`}
+                                className={`px-2 py-0.5 rounded uppercase font-bold border outline-none cursor-pointer ${triageMeta.badgeClass}`}
+                              >
+                                <option value="new" className="bg-zinc-950 text-cyan-300">
+                                  Status: New
+                                </option>
+                                <option value="processing" className="bg-zinc-950 text-emerald-300">
+                                  Status: Processing
+                                </option>
+                                <option value="urgent" className="bg-zinc-950 text-red-300">
+                                  Status: Urgent
+                                </option>
+                              </select>
                               {!lead.converted && scoutLeads.some((s) => s.id === lead.id) && (
                                 <button
                                   onClick={() => convertLead(lead.id)}
@@ -1258,7 +1541,8 @@ export const LeadsOutputDashboardPage: React.FC<LeadsOutputDashboardPageProps> =
                         </td>
                       </tr>
                     );
-                  })}
+                  })
+                  )}
                 </tbody>
               </table>
             </div>

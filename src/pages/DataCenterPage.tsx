@@ -16,8 +16,13 @@ import {
 
 import { UaaidcModuleSwitcher } from '../components/navigation/UaaidcModuleSwitcher';
 import { GlobalNeedsMapPanel } from '../components/uadc/GlobalNeedsMapPanel';
+import { CuratedLeadsDashboard } from '../components/uadc/CuratedLeadsDashboard';
 import { INITIAL_SOLUTION_FACTORY_STATE } from '../data/solutionFactoryInitialState';
-import { GlobalNeedDiscovery, SolutionFactoryProject } from '../types/solutionFactory';
+import {
+  CuratedLead,
+  GlobalNeedDiscovery,
+  SolutionFactoryProject
+} from '../types/solutionFactory';
 
 interface DataCenterPageProps {
   onNavigate?: (page: string) => void;
@@ -29,6 +34,9 @@ export const DataCenterPage: React.FC<DataCenterPageProps> = ({ onNavigate }) =>
   );
   const [projects, setProjects] = useState<SolutionFactoryProject[]>(
     INITIAL_SOLUTION_FACTORY_STATE.projects
+  );
+  const [curatedLeads, setCuratedLeads] = useState<CuratedLead[]>(
+    INITIAL_SOLUTION_FACTORY_STATE.curatedLeads
   );
 
   const loadFactoryDiscoveries = async () => {
@@ -42,6 +50,9 @@ export const DataCenterPage: React.FC<DataCenterPageProps> = ({ onNavigate }) =>
         if (Array.isArray(data?.state?.projects)) {
           setProjects(data.state.projects);
         }
+        if (Array.isArray(data?.state?.curatedLeads)) {
+          setCuratedLeads(data.state.curatedLeads);
+        }
       }
     } catch {
       // keep initial baseline discoveries cleanly if backend restarts
@@ -54,6 +65,14 @@ export const DataCenterPage: React.FC<DataCenterPageProps> = ({ onNavigate }) =>
   const [activeRack, setActiveRack] = useState(1);
   const [computeReserved, setComputeReserved] = useState(false);
   const [reservationConfirmed, setReservationConfirmed] = useState(false);
+  const [gpuOrg, setGpuOrg] = useState('');
+  const [gpuScale, setGpuScale] = useState('Starter: 8x H100 SXM5 ($1,990/mo)');
+  const [gpuEmail, setGpuEmail] = useState('');
+  const [gpuMessage, setGpuMessage] = useState('');
+  const [gpuUrgent, setGpuUrgent] = useState(false);
+  const [gpuSubmitting, setGpuSubmitting] = useState(false);
+  const [gpuError, setGpuError] = useState<string | null>(null);
+  const [gpuLeadId, setGpuLeadId] = useState<string | null>(null);
   const [gpuLoad, setGpuLoad] = useState(87.4);
   const [livePUE, setLivePUE] = useState(1.08);
 
@@ -191,8 +210,20 @@ export const DataCenterPage: React.FC<DataCenterPageProps> = ({ onNavigate }) =>
         <GlobalNeedsMapPanel
           discoveries={discoveries}
           projects={projects}
+          curatedLeads={curatedLeads}
           onRefreshState={loadFactoryDiscoveries}
           onOpenSolutionFactory={onNavigate ? () => onNavigate('solution-factory') : undefined}
+          onOpenLeadsTriage={() => {
+            document.getElementById('curated-leads-dashboard')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
+
+        {/* CURATED LEADS TRIAGE, SOURCE ATTRIBUTION & URGENT MESSAGES DASHBOARD */}
+        <CuratedLeadsDashboard
+          leads={curatedLeads}
+          onRefreshState={loadFactoryDiscoveries}
+          compactTitle="Data Center & Global Ecosystem Curated Leads Dashboard"
+          onOpenAllUnifiedLeads={onNavigate ? () => onNavigate('leads-dashboard') : undefined}
         />
 
         {/* Real-time Telemetry Metrics Grid (Demonstration / Target Architecture Values) */}
@@ -346,24 +377,80 @@ export const DataCenterPage: React.FC<DataCenterPageProps> = ({ onNavigate }) =>
             {computeReserved ? (
               <div className="p-6 rounded-2xl bg-emerald-950/50 border border-emerald-500/40 text-center space-y-2">
                 <CheckCircle className="w-8 h-8 text-emerald-400 mx-auto" />
-                <h4 className="text-sm font-bold text-white">Compute Allocation Requested</h4>
+                <h4 className="text-sm font-bold text-white">Compute Lead Logged to Curated Triage</h4>
                 <p className="text-xs text-emerald-300">
-                  Our infrastructure team will provision your dedicated cluster tunnel within 2 hours.
+                  Inquiry recorded cleanly {gpuLeadId ? `(${gpuLeadId})` : ''} and routed to the Curated Leads Dashboard above for infrastructure team review.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setComputeReserved(false);
+                    setGpuOrg('');
+                    setGpuEmail('');
+                    setGpuMessage('');
+                    setGpuUrgent(false);
+                  }}
+                  className="mt-2 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-xs font-mono text-white cursor-pointer"
+                >
+                  Submit Another Request
+                </button>
               </div>
             ) : (
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  setComputeReserved(true);
+                  setGpuSubmitting(true);
+                  setGpuError(null);
+                  try {
+                    const res = await fetch('/api/solution-factory/leads', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        senderName: gpuOrg,
+                        organizationName: gpuOrg,
+                        contactEmail: gpuEmail,
+                        region: 'Africa',
+                        country: 'Nigeria',
+                        sourceChannel: 'Data Center GPU Portal',
+                        sourceDetail: `DataCenter Compute Reservation (${gpuScale})`,
+                        subject: `GPU Cluster Inquiry: ${gpuScale}`,
+                        message:
+                          gpuMessage.trim() ||
+                          `Requesting ${gpuScale} capacity allocation for ${gpuOrg}.`,
+                        urgency: gpuUrgent ? 'urgent' : 'high',
+                        urgencyReason: gpuUrgent
+                          ? 'Operator/Requester marked GPU reservation as URGENT cutover.'
+                          : `Dedicated GPU compute reservation inquiry (${gpuScale}).`
+                      })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                      setGpuError(data.error || 'Could not record compute inquiry.');
+                    } else {
+                      setGpuLeadId(data.lead?.id || null);
+                      setComputeReserved(true);
+                      await loadFactoryDiscoveries();
+                    }
+                  } catch {
+                    setGpuError('Network error submitting GPU reservation lead.');
+                  } finally {
+                    setGpuSubmitting(false);
+                  }
                 }}
                 className="space-y-3"
               >
+                {gpuError && (
+                  <div className="p-2.5 rounded-lg bg-red-950/60 border border-red-500/40 text-[11px] font-mono text-red-300">
+                    {gpuError}
+                  </div>
+                )}
                 <div>
                   <label className="block text-[11px] font-mono text-zinc-400 uppercase mb-1">Company / Institution</label>
                   <input
                     type="text"
                     required
+                    value={gpuOrg}
+                    onChange={(e) => setGpuOrg(e.target.value)}
                     placeholder="e.g. Lagos Tech Hub / University Portal"
                     className="w-full bg-zinc-900 border border-zinc-800 focus:border-[#00D4FF] rounded-xl px-3 py-2 text-xs text-white outline-none"
                   />
@@ -371,7 +458,11 @@ export const DataCenterPage: React.FC<DataCenterPageProps> = ({ onNavigate }) =>
 
                 <div>
                   <label className="block text-[11px] font-mono text-zinc-400 uppercase mb-1">Workload Scale</label>
-                  <select className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-300 outline-none">
+                  <select
+                    value={gpuScale}
+                    onChange={(e) => setGpuScale(e.target.value)}
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-300 outline-none"
+                  >
                     <option>Starter: 8x H100 SXM5 ($1,990/mo)</option>
                     <option>Scale: 32x H100 Supercluster ($7,450/mo)</option>
                     <option>Sovereign: 128x Node Dedicated Pod ($24,000/mo)</option>
@@ -383,10 +474,33 @@ export const DataCenterPage: React.FC<DataCenterPageProps> = ({ onNavigate }) =>
                   <input
                     type="email"
                     required
+                    value={gpuEmail}
+                    onChange={(e) => setGpuEmail(e.target.value)}
                     placeholder="architect@domain.com"
                     className="w-full bg-zinc-900 border border-zinc-800 focus:border-[#00D4FF] rounded-xl px-3 py-2 text-xs text-white outline-none"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-[11px] font-mono text-zinc-400 uppercase mb-1">Workload / Timeline Message</label>
+                  <textarea
+                    rows={2}
+                    value={gpuMessage}
+                    onChange={(e) => setGpuMessage(e.target.value)}
+                    placeholder="Describe your cluster workload, timeline, and SLA urgency..."
+                    className="w-full bg-zinc-900 border border-zinc-800 focus:border-[#00D4FF] rounded-xl px-3 py-2 text-xs text-white outline-none"
+                  />
+                </div>
+
+                <label className="flex items-center gap-2 text-[11px] text-red-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={gpuUrgent}
+                    onChange={(e) => setGpuUrgent(e.target.checked)}
+                    className="accent-red-500"
+                  />
+                  <span>Mark as URGENT priority (deadline within 48 hours)</span>
+                </label>
 
                 <label className="flex items-start gap-2 text-[11px] text-zinc-300 cursor-pointer pt-1">
                   <input
@@ -403,14 +517,14 @@ export const DataCenterPage: React.FC<DataCenterPageProps> = ({ onNavigate }) =>
 
                 <button
                   type="submit"
-                  disabled={!reservationConfirmed}
+                  disabled={!reservationConfirmed || gpuSubmitting}
                   className={`w-full py-3 font-bold text-xs uppercase tracking-wider rounded-xl transition ${
-                    reservationConfirmed
+                    reservationConfirmed && !gpuSubmitting
                       ? 'bg-gradient-to-r from-[#00D4FF] to-[#0080FF] text-black hover:brightness-110 active:scale-95 cursor-pointer'
                       : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
                   }`}
                 >
-                  Request Dedicated GPU Allocation
+                  {gpuSubmitting ? 'Submitting to Curated Leads...' : 'Request Dedicated GPU Allocation'}
                 </button>
               </form>
             )}

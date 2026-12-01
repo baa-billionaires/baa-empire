@@ -700,6 +700,106 @@ export const INITIAL_SOLUTION_FACTORY_STATE: SolutionFactoryState = {
       notes: 'Requires on-continent KYC OCR latency under 250ms.'
     }
   ],
+  curatedLeads: [
+    {
+      id: 'lead-dc-urgent-1',
+      senderName: 'Engr. Tunde Adebayo',
+      organizationName: 'Kainji Basin Agri-Compute Consortium',
+      contactEmail: 'infra-ops@kainji-agri.example.ng',
+      region: 'Africa',
+      country: 'Nigeria',
+      sourceChannel: 'Data Center GPU Portal',
+      sourceDetail: 'Direct H100 Cluster Reservation Portal (/datacenter)',
+      subject: 'URGENT: 32x H100 Cluster Cutover Before Regional Harvest Telemetry Window',
+      message:
+        'Our existing offshore cloud provider suspended our GPU training quota due to FX settlement delays. We need dedicated sovereign H100 inference & satellite crop-yield batch runs provisioned on Kainji Hydro nodes within 36 hours to prevent loss of this quarter’s harvest sensor dataset.',
+      urgency: 'urgent',
+      urgencyReason: 'Production SLA risk: <36h deadline before scheduled seasonal telemetry ingestion.',
+      needsUrgentAttention: true,
+      status: 'new_urgent',
+      linkedDiscoveryId: 'disc-ng-edu',
+      linkedProjectId: 'proj-campus-grid',
+      receivedAt: '2026-11-29T14:20:00Z'
+    },
+    {
+      id: 'lead-fin-urgent-2',
+      senderName: 'Wanjiku Kamau',
+      organizationName: 'Nairobi MSME PayRail Ltd',
+      contactEmail: 'compliance-tech@example.co.ke',
+      region: 'Africa',
+      country: 'Kenya',
+      sourceChannel: 'Global Needs Discovery Intake',
+      sourceDetail: '3D Globe Regional Discovery Intake (East Africa Fintech)',
+      subject: 'URGENT Regulatory Audit Deadline: On-Continent Zero-Retention KYC OCR API',
+      message:
+        'Central Bank compliance review requires zero offshore PII transfer starting next week. We inspected the UADC Cross-Border KYC OCR Micro-API benchmarks (164ms p95) and need immediate sandbox credentials plus Stage 9 enterprise SLA onboarding.',
+      urgency: 'urgent',
+      urgencyReason: 'Compliance cutover deadline within 5 days; ready for Stage 9 commercial API pilot.',
+      needsUrgentAttention: true,
+      status: 'new_urgent',
+      linkedDiscoveryId: 'disc-ke-fin',
+      linkedProjectId: 'proj-kyc-api',
+      receivedAt: '2026-11-29T11:05:00Z'
+    },
+    {
+      id: 'lead-edu-high-3',
+      senderName: 'Prof. Chidi Nwosu',
+      organizationName: 'University of Port Harcourt AI Research Center',
+      contactEmail: 'research-compute@example.edu.ng',
+      region: 'Africa',
+      country: 'Nigeria',
+      sourceChannel: 'ABAU University Portal',
+      sourceDetail: 'Institutional Fellowship & Campus Mesh Request',
+      subject: '400-Student ML Cohort Quota & ABAU Campus Sovereign AI Mesh Pod Pilot',
+      message:
+        'Requesting technical architecture specifications, RBAC student seat controls, and semester academic pricing for deploying the ABAU Campus Sovereign AI Mesh Pod across 3 engineering labs.',
+      urgency: 'high',
+      urgencyReason: 'Active semester intake planning; proposal draft queued in Outbox pending approval.',
+      needsUrgentAttention: false,
+      status: 'in_review',
+      linkedDiscoveryId: 'disc-ng-edu',
+      linkedProjectId: 'proj-campus-grid',
+      receivedAt: '2026-11-28T07:45:00Z',
+      lastActionNote: 'Outbox proposal draft queued for executive sign-off.'
+    },
+    {
+      id: 'lead-eu-normal-4',
+      senderName: 'Dr. Lukas Weber',
+      organizationName: 'NordGrid Energy Analytics GmbH',
+      contactEmail: 'grid-data@example.de',
+      region: 'Europe',
+      country: 'Germany',
+      sourceChannel: 'Global Solutions Marketplace',
+      sourceDetail: 'Marketplace Category Inquiry (Environmental & Energy Tech)',
+      subject: 'Renewable Microgrid Forecasting API & AssetMINT Provenance Licensing',
+      message:
+        'Evaluating licensed hydro-solar load balancing telemetry datasets and API endpoints for our European municipal microgrid optimization models. Looking for documentation on GDPR/provenance verification.',
+      urgency: 'normal',
+      urgencyReason: 'Standard exploratory licensing evaluation (no immediate cutoff).',
+      needsUrgentAttention: false,
+      status: 'in_review',
+      receivedAt: '2026-11-27T16:40:00Z'
+    },
+    {
+      id: 'lead-us-high-5',
+      senderName: 'Maya Chen',
+      organizationName: 'OpenEval Foundation Labs',
+      contactEmail: 'compute-ops@openeval.example.org',
+      region: 'North America',
+      country: 'United States',
+      sourceChannel: 'Partner Referral / WhatsApp',
+      sourceDetail: 'UADC Global Compute Exchange Partner Referral',
+      subject: 'Off-Peak Hydro Batch GPU Capacity for Nightly Safety Evals',
+      message:
+        'Referred by an Africa Blockchain University research partner. Seeking recurring off-peak renewable GPU batch capacity (8x–16x H100) with cryptographic container attestation for nightly open-model evaluation sweeps.',
+      urgency: 'high',
+      urgencyReason: 'Multi-week batch compute contract inquiry; requires pricing sheet.',
+      needsUrgentAttention: false,
+      status: 'new_urgent',
+      linkedDiscoveryId: 'disc-us-comp',
+      receivedAt: '2026-11-29T06:15:00Z'
+    }
+  ],
   communications: [
     {
       id: 'comm-in-1',

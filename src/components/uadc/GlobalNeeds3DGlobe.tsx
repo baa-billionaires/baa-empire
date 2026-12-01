@@ -201,13 +201,15 @@ export interface GlobalNeeds3DGlobeProps {
   projects: SolutionFactoryProject[];
   selectedRegion: 'ALL' | GlobalRegionName;
   onSelectRegion: (region: 'ALL' | GlobalRegionName) => void;
+  onDrillDownRegion?: (region: GlobalRegionName) => void;
 }
 
 export const GlobalNeeds3DGlobe: React.FC<GlobalNeeds3DGlobeProps> = ({
   discoveries,
   projects,
   selectedRegion,
-  onSelectRegion
+  onSelectRegion,
+  onDrillDownRegion
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -217,6 +219,7 @@ export const GlobalNeeds3DGlobe: React.FC<GlobalNeeds3DGlobeProps> = ({
   const markerMeshesRef = useRef<Map<GlobalRegionName, THREE.Group>>(new Map());
   const selectedRegionRef = useRef(selectedRegion);
   const onSelectRegionRef = useRef(onSelectRegion);
+  const onDrillDownRef = useRef(onDrillDownRegion);
 
   const [hoveredRegion, setHoveredRegion] = useState<GlobalRegionName | null>(null);
   const [dockCollapsed, setDockCollapsed] = useState(false);
@@ -232,13 +235,20 @@ export const GlobalNeeds3DGlobe: React.FC<GlobalNeeds3DGlobeProps> = ({
   }, [onSelectRegion]);
 
   useEffect(() => {
+    onDrillDownRef.current = onDrillDownRegion;
+  }, [onDrillDownRegion]);
+
+  useEffect(() => {
     autoSpinRef.current = autoSpin;
     requestRenderRef.current?.();
   }, [autoSpin]);
 
-  // Smoothly move camera when region changes
+  // Smoothly move camera when region changes (tight continent zoom-in)
   const focusRegion = (region: 'ALL' | GlobalRegionName) => {
     onSelectRegion(region);
+    if (region !== 'ALL') {
+      onDrillDownRef.current?.(region);
+    }
     if (!cameraRef.current || !controlsRef.current) return;
     if (region === 'ALL') {
       presetTargetRef.current = new THREE.Vector3(0.4, 1.4, 6.2);
@@ -246,7 +256,7 @@ export const GlobalNeeds3DGlobe: React.FC<GlobalNeeds3DGlobeProps> = ({
       const anchor = REGION_GEO_ANCHORS.find((a) => a.region === region);
       if (anchor) {
         const dir = latLonToVector3(anchor.lat, anchor.lon, 1).normalize();
-        presetTargetRef.current = dir.multiplyScalar(5.0);
+        presetTargetRef.current = dir.multiplyScalar(3.85);
       }
     }
     requestRenderRef.current?.();
@@ -258,7 +268,7 @@ export const GlobalNeeds3DGlobe: React.FC<GlobalNeeds3DGlobeProps> = ({
     if (!cam || !ctrl) return;
     presetTargetRef.current = null;
     const dist = cam.position.length();
-    const nextDist = THREE.MathUtils.clamp(dist * factor, 3.2, 9.5);
+    const nextDist = THREE.MathUtils.clamp(dist * factor, 2.65, 9.5);
     cam.position.normalize().multiplyScalar(nextDist);
     ctrl.update();
     requestRenderRef.current?.();
@@ -323,11 +333,11 @@ export const GlobalNeeds3DGlobe: React.FC<GlobalNeeds3DGlobeProps> = ({
     rimLight.position.set(-6, -2, -5);
     scene.add(rimLight);
 
-    // OrbitControls with smooth zoom & drag
+    // OrbitControls with close continent zoom & drag
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.enableZoom = true;
-    controls.minDistance = 3.2;
+    controls.minDistance = 2.65;
     controls.maxDistance = 9.5;
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.07;
@@ -468,8 +478,21 @@ export const GlobalNeeds3DGlobe: React.FC<GlobalNeeds3DGlobeProps> = ({
       cap.position.y = 0.08 + pillarHeight;
       beaconGroup.add(cap);
 
+      // Part 1b: Surface Regional Halo Ring (highlights continent zone)
+      const haloGeo = new THREE.RingGeometry(0.115, 0.165, 24);
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: anchor.accentHex,
+        transparent: true,
+        opacity: 0.55,
+        side: THREE.DoubleSide
+      });
+      const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+      haloMesh.rotation.x = -Math.PI / 2;
+      haloMesh.position.y = 0.008;
+      beaconGroup.add(haloMesh);
+
       // Part 4: Invisible Generous Click Proxy Sphere on Layer 1
-      const proxyGeo = new THREE.SphereGeometry(0.24, 12, 12);
+      const proxyGeo = new THREE.SphereGeometry(0.26, 12, 12);
       const proxyMat = new THREE.MeshBasicMaterial({
         transparent: true,
         opacity: 0,
@@ -482,8 +505,8 @@ export const GlobalNeeds3DGlobe: React.FC<GlobalNeeds3DGlobeProps> = ({
       beaconGroup.add(proxy);
       clickableProxies.push(proxy);
 
-      disposableGeos.push(plinthGeo, pillarGeo, capGeo, proxyGeo);
-      disposableMats.push(plinthMat, pillarMat, capMat, proxyMat);
+      disposableGeos.push(plinthGeo, pillarGeo, capGeo, haloGeo, proxyGeo);
+      disposableMats.push(plinthMat, pillarMat, capMat, haloMat, proxyMat);
 
       globeGroup.add(beaconGroup);
       markerMap.set(anchor.region, beaconGroup);
@@ -650,11 +673,12 @@ export const GlobalNeeds3DGlobe: React.FC<GlobalNeeds3DGlobeProps> = ({
       const hitReg = hits[0]?.object?.userData?.region as GlobalRegionName | undefined;
       if (hitReg) {
         onSelectRegionRef.current(hitReg);
+        onDrillDownRef.current?.(hitReg);
         const anchor = REGION_GEO_ANCHORS.find((a) => a.region === hitReg);
         if (anchor) {
           latLonToVector3(anchor.lat, anchor.lon, 1, _targetCamPos)
             .normalize()
-            .multiplyScalar(4.8);
+            .multiplyScalar(3.85);
           presetTargetRef.current = _targetCamPos.clone();
           requestRender();
         }

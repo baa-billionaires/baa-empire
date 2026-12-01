@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
   FileSearch,
   Globe2,
   Layers,
+  MapPin,
   Plus,
   Sparkles,
   Wrench
@@ -13,6 +17,7 @@ import {
   WORLD_REGIONS_META
 } from '../../data/solutionFactoryInitialState';
 import {
+  CuratedLead,
   DiscoveryDomainCode,
   FindingClassification,
   GlobalNeedDiscovery,
@@ -24,9 +29,11 @@ import { GlobalNeeds3DGlobe } from './GlobalNeeds3DGlobe';
 interface GlobalNeedsMapPanelProps {
   discoveries: GlobalNeedDiscovery[];
   projects?: SolutionFactoryProject[];
+  curatedLeads?: CuratedLead[];
   defaultMapMode?: '3d' | '2d';
   onRefreshState: () => Promise<void>;
   onOpenSolutionFactory?: () => void;
+  onOpenLeadsTriage?: () => void;
   onConvertDiscoveryToProject?: (discovery: GlobalNeedDiscovery) => Promise<void>;
 }
 
@@ -52,13 +59,16 @@ const FINDING_BADGE: Record<FindingClassification, { label: string; classes: str
 export const GlobalNeedsMapPanel: React.FC<GlobalNeedsMapPanelProps> = ({
   discoveries,
   projects = [],
+  curatedLeads = [],
   defaultMapMode = '3d',
   onRefreshState,
   onOpenSolutionFactory,
+  onOpenLeadsTriage,
   onConvertDiscoveryToProject
 }) => {
   const [mapMode, setMapMode] = useState<'3d' | '2d'>(defaultMapMode);
   const [selectedRegion, setSelectedRegion] = useState<'ALL' | GlobalRegionName>('ALL');
+  const [drillDownRegion, setDrillDownRegion] = useState<GlobalRegionName | null>(null);
   const [selectedDomain, setSelectedDomain] = useState<'ALL' | DiscoveryDomainCode>('ALL');
   const [selectedDiscoveryId, setSelectedDiscoveryId] = useState<string>(
     discoveries[0]?.id || ''
@@ -368,18 +378,28 @@ export const GlobalNeedsMapPanel: React.FC<GlobalNeedsMapPanelProps> = ({
               discoveries={discoveries}
               projects={projects}
               selectedRegion={selectedRegion}
-              onSelectRegion={setSelectedRegion}
+              onSelectRegion={(reg) => {
+                setSelectedRegion(reg);
+                if (reg === 'ALL') setDrillDownRegion(null);
+              }}
+              onDrillDownRegion={(reg) => {
+                setSelectedRegion(reg);
+                setDrillDownRegion(reg);
+              }}
             />
           ) : (
             <div className="bg-zinc-900/50 border border-zinc-800 rounded-2xl p-4 flex flex-col justify-between h-full">
               <div className="flex items-center justify-between text-xs font-mono mb-2">
                 <span className="text-zinc-300 font-bold flex items-center gap-1.5">
                   <Globe2 className="w-4 h-4 text-[#00D4FF]" />
-                  <span>2D Interactive Regional Atlas</span>
+                  <span>2D Interactive Regional Atlas (Click Region to Drill Down)</span>
                 </span>
                 <button
                   type="button"
-                  onClick={() => setSelectedRegion('ALL')}
+                  onClick={() => {
+                    setSelectedRegion('ALL');
+                    setDrillDownRegion(null);
+                  }}
                   className={`px-2.5 py-1 rounded-md text-[10px] font-bold cursor-pointer ${
                     selectedRegion === 'ALL'
                       ? 'bg-[#00FF88] text-black'
@@ -404,7 +424,10 @@ export const GlobalNeedsMapPanel: React.FC<GlobalNeedsMapPanelProps> = ({
                       <g
                         key={meta.region}
                         className="cursor-pointer"
-                        onClick={() => setSelectedRegion(meta.region)}
+                        onClick={() => {
+                          setSelectedRegion(meta.region);
+                          setDrillDownRegion(meta.region);
+                        }}
                       >
                         <circle
                           cx={meta.mapX}
@@ -438,7 +461,7 @@ export const GlobalNeedsMapPanel: React.FC<GlobalNeedsMapPanelProps> = ({
             </div>
           )}
 
-          {/* Domain Filter Strip */}
+          {/* Domain Filter Strip + Drill-Down Trigger */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-zinc-900/50 border border-zinc-800 rounded-xl px-4 py-2.5">
             <div className="flex items-center gap-2">
               <FileSearch className="w-4 h-4 text-[#FFD700] shrink-0" />
@@ -455,9 +478,20 @@ export const GlobalNeedsMapPanel: React.FC<GlobalNeedsMapPanelProps> = ({
                 ))}
               </select>
             </div>
-            <span className="text-[11px] font-mono text-zinc-400 tabular-nums">
-              Region: <strong className="text-white">{selectedRegion}</strong> &bull; {filteredDiscoveries.length} evidence records &bull; {filteredProjects.length} active pipelines
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-mono text-zinc-400 tabular-nums">
+                Region: <strong className="text-white">{selectedRegion}</strong> &bull; {filteredDiscoveries.length} records &bull; {filteredProjects.length} pipelines
+              </span>
+              {selectedRegion !== 'ALL' && !drillDownRegion && (
+                <button
+                  type="button"
+                  onClick={() => setDrillDownRegion(selectedRegion)}
+                  className="px-2.5 py-1 rounded-lg bg-[#00FF88] text-black text-[10px] font-mono font-bold uppercase cursor-pointer"
+                >
+                  Open Drill-Down
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -541,8 +575,298 @@ export const GlobalNeedsMapPanel: React.FC<GlobalNeedsMapPanelProps> = ({
         </div>
       </div>
 
-      {/* Continent-Specific Problem-to-Solution Pipelines View */}
-      {projects.length > 0 && (
+      {/* EXPLICIT CONTINENT DRILL-DOWN VIEW (Triggered on Clicking Any Region on 3D Globe / 2D Atlas) */}
+      {drillDownRegion && (() => {
+        const regionDiscoveries = discoveries.filter((d) => d.region === drillDownRegion);
+        const regionProjects = projects.filter((p) => p.region === drillDownRegion);
+        const regionLeads = curatedLeads.filter((l) => l.region === drillDownRegion);
+        const urgentRegionalLeads = regionLeads.filter(
+          (l) => l.needsUrgentAttention && l.status !== 'responded' && l.status !== 'archived'
+        );
+        const regionMeta = WORLD_REGIONS_META.find((m) => m.region === drillDownRegion);
+
+        return (
+          <div className="bg-gradient-to-br from-zinc-900/95 via-zinc-950 to-zinc-900/90 border-2 border-[#00FF88]/50 rounded-2xl p-5 sm:p-6 space-y-5 shadow-2xl">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800 pb-4">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono">
+                  <span className="px-2 py-0.5 rounded bg-[#00FF88] text-black font-bold uppercase">
+                    Continent Drill-Down Active
+                  </span>
+                  {regionMeta && (
+                    <span className="text-zinc-300 flex items-center gap-1">
+                      <MapPin className="w-3 h-3 text-[#FFD700]" />
+                      Focus Markets: {regionMeta.countriesSample.join(', ')}
+                    </span>
+                  )}
+                </div>
+                <h3 className="text-xl sm:text-2xl font-heading font-black text-white">
+                  {drillDownRegion} &mdash; Real-Time Problem-to-Solution Pipelines
+                </h3>
+                <p className="text-xs text-zinc-400">
+                  Zoomed telemetry &amp; pipeline breakdown linking regional evidence records directly to 10-stage Solution Factory builds and curated buyer leads.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {onOpenLeadsTriage && regionLeads.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={onOpenLeadsTriage}
+                    className="px-3 py-1.5 rounded-xl bg-zinc-900 border border-[#FFD700]/40 hover:border-[#FFD700] text-[#FFD700] text-xs font-mono font-bold cursor-pointer"
+                  >
+                    View {regionLeads.length} Regional Lead{regionLeads.length === 1 ? '' : 's'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrillDownRegion(null);
+                    setSelectedRegion('ALL');
+                  }}
+                  className="px-3.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-white text-xs font-mono font-bold text-white cursor-pointer flex items-center gap-1.5"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back to Global View</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Continent KPI Summary Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
+              <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800">
+                <span className="text-[10px] font-mono text-zinc-400 uppercase block">
+                  Discoveries in {drillDownRegion}
+                </span>
+                <span className="text-xl font-mono font-black text-white">
+                  {regionDiscoveries.length}
+                </span>
+                <span className="text-[10px] font-mono text-emerald-400 block">
+                  {regionDiscoveries.filter((d) => d.findingClass === 'verified_finding').length}{' '}
+                  Verified Findings
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800">
+                <span className="text-[10px] font-mono text-zinc-400 uppercase block">
+                  Solution Builds
+                </span>
+                <span className="text-xl font-mono font-black text-[#00FF88]">
+                  {regionProjects.length}
+                </span>
+                <span className="text-[10px] font-mono text-zinc-400 block">
+                  {regionProjects.filter((p) => p.commercialReadiness === 'approved_for_sale').length}{' '}
+                  Production Approved
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800">
+                <span className="text-[10px] font-mono text-zinc-400 uppercase block">
+                  Regional Leads
+                </span>
+                <span className="text-xl font-mono font-black text-[#00D4FF]">
+                  {regionLeads.length}
+                </span>
+                <span
+                  className={`text-[10px] font-mono block ${
+                    urgentRegionalLeads.length > 0 ? 'text-red-400 font-bold' : 'text-zinc-400'
+                  }`}
+                >
+                  {urgentRegionalLeads.length} Urgent Attention
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800">
+                <span className="text-[10px] font-mono text-zinc-400 uppercase block">
+                  Pipeline Readiness
+                </span>
+                <span className="text-xl font-mono font-black text-[#FFD700]">
+                  {regionProjects.length > 0
+                    ? `${Math.round(
+                        (regionProjects.reduce((s, p) => s + p.stage, 0) /
+                          (regionProjects.length * 10)) *
+                          100
+                      )}%`
+                    : 'Stage 1-3'}
+                </span>
+                <span className="text-[10px] font-mono text-zinc-400 block">
+                  Avg 10-Stage Progress
+                </span>
+              </div>
+            </div>
+
+            {/* Real-Time Problem -> Solution Pipeline Pairs for Selected Continent */}
+            <div className="space-y-3">
+              <div className="text-xs font-mono font-bold text-[#00D4FF] uppercase flex items-center gap-1.5">
+                <Layers className="w-4 h-4" />
+                <span>Problem &rarr; Discovery &rarr; 10-Stage Solution Manufacturing Flow</span>
+              </div>
+
+              {regionDiscoveries.length === 0 ? (
+                <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono text-zinc-400">
+                  No discoveries logged in {drillDownRegion} yet. Run AI World Scout or Submit Partner Challenge above to initiate research in this region.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {regionDiscoveries.map((disc) => {
+                    const matchedProj =
+                      regionProjects.find((p) => p.id === disc.linkedProjectId) ||
+                      regionProjects.find((p) => p.linkedDiscoveryId === disc.id);
+                    const stageMeta = matchedProj
+                      ? FACTORY_TEN_STAGES.find((s) => s.stage === matchedProj.stage)
+                      : null;
+
+                    return (
+                      <div
+                        key={disc.id}
+                        className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center"
+                      >
+                        {/* Problem & Evidence (Left 5 Cols) */}
+                        <div className="lg:col-span-5 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono">
+                            <span className="text-[#FFD700] font-bold">{disc.country}</span>
+                            <span className="text-zinc-500">&bull;</span>
+                            <span className="text-cyan-300">{disc.domainLabel}</span>
+                          </div>
+                          <div className="text-sm font-bold text-white">{disc.problemTitle}</div>
+                          <p className="text-[11px] text-zinc-400 line-clamp-2">{disc.summary}</p>
+                          <div className="text-[10px] font-mono text-zinc-500">
+                            Source: {disc.sourceName} ({disc.researchDate})
+                          </div>
+                        </div>
+
+                        {/* Flow Connector */}
+                        <div className="hidden lg:flex lg:col-span-1 justify-center">
+                          <ArrowRight className="w-5 h-5 text-[#00FF88]" />
+                        </div>
+
+                        {/* Matched 10-Stage Solution Build or Launch CTA (Right 6 Cols) */}
+                        <div className="lg:col-span-6 p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800 space-y-2">
+                          {matchedProj ? (
+                            <>
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+                                <span className="text-[#00FF88] font-bold uppercase">
+                                  Active Solution Build: {matchedProj.name}
+                                </span>
+                                <span
+                                  className={`px-1.5 py-0.5 rounded uppercase ${
+                                    matchedProj.commercialReadiness === 'approved_for_sale'
+                                      ? 'bg-emerald-500/15 text-emerald-400'
+                                      : 'bg-amber-500/15 text-amber-300'
+                                  }`}
+                                >
+                                  {matchedProj.commercialReadiness === 'approved_for_sale'
+                                    ? 'Production Approved'
+                                    : 'Prototype / QA'}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-zinc-300">
+                                {matchedProj.technicalSpecifications}
+                              </div>
+                              <div className="space-y-1">
+                                <div className="flex justify-between text-[10px] font-mono">
+                                  <span className="text-cyan-300 font-bold">
+                                    Stage {matchedProj.stage}/10 &mdash; {stageMeta?.title}
+                                  </span>
+                                  <span className="text-zinc-300 tabular-nums">
+                                    {matchedProj.stage * 10}% Complete
+                                  </span>
+                                </div>
+                                <div className="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
+                                  <div
+                                    className="h-full bg-[#00FF88]"
+                                    style={{ width: `${matchedProj.stage * 10}%` }}
+                                  />
+                                </div>
+                              </div>
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10px] font-mono text-zinc-400">
+                                <span>
+                                  Compute: {matchedProj.computeAllocation.gpuCount}x{' '}
+                                  {matchedProj.computeAllocation.gpuType} ($
+                                  {matchedProj.computeAllocation.actualSpendUsd}/$
+                                  {matchedProj.computeAllocation.approvedBudgetUsd})
+                                </span>
+                                {onOpenSolutionFactory && (
+                                  <button
+                                    type="button"
+                                    onClick={onOpenSolutionFactory}
+                                    className="text-[#FFD700] hover:underline font-bold cursor-pointer"
+                                  >
+                                    Manage in Factory Lab &rarr;
+                                  </button>
+                                )}
+                              </div>
+                            </>
+                          ) : (
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div className="space-y-1">
+                                <span className="text-[10px] font-mono text-amber-300 font-bold uppercase block">
+                                  Stage 1-3 Discovery Validated &bull; Pending Build Start
+                                </span>
+                                <p className="text-[11px] text-zinc-300">
+                                  {disc.proposedSolutionDirection}
+                                </p>
+                              </div>
+                              {onConvertDiscoveryToProject ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onConvertDiscoveryToProject(disc)}
+                                  className="px-3 py-2 rounded-lg bg-[#FFD700] text-black text-[11px] font-mono font-bold uppercase cursor-pointer shrink-0 whitespace-nowrap"
+                                >
+                                  Start Stage 4 Build
+                                </button>
+                              ) : (
+                                onOpenSolutionFactory && (
+                                  <button
+                                    type="button"
+                                    onClick={onOpenSolutionFactory}
+                                    className="px-3 py-2 rounded-lg bg-[#00D4FF] text-black text-[11px] font-mono font-bold uppercase cursor-pointer shrink-0 whitespace-nowrap"
+                                  >
+                                    Open Factory Lab &rarr;
+                                  </button>
+                                )
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Regional Urgent Leads Snapshot inside Continent Drill-Down */}
+            {urgentRegionalLeads.length > 0 && (
+              <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-mono font-bold text-red-300 uppercase">
+                      {urgentRegionalLeads.length} Urgent Lead
+                      {urgentRegionalLeads.length === 1 ? '' : 's'} Waiting in {drillDownRegion}:
+                    </span>{' '}
+                    <span className="text-zinc-200">
+                      {urgentRegionalLeads
+                        .map((l) => `${l.organizationName} (${l.sourceChannel})`)
+                        .join(' | ')}
+                    </span>
+                  </div>
+                </div>
+                {onOpenLeadsTriage && (
+                  <button
+                    type="button"
+                    onClick={onOpenLeadsTriage}
+                    className="px-3 py-1.5 rounded-lg bg-red-500 text-white text-[11px] font-mono font-bold cursor-pointer shrink-0"
+                  >
+                    Triage Now &rarr;
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* Continent-Specific Problem-to-Solution Pipelines Overview (Shown when not drilled-down or as full catalog) */}
+      {projects.length > 0 && !drillDownRegion && (
         <div className="bg-zinc-900/40 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-800 pb-3">
             <div className="flex items-center gap-2">
@@ -552,7 +876,7 @@ export const GlobalNeedsMapPanel: React.FC<GlobalNeedsMapPanelProps> = ({
               </h4>
             </div>
             <span className="text-[11px] font-mono text-zinc-400 tabular-nums">
-              {filteredProjects.length} solution pipeline{filteredProjects.length === 1 ? '' : 's'} matched to region
+              {filteredProjects.length} solution pipeline{filteredProjects.length === 1 ? '' : 's'} matched to region &bull; Click any continent on the 3D globe to drill down
             </span>
           </div>
 

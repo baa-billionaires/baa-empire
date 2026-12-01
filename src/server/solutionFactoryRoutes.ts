@@ -6,6 +6,7 @@ import {
   AgentDelegationMessage,
   CommercialCommunication,
   ConfidenceLevel,
+  CuratedLead,
   DiscoveryDomainCode,
   FactoryIntegrationProbe,
   FactoryTransactionRecord,
@@ -13,6 +14,8 @@ import {
   GlobalBuyerProspect,
   GlobalNeedDiscovery,
   GlobalRegionName,
+  LeadTriageStatus,
+  LeadUrgencyLevel,
   MarketplaceCategory,
   ResearchAgentId,
   SolutionFactoryProject,
@@ -47,6 +50,12 @@ function loadState(): SolutionFactoryState {
     if (fs.existsSync(filePath)) {
       const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as SolutionFactoryState;
       if (parsed && Array.isArray(parsed.discoveries) && Array.isArray(parsed.agents)) {
+        if (!Array.isArray(parsed.curatedLeads)) {
+          parsed.curatedLeads = JSON.parse(
+            JSON.stringify(INITIAL_SOLUTION_FACTORY_STATE.curatedLeads)
+          ) as CuratedLead[];
+          saveState(parsed);
+        }
         return parsed;
       }
     }
@@ -128,6 +137,10 @@ export function registerSolutionFactoryRoutes(app: Express): void {
       productsApproved: state.projects.filter((p) => p.commercialReadiness === 'approved_for_sale').length,
       marketplaceListed: state.marketplaceListings.filter((m) => m.availability === 'Available').length,
       qualifiedProspects: state.prospects.length,
+      totalCuratedLeads: state.curatedLeads.length,
+      urgentLeadsCount: state.curatedLeads.filter(
+        (l) => l.needsUrgentAttention && l.status !== 'responded' && l.status !== 'archived'
+      ).length,
       pendingOutboxApprovals: state.communications.filter(
         (c) => c.direction === 'outbox' && c.approvalStatus === 'pending_human_approval'
       ).length,
@@ -758,5 +771,167 @@ export function registerSolutionFactoryRoutes(app: Express): void {
     state.governance = { ...state.governance, ...req.body };
     saveState(state);
     return res.status(200).json({ success: true, governance: state.governance });
+  });
+
+  // POST Capture New Curated Lead (from Data Center GPU Portal, Discovery Intake, Marketplace, or Lead Triage)
+  app.post('/api/solution-factory/leads', (req: Request, res: Response) => {
+    const state = loadState();
+    const {
+      senderName,
+      organizationName,
+      contactEmail,
+      region,
+      country,
+      sourceChannel,
+      sourceDetail,
+      subject,
+      message,
+      urgency,
+      urgencyReason,
+      linkedDiscoveryId,
+      linkedProjectId
+    } = req.body as {
+      senderName?: string;
+      organizationName?: string;
+      contactEmail?: string;
+      region?: GlobalRegionName;
+      country?: string;
+      sourceChannel?: CuratedLead['sourceChannel'];
+      sourceDetail?: string;
+      subject?: string;
+      message?: string;
+      urgency?: LeadUrgencyLevel;
+      urgencyReason?: string;
+      linkedDiscoveryId?: string;
+      linkedProjectId?: string;
+    };
+
+    const cleanOrg = String(organizationName || '').trim();
+    const cleanEmail = String(contactEmail || '').trim();
+    const cleanMessage = String(message || '').trim();
+
+    if (!cleanOrg || !cleanEmail || !cleanMessage) {
+      return res.status(400).json({
+        error: 'organizationName, contactEmail, and message are required to log a curated lead.'
+      });
+    }
+
+    const msgLower = `${subject || ''} ${cleanMessage}`.toLowerCase();
+    const autoDetectedUrgent =
+      /urgent|asap|immediate|deadline|outage|critical|hours|cutover|suspended/.test(msgLower);
+    const resolvedUrgency: LeadUrgencyLevel =
+      urgency || (autoDetectedUrgent ? 'urgent' : 'high');
+    const needsUrgentAttention = resolvedUrgency === 'urgent';
+
+    const newLead: CuratedLead = {
+      id: `lead-${Date.now()}`,
+      senderName: String(senderName || cleanOrg).trim(),
+      organizationName: cleanOrg,
+      contactEmail: cleanEmail,
+      region: region || 'Africa',
+      country: String(country || 'Nigeria').trim(),
+      sourceChannel: sourceChannel || 'Data Center GPU Portal',
+      sourceDetail: String(sourceDetail || 'Direct UADC Portal Submission').trim(),
+      subject: String(subject || `${cleanOrg} Infrastructure & Solution Inquiry`).trim(),
+      message: cleanMessage,
+      urgency: resolvedUrgency,
+      urgencyReason:
+        String(urgencyReason || '').trim() ||
+        (needsUrgentAttention
+          ? 'Time-sensitive SLA or immediate deployment requirement flagged for urgent triage.'
+          : 'New incoming commercial or infrastructure inquiry awaiting operator review.'),
+      needsUrgentAttention,
+      status: needsUrgentAttention ? 'new_urgent' : 'in_review',
+      linkedDiscoveryId,
+      linkedProjectId,
+      receivedAt: new Date().toISOString()
+    };
+
+    state.curatedLeads.unshift(newLead);
+
+    // Synchronize inbound message into Enterprise Communications Inbox for unified visibility
+    const inboxRecord: CommercialCommunication = {
+      id: `comm-in-${Date.now()}`,
+      direction: 'inbox',
+      recipientOrSender: cleanEmail,
+      subject: `[${newLead.sourceChannel}] ${newLead.subject}`,
+      docType: 'inquiry',
+      body: `${newLead.senderName} (${newLead.organizationName}, ${newLead.country}): ${newLead.message}`,
+      approvalStatus: 'received',
+      deliveryNote: needsUrgentAttention
+        ? `Flagged URGENT in Curated Leads Dashboard (${newLead.urgencyReason}).`
+        : `Captured from ${newLead.sourceChannel}.`,
+      timestamp: newLead.receivedAt
+    };
+    state.communications.unshift(inboxRecord);
+
+    saveState(state);
+    return res.status(201).json({ success: true, lead: newLead });
+  });
+
+  // PATCH Update Curated Lead Triage Status, Urgency, or Queue Approval-Gated Reply
+  app.patch('/api/solution-factory/leads/:id', (req: Request, res: Response) => {
+    const state = loadState();
+    const lead = state.curatedLeads.find((l) => l.id === req.params.id);
+    if (!lead) {
+      return res.status(404).json({ error: 'Curated lead not found.' });
+    }
+
+    const {
+      status,
+      urgency,
+      needsUrgentAttention,
+      urgencyReason,
+      lastActionNote,
+      queueReply
+    } = req.body as {
+      status?: LeadTriageStatus;
+      urgency?: LeadUrgencyLevel;
+      needsUrgentAttention?: boolean;
+      urgencyReason?: string;
+      lastActionNote?: string;
+      queueReply?: {
+        subject?: string;
+        body: string;
+        docType?: 'proposal' | 'quotation' | 'contract_draft' | 'onboarding' | 'support';
+      };
+    };
+
+    if (status) lead.status = status;
+    if (urgency) lead.urgency = urgency;
+    if (typeof needsUrgentAttention === 'boolean') {
+      lead.needsUrgentAttention = needsUrgentAttention;
+      if (needsUrgentAttention && lead.status === 'archived') {
+        lead.status = 'new_urgent';
+      }
+    }
+    if (typeof urgencyReason === 'string' && urgencyReason.trim()) {
+      lead.urgencyReason = urgencyReason.trim();
+    }
+    if (typeof lastActionNote === 'string' && lastActionNote.trim()) {
+      lead.lastActionNote = lastActionNote.trim();
+    }
+
+    let queuedComm: CommercialCommunication | undefined;
+    if (queueReply && queueReply.body?.trim()) {
+      queuedComm = {
+        id: `comm-out-${Date.now()}`,
+        direction: 'outbox',
+        recipientOrSender: lead.contactEmail,
+        subject: String(queueReply.subject || `Re: ${lead.subject}`).trim(),
+        docType: queueReply.docType || 'proposal',
+        body: queueReply.body.trim(),
+        approvalStatus: 'pending_human_approval',
+        deliveryNote: `Drafted from Curated Leads Triage for ${lead.organizationName}. Pending human approval before dispatch.`,
+        timestamp: new Date().toISOString()
+      };
+      state.communications.unshift(queuedComm);
+      lead.status = 'responded';
+      lead.needsUrgentAttention = false;
+      lead.lastActionNote = `Approval-gated reply queued in Outbox at ${new Date().toISOString().slice(11, 16)} UTC.`;
+    }
+
+    saveState(state);
+    return res.status(200).json({ success: true, lead, queuedCommunication: queuedComm });
   });
 }

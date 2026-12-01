@@ -273,6 +273,41 @@ export interface FactoryIntegrationProbe {
   checkedAt: string;
 }
 
+export type LeadUrgencyLevel = 'urgent' | 'high' | 'normal';
+
+export type LeadTriageStatus =
+  | 'new_urgent'
+  | 'in_review'
+  | 'responded'
+  | 'escalated'
+  | 'archived';
+
+export interface CuratedLead {
+  id: string;
+  senderName: string;
+  organizationName: string;
+  contactEmail: string;
+  region: GlobalRegionName;
+  country: string;
+  sourceChannel:
+    | 'Data Center GPU Portal'
+    | 'Global Needs Discovery Intake'
+    | 'ABAU University Portal'
+    | 'Global Solutions Marketplace'
+    | 'Partner Referral / WhatsApp';
+  sourceDetail: string;
+  subject: string;
+  message: string;
+  urgency: LeadUrgencyLevel;
+  urgencyReason: string;
+  needsUrgentAttention: boolean;
+  status: LeadTriageStatus;
+  linkedDiscoveryId?: string;
+  linkedProjectId?: string;
+  receivedAt: string;
+  lastActionNote?: string;
+}
+
 export interface SolutionFactoryState {
   updatedAt: string;
   discoveries: GlobalNeedDiscovery[];
@@ -281,6 +316,7 @@ export interface SolutionFactoryState {
   projects: SolutionFactoryProject[];
   marketplaceListings: SolutionMarketplaceListing[];
   prospects: GlobalBuyerProspect[];
+  curatedLeads: CuratedLead[];
   communications: CommercialCommunication[];
   transactions: FactoryTransactionRecord[];
   governance: FactoryGovernanceSettings;

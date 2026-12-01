@@ -37,6 +37,7 @@ import {
   SolutionFactoryState
 } from '../types/solutionFactory';
 import { GlobalNeedsMapPanel } from '../components/uadc/GlobalNeedsMapPanel';
+import { CuratedLeadsDashboard } from '../components/uadc/CuratedLeadsDashboard';
 import { UaaidcModuleSwitcher } from '../components/navigation/UaaidcModuleSwitcher';
 
 type FactoryTab =
@@ -485,11 +486,23 @@ export const GlobalSolutionFactoryPage: React.FC<GlobalSolutionFactoryPageProps>
               <span className="text-xl font-mono font-black text-white">{metrics.marketplaceListed ?? 0}</span>
               <span className="text-[10px] font-mono text-zinc-400 block">No Unverified Prototypes</span>
             </div>
-            <div className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800">
-              <span className="text-[10px] font-mono text-zinc-400 uppercase block">Qualified Buyers</span>
-              <span className="text-xl font-mono font-black text-white">{metrics.qualifiedProspects ?? 0}</span>
-              <span className="text-[10px] font-mono text-amber-300 block">{metrics.pendingOutboxApprovals ?? 0} Outbox Pending</span>
-            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('sales-inbox')}
+              className="text-left p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-[#00D4FF] transition cursor-pointer"
+            >
+              <span className="text-[10px] font-mono text-zinc-400 uppercase block">Curated Leads &amp; Buyers</span>
+              <span className="text-xl font-mono font-black text-white">
+                {metrics.totalCuratedLeads ?? state.curatedLeads?.length ?? 0} Leads
+              </span>
+              <span
+                className={`text-[10px] font-mono block ${
+                  (metrics.urgentLeadsCount ?? 0) > 0 ? 'text-red-400 font-bold' : 'text-amber-300'
+                }`}
+              >
+                {metrics.urgentLeadsCount ?? 0} Urgent Attention &bull; {metrics.qualifiedProspects ?? 0} CRM Buyers
+              </span>
+            </button>
             <div className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800">
               <span className="text-[10px] font-mono text-zinc-400 uppercase block">Recorded Revenue</span>
               <span className="text-xl font-mono font-black text-[#00FF88]">
@@ -508,7 +521,10 @@ export const GlobalSolutionFactoryPage: React.FC<GlobalSolutionFactoryPageProps>
               { id: 'research-agents', label: '2. 13 Research Agent Colonies & Delegation' },
               { id: 'factory-lab', label: '3. 10-Stage Solution Factory & Compute Lab' },
               { id: 'marketplace-mint', label: '4. AssetMINT & Global Solutions Marketplace' },
-              { id: 'sales-inbox', label: '5. Buyer CRM, Proposals & Inbox/Outbox' },
+              {
+                id: 'sales-inbox',
+                label: `5. Curated Leads${(metrics.urgentLeadsCount ?? 0) > 0 ? ` (${metrics.urgentLeadsCount} Urgent)` : ''}, CRM & Inbox/Outbox`
+              },
               { id: 'revenue-governance', label: '6. Revenue Ledger, Roles & Admin Governance' }
             ].map((tab) => (
               <button
@@ -549,7 +565,10 @@ export const GlobalSolutionFactoryPage: React.FC<GlobalSolutionFactoryPageProps>
           <GlobalNeedsMapPanel
             discoveries={state.discoveries}
             projects={state.projects}
+            curatedLeads={state.curatedLeads || []}
             onRefreshState={fetchState}
+            onOpenSolutionFactory={() => setActiveTab('factory-lab')}
+            onOpenLeadsTriage={() => setActiveTab('sales-inbox')}
             onConvertDiscoveryToProject={handleConvertDiscoveryToProject}
           />
         )}
@@ -1166,9 +1185,15 @@ export const GlobalSolutionFactoryPage: React.FC<GlobalSolutionFactoryPageProps>
           </div>
         )}
 
-        {/* TAB 5: BUYER CRM, PROPOSALS & INBOX/OUTBOX */}
+        {/* TAB 5: CURATED LEADS, BUYER CRM, PROPOSALS & INBOX/OUTBOX */}
         {activeTab === 'sales-inbox' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="space-y-6">
+            <CuratedLeadsDashboard
+              leads={state.curatedLeads || []}
+              onRefreshState={fetchState}
+              onOpenAllUnifiedLeads={onNavigate ? () => onNavigate('leads-dashboard') : undefined}
+            />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Prospects CRM */}
             <div className="lg:col-span-5 bg-zinc-950 border border-zinc-800 rounded-2xl p-5 space-y-4">
               <h2 className="text-base font-heading font-black text-white border-b border-zinc-800 pb-3">
@@ -1320,6 +1345,7 @@ export const GlobalSolutionFactoryPage: React.FC<GlobalSolutionFactoryPageProps>
                 ))}
               </div>
             </div>
+          </div>
           </div>
         )}
 

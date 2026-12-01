@@ -3,6 +3,8 @@ import fs from 'fs';
 import path from 'path';
 import { INITIAL_MIND_HIVE_V20_STATE } from '../data/mindHiveV20InitialState';
 import { INITIAL_MIND_HIVE_V22_STATE } from '../data/mindHiveV22InitialState';
+import { INITIAL_SOLUTION_FACTORY_STATE } from '../data/solutionFactoryInitialState';
+import { CuratedLead } from '../types/solutionFactory';
 
 const DATA_DIR = '/data';
 const FALLBACK_DATA_DIR = './data';
@@ -89,6 +91,64 @@ export function registerLeadsOutputRoutes(app: Express): void {
     try {
       const v20State = readJsonOrFallback('mindhive_v20_state.json', INITIAL_MIND_HIVE_V20_STATE);
       const v22State = readJsonOrFallback('mindhive_v22_state.json', INITIAL_MIND_HIVE_V22_STATE);
+      const factoryState = readJsonOrFallback('uadc_solution_factory.json', INITIAL_SOLUTION_FACTORY_STATE);
+      const rawCuratedLeads: CuratedLead[] =
+        Array.isArray(factoryState.curatedLeads) && factoryState.curatedLeads.length > 0
+          ? factoryState.curatedLeads
+          : INITIAL_SOLUTION_FACTORY_STATE.curatedLeads;
+
+      // Map UADC Global Solution Factory & Data Center Curated Leads
+      const curatedUnifiedLeads = rawCuratedLeads.map((cl) => {
+        const isUrgent =
+          (cl.needsUrgentAttention || cl.urgency === 'urgent' || cl.status === 'escalated') &&
+          cl.status !== 'responded' &&
+          cl.status !== 'archived';
+        const triageHint: 'new' | 'processing' | 'urgent' = isUrgent
+          ? 'urgent'
+          : cl.status === 'in_review' || cl.status === 'responded' || cl.status === 'archived'
+          ? 'processing'
+          : 'new';
+
+        return {
+          id: `curated-${cl.id}`,
+          name: cl.senderName,
+          title: cl.subject,
+          organization: cl.organizationName,
+          domain: cl.contactEmail?.split('@')[1] || 'uadc.cloud',
+          location: `${cl.country}, ${cl.region}`,
+          email: cl.contactEmail,
+          phone_or_wa: '+2348025516793',
+          linkedin_url: `https://linkedin.com/search/results/companies/?keywords=${encodeURIComponent(cl.organizationName)}`,
+          type:
+            cl.sourceChannel === 'ABAU University Portal'
+              ? 'institution'
+              : cl.sourceChannel === 'Partner Referral / WhatsApp'
+              ? 'investor'
+              : 'client',
+          source_platform: cl.sourceChannel,
+          origin_module: `${cl.sourceDetail} (${cl.region})`,
+          origin_url: `https://microwork-ai-2-app-production.up.railway.app/#solution-factory`,
+          status:
+            cl.status === 'responded'
+              ? 'contacted'
+              : cl.status === 'in_review' || cl.status === 'escalated'
+              ? 'qualified'
+              : 'discovered',
+          triage_hint: triageHint,
+          lead_score: isUrgent ? 98 : cl.urgency === 'high' ? 94 : 88,
+          estimated_value: isUrgent ? 25000 : cl.urgency === 'high' ? 12500 : 4500,
+          intent_signal: `${cl.message}${cl.urgencyReason ? ` [Priority Note: ${cl.urgencyReason}]` : ''}`,
+          skills_or_focus: [
+            cl.sourceChannel,
+            cl.region,
+            `Urgency: ${cl.urgency.toUpperCase()}`,
+            ...(cl.needsUrgentAttention ? ['Urgent Attention'] : [])
+          ],
+          ai_message: `Hello ${cl.senderName} (${cl.organizationName}), we received your ${cl.sourceChannel} inquiry regarding "${cl.subject}". Our UA-AIDC Solutions & Compute team is ready to assist your ${cl.country} deployment.`,
+          converted: false,
+          created_at: cl.receivedAt || new Date().toISOString()
+        };
+      });
 
       // Map Mind Hive V20 Buyer-Hunting Legions Leads
       const v20Leads = (v20State.buyerLeads || []).map((b: any) => ({
@@ -144,7 +204,7 @@ export function registerLeadsOutputRoutes(app: Express): void {
 
       res.status(200).json({
         success: true,
-        enterpriseLeads: [...v22Leads, ...v20Leads],
+        enterpriseLeads: [...curatedUnifiedLeads, ...v22Leads, ...v20Leads],
         outreachLogs: outreachLogs.slice(0, 100)
       });
     } catch (err: any) {

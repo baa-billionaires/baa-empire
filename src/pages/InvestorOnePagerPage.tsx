@@ -918,7 +918,7 @@ export const InvestorOnePagerPage: React.FC<InvestorOnePagerProps> = ({ onBack, 
         </div>
 
         {/* 4. FOUNDER & SINGLE CONSISTENT CONTACT INFO */}
-        <section className="p-6 sm:p-8 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-4">
+        <section className="p-6 sm:p-8 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-5">
           <div className="border-b border-zinc-200 pb-3">
             <div className="text-xs font-mono uppercase text-zinc-500 font-bold">
               LEADERSHIP &amp; ARCHITECTURE
@@ -928,32 +928,43 @@ export const InvestorOnePagerPage: React.FC<InvestorOnePagerProps> = ({ onBack, 
             </h2>
           </div>
 
-          <div className="space-y-2 text-xs text-zinc-700 font-sans leading-relaxed">
-            <div className="text-base font-extrabold text-zinc-900">
-              Emmanuel Bassey Joe
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-5 rounded-xl overflow-hidden border border-zinc-300 bg-[#050811] shadow-md aspect-video">
+              <img
+                src="/assets/aistudio/founder_BAA_TITOWISE_deb791b4.png"
+                alt="Ambassador Emmanuel Bassey Joe aka Titowise (DEORBITMAN) — Tech Host & Founder"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain"
+              />
             </div>
-            <p className="font-mono text-zinc-600 text-xs">
-              Founder &amp; Chief Visionary Architect | BAA-BILLIONAIRES Academy<br />
-              Co-Founder | Automode AI, Autostack AI, CodeOrbit Limited<br />
-              Head, AI Development | MODE Digital Creations Limited<br />
-              Executive Director | Rossyst Enterprises Limited
-            </p>
 
-            <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono">
-              <div>
-                <strong>Head Office:</strong> No. 5 Ordu Street, Rumuola/Stadium Link Road, Port Harcourt, Rivers State, Nigeria
+            <div className="lg:col-span-7 space-y-2 text-xs text-zinc-700 font-sans leading-relaxed">
+              <div className="text-base font-extrabold text-zinc-900">
+                Emmanuel Bassey Joe (aka Titowise / DEORBITMAN)
               </div>
-              <div>
-                <strong>Lagos Hub:</strong> 12 Allen Avenue, Ikeja, Lagos
-              </div>
-              <div>
-                <strong>Email:</strong> <a href="mailto:autonomousagentscommerce@gmail.com" className="text-[#00C853] underline font-bold">autonomousagentscommerce@gmail.com</a>
-              </div>
-              <div>
-                <strong>Phone:</strong> <a href="tel:+2348025516793" className="text-zinc-900 font-bold">+2348025516793</a>
-              </div>
-              <div>
-                <strong>Website:</strong> <span className="text-[#00C853] font-bold">baabillionaires.com</span>
+              <p className="font-mono text-zinc-600 text-xs">
+                Founder &amp; Chief Visionary Architect | BAA-BILLIONAIRES Academy<br />
+                Co-Founder | Automode AI, Autostack AI, CodeOrbit Limited<br />
+                Head, AI Development | MODE Digital Creations Limited<br />
+                Executive Director | Rossyst Enterprises Limited
+              </p>
+
+              <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono">
+                <div>
+                  <strong>Head Office:</strong> No. 5 Ordu Street, Rumuola/Stadium Link Road, Port Harcourt, Rivers State, Nigeria
+                </div>
+                <div>
+                  <strong>Lagos Hub:</strong> 12 Allen Avenue, Ikeja, Lagos
+                </div>
+                <div>
+                  <strong>Email:</strong> <a href="mailto:autonomousagentscommerce@gmail.com" className="text-[#00C853] underline font-bold">autonomousagentscommerce@gmail.com</a>
+                </div>
+                <div>
+                  <strong>Phone:</strong> <a href="tel:+2348025516793" className="text-zinc-900 font-bold">+2348025516793</a>
+                </div>
+                <div>
+                  <strong>Website:</strong> <span className="text-[#00C853] font-bold">baabillionaires.com</span>
+                </div>
               </div>
             </div>
           </div>

@@ -42,6 +42,7 @@ import { PolicyDigitalTwinLab } from '../components/governance/PolicyDigitalTwin
 import { TrustPassportViewer } from '../components/governance/TrustPassportViewer';
 import { ResearchCollaborationNetwork } from '../components/governance/ResearchCollaborationNetwork';
 import { PolicyToMarketplaceBridge } from '../components/governance/PolicyToMarketplaceBridge';
+import { FeatureExplainerWidget } from '../components/explainer/FeatureExplainerWidget';
 
 interface GlobalGovernanceInstitutePageProps {
   onNavigate?: (page: string) => void;
@@ -152,6 +153,9 @@ export const GlobalGovernanceInstitutePage: React.FC<GlobalGovernanceInstitutePa
             </div>
           </div>
         </div>
+
+        {/* AI Explainer Intelligence Widget */}
+        <FeatureExplainerWidget featureId="governance" compact />
 
         {/* PRIMARY DIVISION NAVIGATION TABS */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-zinc-800 pb-2 text-xs font-mono">

@@ -68,6 +68,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const navLinks = [
     { id: 'home', label: 'Home', icon: Compass },
+    { id: 'nyaie', label: 'NYAIE · Youth AI Flagship', icon: GraduationCap, badge: 'FLAGSHIP' },
+    { id: 'children-ai', label: 'Children AI Safe Portal (6–17)', icon: Shield, badge: 'GUARDIAN' },
     { id: 'cyber-eco', label: 'Autonomous Hub', icon: Layers, badge: '5-PILLARS' },
     { id: 'growth-intelligence', label: 'Growth Intelligence (16M)', icon: TrendingUp, badge: '16 MODULES' },
     { id: 'growth-mafia', label: 'Growth OS & MAFIA™', icon: Zap, badge: '13-AGENTS' },
@@ -97,17 +99,20 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'ebooks', label: 'BAA Library', icon: BookOpen, badge: '4D EMPIRE' },
     { id: 'marketplace', label: 'Marketplace', icon: Store, badge: '60/40' },
     { id: 'investor-one-pager', label: 'Final Deck V16', icon: Sparkles, badge: 'YES DECK' },
+    { id: 'news-centre', label: 'AI News Centre', icon: Radio, badge: 'SPOTLIGHT' },
+    { id: 'tv', label: '📺 AI TV Network 24/7', icon: Tv, badge: 'LIVE 24/7' },
+    { id: 'explainer-studio', label: 'BAA Explainer Studio', icon: Tv, badge: 'AI VIDEO' },
   ];
 
   const desktopPrimaryLinks = [
     { id: 'home', label: 'Home' },
-    { id: 'growth-intelligence', label: 'Growth OS', badge: '16M' },
-    { id: 'leads-dashboard', label: 'Leads Output', badge: 'LEADS' },
-    { id: 'nova-protocol', label: 'NOVA V16', badge: 'M5' },
-    { id: 'm2m-ore', label: 'M2M ORE', badge: 'M6' },
-    { id: 'academy', label: 'Academy' },
-    { id: 'wallet', label: 'Wallet' },
-    { id: 'investor-one-pager', label: 'YES Final Deck', badge: 'V16' }
+    { id: 'nyaie', label: 'Youth AI · NYAIE' },
+    { id: 'academy', label: 'Courses' },
+    { id: 'explainer-studio', label: 'Explainers' },
+    { id: 'uadc-lab', label: 'Labs & Compute' },
+    { id: 'marketplace', label: 'Marketplace' },
+    { id: 'news-centre', label: 'AI News' },
+    { id: 'wallet', label: 'Wallet' }
   ];
 
 
@@ -118,9 +123,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-black/90 backdrop-blur-xl border-b border-zinc-800/80">
-      {/* Top Autonomous Live Ticker Bar */}
-      <div className="bg-gradient-to-r from-black via-zinc-950 to-black px-4 py-1.5 border-b border-zinc-800/60 text-[11px] font-mono flex items-center justify-between overflow-x-auto no-scrollbar gap-4">
+    <header className="sticky top-0 z-50 w-full bg-[#07090F] border-b border-[#1A2233]">
+      {/* Top Autonomous Live Ticker Bar (shown on inner workspace/lab pages) */}
+      {currentPage !== 'home' && (
+        <div className="bg-gradient-to-r from-black via-zinc-950 to-black px-4 py-1.5 border-b border-zinc-800/60 text-[11px] font-mono flex items-center justify-between overflow-x-auto no-scrollbar gap-4">
         {/* BaaCoin Ticker with Dynamic Perpetual Ratchet */}
         <div className="flex items-center gap-2 shrink-0">
           <button
@@ -194,67 +200,65 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Real-Time BaaCoin Mining Rewards & Total Holdings */}
         <BaaCoinBalanceDisplay onNavigate={handleNav} />
       </div>
+      )}
 
       {/* Main Navbar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
         {/* Brand Logo & Back/Forward Quick Steppers */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
             onClick={() => handleNav('home')}
-            className="focus:outline-none transition hover:opacity-90 shrink-0"
+            className="focus:outline-none transition hover:opacity-90 shrink-0 cursor-pointer"
           >
             <Logo size="md" variant="full" showText={true} customLogoUrl={customLogoUrl} />
           </button>
 
-          {/* Quick Back & Forward Stepper in Navbar */}
-          <div className="flex items-center gap-1 pl-1.5 sm:pl-2 border-l border-zinc-800">
-            <button
-              onClick={goBack}
-              disabled={!canGoBack}
-              title={previousPage ? `Back to: ${previousPage.shortTitle}` : 'Go Back'}
-              className={`p-1.5 rounded-lg border transition ${
-                canGoBack
-                  ? 'bg-zinc-900 hover:bg-zinc-800 text-zinc-100 hover:text-white border-zinc-700 hover:border-[#FFD700] cursor-pointer'
-                  : 'bg-zinc-950/40 text-zinc-600 border-zinc-900 cursor-not-allowed opacity-40'
-              }`}
-            >
-              <ChevronLeft className="w-4 h-4 text-[#FFD700]" />
-            </button>
-            <button
-              onClick={goForward}
-              disabled={!canGoForward}
-              title={nextPage ? `Forward to: ${nextPage.shortTitle}` : 'Go Forward'}
-              className={`p-1.5 rounded-lg border transition ${
-                canGoForward
-                  ? 'bg-zinc-900 hover:bg-zinc-800 text-zinc-100 hover:text-white border-zinc-700 hover:border-[#00D4FF] cursor-pointer'
-                  : 'bg-zinc-950/40 text-zinc-600 border-zinc-900 cursor-not-allowed opacity-40'
-              }`}
-            >
-              <ChevronRight className="w-4 h-4 text-[#00D4FF]" />
-            </button>
-          </div>
+          {/* Quick Back & Forward Stepper on inner pages */}
+          {currentPage !== 'home' && (
+            <div className="flex items-center gap-1 pl-1.5 sm:pl-2 border-l border-zinc-800">
+              <button
+                onClick={goBack}
+                disabled={!canGoBack}
+                title={previousPage ? `Back to: ${previousPage.shortTitle}` : 'Go Back'}
+                className={`p-1.5 rounded-lg border transition ${
+                  canGoBack
+                    ? 'bg-zinc-900 hover:bg-zinc-800 text-zinc-100 hover:text-white border-zinc-700 hover:border-[#FFD700] cursor-pointer'
+                    : 'bg-zinc-950/40 text-zinc-600 border-zinc-900 cursor-not-allowed opacity-40'
+                }`}
+              >
+                <ChevronLeft className="w-4 h-4 text-[#FFD700]" />
+              </button>
+              <button
+                onClick={goForward}
+                disabled={!canGoForward}
+                title={nextPage ? `Forward to: ${nextPage.shortTitle}` : 'Go Forward'}
+                className={`p-1.5 rounded-lg border transition ${
+                  canGoForward
+                    ? 'bg-zinc-900 hover:bg-zinc-800 text-zinc-100 hover:text-white border-zinc-700 hover:border-[#00D4FF] cursor-pointer'
+                    : 'bg-zinc-950/40 text-zinc-600 border-zinc-900 cursor-not-allowed opacity-40'
+                }`}
+              >
+                <ChevronRight className="w-4 h-4 text-[#00D4FF]" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Desktop Nav Links + UA-AIDC Modules Dropdown */}
-        <nav className="hidden xl:flex items-center gap-1.5">
+        <nav className="hidden xl:flex items-center gap-5">
           {desktopPrimaryLinks.map((link) => {
             const isActive = currentPage === link.id;
             return (
               <button
                 key={link.id}
                 onClick={() => handleNav(link.id)}
-                className={`relative px-2.5 py-2 text-xs font-semibold tracking-wide rounded-lg transition flex items-center gap-1.5 cursor-pointer ${
+                className={`text-xs font-medium tracking-wide transition whitespace-nowrap shrink-0 cursor-pointer pb-0.5 border-b-2 ${
                   isActive
-                    ? 'text-[#FFD700] bg-zinc-900 border border-[#FFD700]/30 shadow-sm'
-                    : 'text-zinc-300 hover:text-white hover:bg-zinc-900/60'
+                    ? 'text-[#FFD700] border-[#FFD700]'
+                    : 'text-slate-300 border-transparent hover:text-white hover:border-slate-500'
                 }`}
               >
-                <span>{link.label}</span>
-                {link.badge && (
-                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#00D4FF]/20 text-[#00D4FF] font-mono border border-[#00D4FF]/30 font-bold">
-                    {link.badge}
-                  </span>
-                )}
+                {link.label}
               </button>
             );
           })}
@@ -267,45 +271,89 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Right CTA Actions */}
-        <div className="flex items-center gap-2">
-          {/* Device View Mode Switcher: Mobile Phone, IPAD, Computer Smart Reading Assistant */}
-          <div className="hidden lg:flex items-center">
-            <ViewModeSwitcherBar variant="navbar" />
-          </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Device View Mode Switcher (shown on inner workspace pages) */}
+          {currentPage !== 'home' && (
+            <div className="hidden lg:flex items-center">
+              <ViewModeSwitcherBar variant="navbar" />
+            </div>
+          )}
 
-          {/* Ambience & Theme Quick Trigger */}
-          <button
-            onClick={openThemeModal}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono transition bg-zinc-900/90 border border-zinc-800 hover:border-[#FFD700]/50 text-zinc-300 hover:text-white"
-            title="Configure Ambience, Colors & Backgrounds"
-          >
-            <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: primaryAccent }} />
-            <Palette className="w-3.5 h-3.5 text-zinc-400" />
-            <span className="hidden xl:inline">Ambience</span>
-          </button>
+          {/* Language Switcher on Home (when top bar is tucked away) */}
+          {currentPage === 'home' && (
+            <div className="relative hidden md:block">
+              <button
+                onClick={() => setLangDropdownOpen(!langDropdownOpen)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0E131F] border border-[#1E273B] hover:border-[#FFD700]/60 text-slate-200 transition cursor-pointer text-xs whitespace-nowrap"
+                title="Change Language"
+              >
+                <span>{activeLangObj.flag}</span>
+                <span className="font-medium">{activeLangObj.name}</span>
+                <ChevronDown className="w-3 h-3 text-slate-400" />
+              </button>
+
+              {langDropdownOpen && (
+                <div className="absolute top-11 right-0 w-52 bg-[#0D111A] border border-[#243047] rounded-xl p-1.5 shadow-2xl z-50 space-y-0.5">
+                  <div className="px-2 py-1 text-[10px] text-slate-400 uppercase tracking-wider border-b border-[#1E273B] mb-1 flex items-center justify-between">
+                    <span>Language</span>
+                    <Globe2 className="w-3 h-3 text-[#38BDF8]" />
+                  </div>
+                  {SUPPORTED_LANGUAGES.map(lang => (
+                    <button
+                      key={lang.code}
+                      onClick={() => {
+                        setLanguage(lang.code as SupportedLanguage);
+                        setLangDropdownOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer ${
+                        language === lang.code
+                          ? 'bg-[#FFD700]/15 text-[#FFD700] font-bold'
+                          : 'text-slate-300 hover:bg-[#161D2F] hover:text-white'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span>{lang.flag}</span>
+                        <span>{lang.name}</span>
+                      </span>
+                      <span className="text-[10px] text-slate-500">{lang.native}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Ambience & Theme Quick Trigger (inner pages) */}
+          {currentPage !== 'home' && (
+            <button
+              onClick={openThemeModal}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono transition bg-zinc-900/90 border border-zinc-800 hover:border-[#FFD700]/50 text-zinc-300 hover:text-white"
+              title="Configure Ambience, Colors & Backgrounds"
+            >
+              <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: primaryAccent }} />
+              <Palette className="w-3.5 h-3.5 text-zinc-400" />
+              <span className="hidden xl:inline">Ambience</span>
+            </button>
+          )}
 
           {/* Global Live Class Big Screen Trigger */}
           <button
             onClick={openLiveClass}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono transition bg-red-950/60 border border-red-500/40 text-red-400 hover:bg-red-900/60 hover:text-white"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition bg-[#0E131F] border border-[#243047] text-slate-200 hover:border-[#38BDF8] hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
             title="Open Global Live Class with AI Tutors & Deans"
           >
-            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-            <Tv className="w-3.5 h-3.5 text-red-400" />
-            <span className="hidden xl:inline">Live Class</span>
+            <Tv className="w-3.5 h-3.5 text-[#38BDF8]" />
+            <span className="hidden lg:inline">Live Class</span>
           </button>
 
           {/* All Pages Directory Trigger */}
           <button
             onClick={openAllPagesModal}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition bg-zinc-900 border border-zinc-700 hover:border-[#FFD700] text-zinc-200 hover:text-white"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition bg-[#0E131F] border border-[#243047] hover:border-[#FFD700] text-slate-200 hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
             title="Open Directory of All Pages & Modules"
           >
             <Grid className="w-3.5 h-3.5 text-[#FFD700]" />
-            <span className="hidden xl:inline">All Pages</span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-zinc-800 text-[#FFD700] border border-zinc-700 font-bold hidden sm:inline">
-              {allPages.length}
-            </span>
+            <span className="hidden lg:inline">Directory ({allPages.length})</span>
           </button>
 
           {/* Student Dashboard Button */}
@@ -347,6 +395,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     <span>🏛️</span>
                     <span>Admin Vault &amp; SQL Schema</span>
+                  </button>
+                  <button
+                    onClick={() => handleNav('banner-spotlight-admin')}
+                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-zinc-900 text-white transition flex items-center gap-2"
+                  >
+                    <span>🖼️</span>
+                    <span>Banner &amp; AI Spotlight CMS</span>
+                  </button>
+                  <button
+                    onClick={() => handleNav('explainer-admin')}
+                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-zinc-900 text-white transition flex items-center gap-2"
+                  >
+                    <span>🎥</span>
+                    <span>AI Explainer Studio CMS</span>
                   </button>
                   <button
                     onClick={() => handleNav('marketing')}

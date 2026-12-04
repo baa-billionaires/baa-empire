@@ -15,6 +15,11 @@ import { registerLeadsOutputRoutes } from './src/server/leadsOutputRoutes';
 import { registerM2MOreRoutes } from './src/server/m2mOreRoutes';
 import { registerGrowthIntelligenceRoutes } from './src/server/growthIntelligenceRoutes';
 import { registerSolutionFactoryRoutes } from './src/server/solutionFactoryRoutes';
+import { registerHomepageSpotlightRoutes } from './src/server/homepageSpotlightRoutes';
+import { registerExplainerVideoRoutes } from './src/server/explainerVideoRoutes';
+import { registerMediaRegistryRoutes } from './src/server/mediaRegistryRoutes';
+import { registerDealRoomRoutes } from './src/server/dealRoomRoutes';
+import { registerNyaieRoutes } from './src/server/nyaieRoutes';
 
 dotenv.config();
 
@@ -25,7 +30,9 @@ const app = express();
 const port = parseInt(process.env.PORT || '3000', 10);
 const isProd = process.env.NODE_ENV === 'production';
 
-app.use(express.json({ limit: '15mb' }));
+app.use(express.json({ limit: '35mb' }));
+app.use('/assets/uploads', express.static(path.join(__dirname, 'public', 'assets', 'uploads')));
+app.use('/assets/videos', express.static(path.join(__dirname, 'public', 'assets', 'videos')));
 
 // Health check endpoint for Cloud Run
 app.get('/api/health', (_req: Request, res: Response) => {
@@ -1019,6 +1026,21 @@ registerGrowthIntelligenceRoutes(app);
 
 // Register BAA UADC Global Intelligence & Solution Factory Routes
 registerSolutionFactoryRoutes(app);
+
+// Register BAA Homepage Multi-Banner Carousel, Live AI News Spotlight & Editorial Intelligence Routes
+registerHomepageSpotlightRoutes(app);
+
+// Register BAA AI Explainer Video Intelligence System Routes
+registerExplainerVideoRoutes(app);
+
+// Register BAA Central Media Registry, Chunked Upload, ffprobe & Range Streaming Routes
+registerMediaRegistryRoutes(app);
+
+// Register BAA Executive Deal Room & Partnership Governance Routes
+registerDealRoomRoutes(app);
+
+// Register BAA Flagship Global Youth AI Engineering, NYAIE & Protected Children Discovery Routes
+registerNyaieRoutes(app);
 
 // AI-powered course thumbnail generator endpoint using Gemini API
 app.post('/api/generate-thumbnail', async (req: Request, res: Response) => {

@@ -44,6 +44,44 @@ export const ALL_PAGES: PageMetadata[] = [
     iconName: 'GraduationCap'
   },
   {
+    id: 'nyaie',
+    title: 'NYAIE — Nigeria & Global Youth AI Engineering Flagship',
+    shortTitle: 'NYAIE Youth AI',
+    category: 'core',
+    categoryLabel: 'Flagship Initiative',
+    description: 'National AI Workforce Pipeline (50,000 target), 14 Engineering Labs, Cohorts & Coordinator Command.',
+    iconName: 'GraduationCap',
+    badge: 'FLAGSHIP'
+  },
+  {
+    id: 'africa-youth-ai',
+    title: 'Africa Youth AI Engineering & Innovation Programme',
+    shortTitle: 'Africa Youth AI',
+    category: 'core',
+    categoryLabel: 'Flagship Initiative',
+    description: 'Continental African AI pathways, local language NLP & 7 priority sector labs.',
+    iconName: 'Globe'
+  },
+  {
+    id: 'intl-youth-ai',
+    title: 'International Youth AI Engineering Programme',
+    shortTitle: 'International AI',
+    category: 'core',
+    categoryLabel: 'Flagship Initiative',
+    description: 'Multi-timezone global cohorts, research benchmarks & cross-border collaboration.',
+    iconName: 'Globe'
+  },
+  {
+    id: 'children-ai',
+    title: 'Global Children AI Discovery & Future Innovators (6–17)',
+    shortTitle: 'Children AI Safe',
+    category: 'core',
+    categoryLabel: 'Protected Minor Hub',
+    description: 'Guardian-consented safe creative AI sandbox for ages 6–17 with zero ads or monetization.',
+    iconName: 'Shield',
+    badge: 'SAFE 6-17'
+  },
+  {
     id: 'ebooks',
     title: 'BAA 4D Library & Manuscript Swarm',
     shortTitle: 'Library',
@@ -90,6 +128,26 @@ export const ALL_PAGES: PageMetadata[] = [
     categoryLabel: 'Core Portals',
     description: 'Zero-cost starter packs, foundational prompts, and open orientation lectures.',
     iconName: 'Gift'
+  },
+  {
+    id: 'news-centre',
+    title: 'BAA AI News Centre & Global Spotlight',
+    shortTitle: 'AI News Centre',
+    category: 'community',
+    categoryLabel: 'Media & Intelligence',
+    description: 'Verified global AI, blockchain, and Africa technology news alongside official BAA announcements.',
+    iconName: 'Radio',
+    badge: 'LIVE NEWS'
+  },
+  {
+    id: 'explainer-studio',
+    title: 'BAA AI Explainer Studio & Interactive Video Academy',
+    shortTitle: 'Explainer Studio',
+    category: 'media',
+    categoryLabel: 'Media & Intelligence',
+    description: 'Watch. Understand. Explore. Build. AI-guided explainers, feature walkthroughs, Book-to-Video previews, and learning pathways.',
+    iconName: 'Film',
+    badge: 'AI VIDEO'
   },
 
   // 2. AUTONOMOUS AI & AGENTS
@@ -475,6 +533,28 @@ export const ALL_PAGES: PageMetadata[] = [
     badge: 'VAULT'
   },
   {
+    id: 'banner-spotlight-admin',
+    title: 'Homepage Banners & AI News Editorial Studio',
+    shortTitle: 'Banner & News Studio',
+    category: 'admin_command',
+    categoryLabel: 'Admin & Governance',
+    description: 'Manage rotating hero banners, carousel transitions, Search-Grounded AI news discovery, and audit logs.',
+    iconName: 'Shield',
+    adminOnly: true,
+    badge: 'CMS'
+  },
+  {
+    id: 'explainer-admin',
+    title: 'AI Explainer Studio & Knowledge Agent Console',
+    shortTitle: 'Explainer Admin',
+    category: 'admin_command',
+    categoryLabel: 'Admin & Governance',
+    description: 'Create/upload explainers, run Gemini script & WAV generation, approve drafts, and run AI Knowledge Audits.',
+    iconName: 'Film',
+    adminOnly: true,
+    badge: 'VIDEO CMS'
+  },
+  {
     id: 'marketing',
     title: 'Marketing Command Center (Multi-Platform Ads)',
     shortTitle: 'Marketing Command',
@@ -638,6 +718,14 @@ export const NavigationProvider: React.FC<{
     if (page === 'm2m' || page === 'm2m-ore' || page === 'machine-economy') targetPage = 'm2m-ore';
     if (page === 'leads' || page === 'leads-dashboard' || page === 'leads-output') targetPage = 'leads-dashboard';
     if (page === 'growth-os' || page === 'growth-intelligence' || page === 'growth-system') targetPage = 'growth-intelligence';
+    if (page === 'ai-news' || page === 'news' || page === 'spotlight' || page === 'news-centre') targetPage = 'news-centre';
+    if (page === 'banner-studio' || page === 'banner-spotlight-admin') targetPage = 'banner-spotlight-admin';
+    if (page === 'explainer' || page === 'explainers' || page === 'explainer-studio' || page === 'videos') targetPage = 'explainer-studio';
+    if (page === 'explainer-admin') targetPage = 'explainer-admin';
+    if (page === 'youth-ai' || page === 'nigeria-youth-ai' || page === 'nyaie') targetPage = 'nyaie';
+    if (page === 'africa-youth' || page === 'africa-youth-ai') targetPage = 'africa-youth-ai';
+    if (page === 'international-youth-ai' || page === 'intl-youth-ai') targetPage = 'intl-youth-ai';
+    if (page === 'children-discovery' || page === 'kids-ai' || page === 'children-ai') targetPage = 'children-ai';
     if (targetPage === currentPage) return;
 
     setCurrentPage(targetPage);

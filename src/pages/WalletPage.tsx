@@ -29,6 +29,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { BaaStakingDashboard } from '../components/BaaStakingDashboard';
+import { FeatureExplainerWidget } from '../components/explainer/FeatureExplainerWidget';
 
 interface WalletPageProps {
   onNavigate?: (page: string) => void;
@@ -380,6 +381,9 @@ export const WalletPage: React.FC<WalletPageProps> = ({ onNavigate }) => {
             </div>
           </div>
         </div>
+
+        {/* AI Explainer Intelligence Widget */}
+        <FeatureExplainerWidget featureId="wallet" compact />
 
         {/* BINANCE STYLE WALLET BALANCE CARD (TOP BIG CARD) */}
         <div className="bg-gradient-to-br from-zinc-950 via-[#040e08] to-zinc-950 border-2 border-[#00FF88] rounded-3xl p-6 sm:p-8 backdrop-blur-2xl shadow-2xl shadow-[#00FF88]/15 space-y-6">

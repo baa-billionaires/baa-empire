@@ -28,11 +28,13 @@ import {
   HelpCircle,
   Zap,
   ArrowRight,
-  Clapperboard
+  Clapperboard,
+  Lock
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { BAABook, ReaderProgress } from '../../types/library';
 import { useEcosystem } from '../../context/EcosystemContext';
+import { useExplainer } from '../../context/ExplainerContext';
 import { askBaaAi, ChatMessage, AskBaaContext } from '../../lib/askBaaService';
 import { getAllCatalogueBooks } from '../../lib/autonomousBookGenerator';
 import { BookToVideoPlayerModal } from './BookToVideoPlayerModal';
@@ -95,8 +97,11 @@ export const OnlineReader: React.FC<OnlineReaderProps> = ({
 
   const activeBook = currentBook || book;
 
-  // Ecosystem Context for BaaCoin Rewards
+  // Ecosystem Context for BaaCoin Rewards & Explainer Paid Entitlements
   const { wallet, profile, claimReadingReward } = useEcosystem();
+  const { hasAccess, openCheckoutModal } = useExplainer();
+  const isBookUnlocked = activeBook ? hasAccess(activeBook.id, true) : true;
+  const bookPriceUsd = activeBook?.priceUsd || 19;
 
   // Storage key
   const storageKey = useMemo(() => {
@@ -456,6 +461,18 @@ Direct Author Contact: ${activeBook.contactNumber}
   // TTS Handler
   const toggleTTS = () => {
     if (!('speechSynthesis' in window)) return;
+    if (!isBookUnlocked && currentPage > 1) {
+      if (activeBook) {
+        openCheckoutModal({
+          itemId: activeBook.id,
+          itemType: 'ebook',
+          title: activeBook.title,
+          subtitle: `Full ${totalPages}-Page Manuscript + Voiceover + AI Film`,
+          priceUsd: bookPriceUsd
+        });
+      }
+      return;
+    }
     if (isSpeaking) {
       window.speechSynthesis.cancel();
       setIsSpeaking(false);
@@ -1002,8 +1019,74 @@ Direct Author Contact: ${activeBook.contactNumber}
       {/* MAIN PAGINATED READING VIEWPORT */}
       <main className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 flex justify-center items-start relative">
         <div className={`w-full ${viewMode === 'spread' ? 'max-w-6xl' : 'max-w-3xl'} mx-auto transition-all duration-300 space-y-6`}>
-          {/* TWO-PAGE SPREAD OR SINGLE PAGE */}
-          {viewMode === 'spread' && currentPage + 1 <= totalPages ? (
+          {!isBookUnlocked && activeBook && (
+            <div className="p-4 rounded-2xl bg-amber-500/10 border border-[#FFD700]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono">
+              <div className="flex items-center gap-2 text-amber-200">
+                <Lock className="w-4 h-4 text-[#FFD700] shrink-0" />
+                <span>
+                  Free Preview Mode: Page 1 of {totalPages} is open. Unlock full monograph &amp; film for ${bookPriceUsd} USD.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  openCheckoutModal({
+                    itemId: activeBook.id,
+                    itemType: 'ebook',
+                    title: activeBook.title,
+                    subtitle: `Full ${totalPages}-Page Manuscript + Book-to-Video Film`,
+                    priceUsd: bookPriceUsd
+                  })
+                }
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FFD700] to-amber-500 text-black font-black uppercase tracking-wider shrink-0 cursor-pointer"
+              >
+                Unlock All Pages (${bookPriceUsd})
+              </button>
+            </div>
+          )}
+
+          {/* PAYWALL GATE FOR PAGES 2+ WHEN UNPURCHASED */}
+          {!isBookUnlocked && currentPage > 1 && activeBook ? (
+            <article className={`p-8 sm:p-12 rounded-3xl border ${themeClasses.card} text-center space-y-5 shadow-2xl`}>
+              <div className="w-14 h-14 rounded-2xl bg-[#FFD700]/15 border border-[#FFD700]/40 text-[#FFD700] flex items-center justify-center mx-auto">
+                <Lock className="w-7 h-7" />
+              </div>
+              <span className="text-xs font-mono uppercase tracking-widest text-[#FFD700] font-bold block">
+                Page 1 Free Excerpt Ended · Page {currentPage} Locked
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-heading font-black">
+                Unlock Full {totalPages}-Page Monograph &amp; Film
+              </h2>
+              <p className="text-xs sm:text-sm opacity-80 max-w-lg mx-auto leading-relaxed">
+                Complete checkout using USD, NGN, GBP, EUR, BTC, ETH, USDT, or BAA to unlock all remaining chapters, code repositories, EPUB/PDF downloads, and the complete Book-to-Video documentary.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    openCheckoutModal({
+                      itemId: activeBook.id,
+                      itemType: 'ebook',
+                      title: activeBook.title,
+                      subtitle: `Full ${totalPages}-Page Manuscript + Book-to-Video Film`,
+                      priceUsd: bookPriceUsd
+                    })
+                  }
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#FFD700] to-amber-500 text-black font-heading font-black text-xs uppercase tracking-wider hover:brightness-110 transition inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <Coins className="w-4 h-4" />
+                  <span>Unlock Full Edition — ${bookPriceUsd} USD</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage(1)}
+                  className="px-5 py-3 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 hover:text-white font-mono text-xs cursor-pointer"
+                >
+                  Back to Page 1 Preview
+                </button>
+              </div>
+            </article>
+          ) : viewMode === 'spread' && currentPage + 1 <= totalPages && isBookUnlocked ? (
             /* TWO-PAGE SPREAD */
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Left Page */}
@@ -1073,7 +1156,7 @@ Direct Author Contact: ${activeBook.contactNumber}
           )}
 
           {/* 100% COMPLETION & REWARD BANNER CARD */}
-          {isCompleted && (
+          {isCompleted && isBookUnlocked && (
             <div className="p-6 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-500/10 via-yellow-500/10 to-[#00D4FF]/10 backdrop-blur-md shadow-2xl">
               <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-4">

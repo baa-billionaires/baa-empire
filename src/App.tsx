@@ -78,13 +78,25 @@ import { ComputerSmartReadingAssistant } from './components/viewmodes/ComputerSm
 import { ViewModeSwitcherBar } from './components/viewmodes/ViewModeSwitcherBar';
 
 import { NavigationProvider, useNavigation } from './context/NavigationContext';
+import { HomepageSpotlightProvider, useHomepageSpotlight } from './context/HomepageSpotlightContext';
+import { ExplainerProvider } from './context/ExplainerContext';
+import { MediaRegistryProvider } from './context/MediaRegistryContext';
+import { BaaSpotlightTicker } from './components/BaaSpotlightTicker';
+import { AINewsCentrePage } from './pages/AINewsCentrePage';
+import { BannerSpotlightManager } from './components/admin/BannerSpotlightManager';
+import { ExplainerStudioPage } from './pages/ExplainerStudioPage';
+import { ExplainerAdminManager } from './components/admin/ExplainerAdminManager';
+import { ExplainerTheaterModal } from './components/explainer/ExplainerTheaterModal';
+import { GlobalCheckoutModal } from './components/explainer/GlobalCheckoutModal';
 import { UniversalPageNavigator } from './components/navigation/UniversalPageNavigator';
 import { FloatingNavDock } from './components/navigation/FloatingNavDock';
 import { AllPagesDirectoryModal } from './components/navigation/AllPagesDirectoryModal';
+import { GlobalYouthFlagshipPage } from './pages/GlobalYouthFlagshipPage';
 
 function AppContent() {
   const { isAdmin } = useEcosystem();
   const { currentPage, navigateTo } = useNavigation();
+  const { setSelectedNewsArticleId } = useHomepageSpotlight();
 
   const [selectedCourseId, setSelectedCourseId] = useState<string>('course-1');
   const [selectedTutorId, setSelectedTutorId] = useState<string>('tutor-1');
@@ -238,6 +250,33 @@ function AppContent() {
         return;
       }
 
+      if (window.location.pathname === '/news-centre' || window.location.pathname === '/ai-news') {
+        navigateTo('news-centre');
+        return;
+      }
+
+      if (window.location.pathname === '/banner-spotlight-admin') {
+        navigateTo('banner-spotlight-admin');
+        return;
+      }
+
+      if (window.location.pathname === '/nyaie' || window.location.pathname === '/youth-ai') {
+        navigateTo('nyaie');
+        return;
+      }
+      if (window.location.pathname === '/africa-youth-ai') {
+        navigateTo('africa-youth-ai');
+        return;
+      }
+      if (window.location.pathname === '/intl-youth-ai') {
+        navigateTo('intl-youth-ai');
+        return;
+      }
+      if (window.location.pathname === '/children-ai') {
+        navigateTo('children-ai');
+        return;
+      }
+
       const hash = window.location.hash.replace('#', '');
       if (hash) {
         if (hash.startsWith('learn/')) {
@@ -272,6 +311,14 @@ function AppContent() {
           navigateTo('general-marketplace');
         } else if (hash === 'library') {
           navigateTo('ebooks');
+        } else if (hash === 'ai-news' || hash === 'news' || hash === 'news-centre') {
+          navigateTo('news-centre');
+        } else if (hash === 'banner-spotlight-admin') {
+          navigateTo('banner-spotlight-admin');
+        } else if (hash === 'explainer-studio' || hash === 'explainers') {
+          navigateTo('explainer-studio');
+        } else if (hash === 'explainer-admin') {
+          navigateTo('explainer-admin');
         } else if ([
           'home', 'deal-room', 'observatory', 'governance', 'recruiter', 'wallet', 'uadc-lab', 'ce-colony', 'code-vein', 'aurum-colony', 'aurum', 'genesis', 'mind-hive', 'uaaig', 'investor-one-pager', 'about', 'partners', 'academy', 'university', 'datacenter', 'tools', 'ebooks', 'library',
           'marketplace', 'dashboard', 'free', 'tv', 'tv-live', 'tv-studio',
@@ -279,9 +326,11 @@ function AppContent() {
           'whatsapp-closer', 'whatsapp-contacts', 'translations', 
           'course-studio', 'bulk-videos', 'ai-workforce', 'omni-ad-swarm', 'exchange', 'cyber-eco', 'referrals', 'projects', 'general-marketplace', 'growth-mafia', 'mafia',
           'mindhive-v20', 'social-hive', 'mindhive-v22', 'v22', 'kcx', 'gka', 'havc',
-          'nova-protocol', 'nova', 'm2m-ore', 'm2m', 'leads-dashboard', 'leads', 'growth-intelligence', 'growth-os', 'solution-factory'
+          'nova-protocol', 'nova', 'm2m-ore', 'm2m', 'leads-dashboard', 'leads', 'growth-intelligence', 'growth-os', 'solution-factory',
+          'news-centre', 'banner-spotlight-admin', 'explainer-studio', 'explainer-admin',
+          'nyaie', 'youth-ai', 'africa-youth-ai', 'intl-youth-ai', 'children-ai'
         ].includes(hash)) {
-          navigateTo(hash === 'library' ? 'ebooks' : (hash === 'mafia' ? 'growth-mafia' : (hash === 'aurum' ? 'aurum-colony' : (hash === 'mind-hive' ? 'genesis' : (hash === 'v22' ? 'mindhive-v22' : (hash === 'nova' ? 'nova-protocol' : (hash === 'm2m' ? 'm2m-ore' : (hash === 'leads' ? 'leads-dashboard' : (hash === 'growth-os' ? 'growth-intelligence' : hash)))))))));
+          navigateTo(hash === 'library' ? 'ebooks' : (hash === 'mafia' ? 'growth-mafia' : (hash === 'aurum' ? 'aurum-colony' : (hash === 'mind-hive' ? 'genesis' : (hash === 'v22' ? 'mindhive-v22' : (hash === 'nova' ? 'nova-protocol' : (hash === 'm2m' ? 'm2m-ore' : (hash === 'leads' ? 'leads-dashboard' : (hash === 'growth-os' ? 'growth-intelligence' : (hash === 'youth-ai' ? 'nyaie' : hash))))))))));
         }
       }
 
@@ -296,6 +345,11 @@ function AppContent() {
     navigateTo(page);
     window.location.hash = page;
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenSpotlightStory = (articleId?: string) => {
+    setSelectedNewsArticleId(articleId || null);
+    handleNav('news-centre');
   };
 
   const handleSelectCourse = (courseId: string) => {
@@ -339,12 +393,12 @@ function AppContent() {
 
   return (
     <DeviceViewportFrame>
-      <div className="min-h-screen text-slate-100 flex flex-col font-sans relative">
-      {/* Dynamic Animated Canvas & Video Ambience Background */}
-      <AmbienceBackground />
+      <div className="min-h-screen text-slate-100 flex flex-col font-sans relative bg-[#07090F]">
+      {/* Dynamic Animated Canvas & Video Ambience Background (inner workspace pages) */}
+      {currentPage !== 'home' && <AmbienceBackground />}
 
-      {/* Top Autonomous Live Breaking Video News & Headlines Header */}
-      <BaaLiveNewsHeader onNavigate={handleNav} />
+      {/* Top Autonomous Live Breaking Video News & Headlines Header (inner pages) */}
+      {currentPage !== 'home' && <BaaLiveNewsHeader onNavigate={handleNav} />}
 
       <Navbar
         currentPage={currentPage}
@@ -352,17 +406,57 @@ function AppContent() {
         openAdminModal={() => setIsAdminModalOpen(true)}
       />
 
-      {/* Universal Sub-Header Navigation Bar: Back, Forward, Dashboard & All Pages Directory */}
-      <UniversalPageNavigator />
+      {/* Permanent BAA AI Spotlight Live News Ticker directly beneath navigation */}
+      {(currentPage === 'home' || currentPage === 'news-centre') && (
+        <BaaSpotlightTicker onOpenStory={handleOpenSpotlightStory} />
+      )}
 
-      {/* Real-Time BaaCoin Mining Telemetry & Live Indicator Scrolling Marquee Ticker */}
-      <BaaMiningLiveTicker onNavigate={handleNav} />
+      {/* Universal Sub-Header Navigation Bar (inner pages) */}
+      {currentPage !== 'home' && <UniversalPageNavigator />}
+
+      {/* Real-Time BaaCoin Mining Telemetry Marquee Ticker (inner pages) */}
+      {currentPage !== 'home' && <BaaMiningLiveTicker onNavigate={handleNav} />}
 
       <main className="flex-1">
         {currentPage === 'home' && (
           <HomePage
             setCurrentPage={handleNav}
             onSelectCourse={handleSelectCourse}
+          />
+        )}
+
+        {currentPage === 'news-centre' && (
+          <AINewsCentrePage onNavigate={handleNav} />
+        )}
+
+        {currentPage === 'banner-spotlight-admin' && (
+          <BannerSpotlightManager onNavigate={handleNav} />
+        )}
+
+        {currentPage === 'explainer-studio' && (
+          <ExplainerStudioPage />
+        )}
+
+        {currentPage === 'explainer-admin' && (
+          <ExplainerAdminManager onNavigate={handleNav} />
+        )}
+
+        {(currentPage === 'nyaie' ||
+          currentPage === 'africa-youth-ai' ||
+          currentPage === 'intl-youth-ai' ||
+          currentPage === 'children-ai') && (
+          <GlobalYouthFlagshipPage
+            initialProgramme={
+              currentPage === 'africa-youth-ai'
+                ? 'africa-youth-ai'
+                : currentPage === 'intl-youth-ai'
+                ? 'intl-youth-ai'
+                : currentPage === 'children-ai'
+                ? 'children-ai'
+                : 'nyaie'
+            }
+            initialSection={currentPage === 'nyaie' ? 'overview' : 'programmes'}
+            onNavigateEcosystem={handleNav}
           />
         )}
 
@@ -760,11 +854,15 @@ function AppContent() {
             onNavigateToAcademy={() => handleNav('academy')}
           />
         )}
-        {/* Ambience, Color, & Video Theme Customizer Floating Toolbar & Modal */}
-        <AmbienceCustomizerModal />
+        {/* Ambience, Color, & Video Theme Customizer Modal */}
+        <AmbienceCustomizerModal showFloatingTrigger={currentPage !== 'home'} />
 
         {/* Global Live Class Big Screen Theater Modal */}
         <GlobalLiveClassroomModal />
+
+        {/* BAA AI Explainer Theater & Multi-Currency Checkout Modals */}
+        <ExplainerTheaterModal />
+        <GlobalCheckoutModal />
       </main>
 
       <Footer
@@ -778,17 +876,17 @@ function AppContent() {
         onSuccess={() => handleNav('admin')}
       />
 
-      {/* Floating Device View Mode Switcher (Mobile Phone, IPAD, Computer Smart Reading Assistant) */}
-      <ViewModeSwitcherBar />
+      {/* Floating Device View Mode Switcher (inner pages) */}
+      {currentPage !== 'home' && <ViewModeSwitcherBar />}
 
-      {/* Floating Universal Quick Navigation Dock (Back, Forward, Dashboard, All Pages) */}
-      <FloatingNavDock />
+      {/* Floating Quick Navigation Dock on inner pages */}
+      {currentPage !== 'home' && <FloatingNavDock />}
 
       {/* Searchable All Pages Directory Modal */}
       <AllPagesDirectoryModal />
 
       {/* Computer Smart Reading Assistant Companion Console */}
-      <ComputerSmartReadingAssistant />
+      {currentPage !== 'home' && <ComputerSmartReadingAssistant />}
     </div>
     </DeviceViewportFrame>
   );
@@ -797,13 +895,19 @@ function AppContent() {
 export default function App() {
   return (
     <EcosystemProvider>
-      <AmbienceProvider>
-        <ViewModeProvider>
-          <NavigationProvider>
-            <AppContent />
-          </NavigationProvider>
-        </ViewModeProvider>
-      </AmbienceProvider>
+      <HomepageSpotlightProvider>
+        <MediaRegistryProvider>
+          <ExplainerProvider>
+            <AmbienceProvider>
+              <ViewModeProvider>
+                <NavigationProvider>
+                  <AppContent />
+                </NavigationProvider>
+              </ViewModeProvider>
+            </AmbienceProvider>
+          </ExplainerProvider>
+        </MediaRegistryProvider>
+      </HomepageSpotlightProvider>
     </EcosystemProvider>
   );
 }

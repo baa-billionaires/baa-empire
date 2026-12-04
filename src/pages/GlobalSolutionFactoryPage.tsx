@@ -39,6 +39,7 @@ import {
 import { GlobalNeedsMapPanel } from '../components/uadc/GlobalNeedsMapPanel';
 import { CuratedLeadsDashboard } from '../components/uadc/CuratedLeadsDashboard';
 import { UaaidcModuleSwitcher } from '../components/navigation/UaaidcModuleSwitcher';
+import { FeatureExplainerWidget } from '../components/explainer/FeatureExplainerWidget';
 
 type FactoryTab =
   | 'needs-map'
@@ -541,6 +542,9 @@ export const GlobalSolutionFactoryPage: React.FC<GlobalSolutionFactoryPageProps>
             ))}
           </div>
         </div>
+
+        {/* AI Explainer Intelligence Widget */}
+        <FeatureExplainerWidget featureId="solution-factory" compact />
 
         {/* Notices / Error Alerts */}
         {frontendError && (

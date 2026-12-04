@@ -1,21 +1,13 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { useEcosystem } from '../context/EcosystemContext';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useEcosystem } from '../../src/context/EcosystemContext';
+import { useMediaRegistry } from '../../src/context/MediaRegistryContext';
+import { UniversalVideoPlayer } from './media/UniversalVideoPlayer';
 import {
-  Play,
-  Pause,
-  Volume2,
-  VolumeX,
-  Maximize,
-  Coins,
-  Bot,
-  CheckCircle,
   HelpCircle,
   FileText,
-  Sparkles,
   Send,
-  Zap,
   Check,
-  ChevronRight
+  Bot
 } from 'lucide-react';
 
 interface VideoPlayerInteractiveProps {
@@ -27,19 +19,28 @@ interface VideoPlayerInteractiveProps {
 }
 
 export const VideoPlayerInteractive: React.FC<VideoPlayerInteractiveProps> = ({
-  videoUrl = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+  videoUrl,
   courseId,
   courseTitle,
-  moduleIndex = 0,
   onMilestonePassed
 }) => {
   const { recordInteraction } = useEcosystem();
+  const { resolveMediaByIdOrSlug } = useMediaRegistry();
 
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const effectiveUrl = useMemo(() => {
+    if (!videoUrl || videoUrl.includes('BigBuckBunny.mp4')) {
+      return '/api/media/stream/vid-academy-university';
+    }
+    return videoUrl;
+  }, [videoUrl]);
+
+  const matchedMedia = useMemo(
+    () => resolveMediaByIdOrSlug(courseId) || resolveMediaByIdOrSlug('vid-academy-university') || null,
+    [resolveMediaByIdOrSlug, courseId]
+  );
+
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(180);
-  const [isMuted, setIsMuted] = useState(false);
+  const [duration, setDuration] = useState(matchedMedia?.durationSeconds || 12);
 
   // Overlay Quiz Checkpoint state
   const [showQuiz, setShowQuiz] = useState(false);
@@ -47,99 +48,62 @@ export const VideoPlayerInteractive: React.FC<VideoPlayerInteractiveProps> = ({
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [quizScoreEarned, setQuizScoreEarned] = useState(false);
 
-  // Notes state (saved to interactions.prompt_data)
+  // Notes state
   const [studentNotes, setStudentNotes] = useState('');
   const [notesSaved, setNotesSaved] = useState(false);
 
   // Docked AI Tutor State
   const [dockedQuery, setDockedQuery] = useState('');
   const [dockedChat, setDockedChat] = useState<Array<{ sender: 'user' | 'ai'; text: string }>>([
-    { sender: 'ai', text: `Welcome to "${courseTitle}" interactive player. Watch the lecture, take notes, and complete the video checkpoint to mine BaaCoin.` }
+    {
+      sender: 'ai',
+      text: `Welcome to "${courseTitle}" interactive lecture. Watch the lecture, complete the checkpoint quiz, and save your research notes.`
+    }
   ]);
   const [isAiThinking, setIsAiThinking] = useState(false);
+  const lastMineTickRef = useRef<number>(0);
 
-  // Quiz details
+  const checkpointTime = useMemo(
+    () => Math.max(4, Math.min(25, Math.floor((duration || 12) * 0.5))),
+    [duration]
+  );
+
   const quiz = {
-    checkpointTime: 25, // Checkpoint timestamp in seconds (easy to reach)
-    question: "How does the BaaCoin 10x Networth system protect your education capital?",
+    checkpointTime,
+    question: 'How does the BaaCoin 10x Networth system protect your education capital?',
     options: [
-      "By charging additional hidden fees",
-      "By depositing 10x course price as locked BaaCoin collateral, unlocking 20% on graduation",
-      "By converting tuition into paper certificates only",
-      "By deferring all access until 2030"
+      'By charging additional hidden fees',
+      'By depositing 10x course price as locked BaaCoin collateral, unlocking 20% on graduation',
+      'By converting tuition into paper certificates only',
+      'By deferring all access until 2030'
     ],
     correctIndex: 1,
-    reward: 5 // +5 BaaCoin
+    reward: 5
   };
 
-  const transcript = [
-    { start: 0, text: "Welcome scholars to this autonomous lecture." },
-    { start: 10, text: "We are analyzing how tokenized incentives accelerate learning speed." },
-    { start: 20, text: "Your interaction ticks mine live BaaCoin straight to your networth." },
-    { start: 40, text: "Next, our prompt architecture converts your research into 60/40 marketplace assets." }
-  ];
+  const handleTimeUpdate = (sec: number, dur: number) => {
+    setCurrentTime(sec);
+    if (dur > 0) setDuration(dur);
 
-  // Video time tracking and Learn-to-Mine ticks
+    // Periodic Learn-to-Mine tick every 10s of active playback
+    if (sec - lastMineTickRef.current >= 10) {
+      lastMineTickRef.current = sec;
+      recordInteraction({
+        courseId,
+        type: 'video_watch',
+        promptData: `Watched lecture segment @ ${Math.floor(sec)}s on "${courseTitle}"`
+      });
+    }
+
+    if (!quizAnswered && !showQuiz && sec >= quiz.checkpointTime && sec <= quiz.checkpointTime + 2.5) {
+      setShowQuiz(true);
+    }
+  };
+
+  // Fallback cleanup safety
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    const handleTimeUpdate = () => {
-      setCurrentTime(video.currentTime);
-
-      // Trigger quiz overlay when hitting checkpoint
-      if (!quizAnswered && video.currentTime >= quiz.checkpointTime && video.currentTime <= quiz.checkpointTime + 2) {
-        video.pause();
-        setIsPlaying(false);
-        setShowQuiz(true);
-      }
-    };
-
-    const handleLoadedMetadata = () => {
-      if (video.duration) setDuration(video.duration);
-    };
-
-    video.addEventListener('timeupdate', handleTimeUpdate);
-    video.addEventListener('loadedmetadata', handleLoadedMetadata);
-
-    return () => {
-      video.removeEventListener('timeupdate', handleTimeUpdate);
-      video.removeEventListener('loadedmetadata', handleLoadedMetadata);
-    };
-  }, [quizAnswered, quiz.checkpointTime]);
-
-  // Learn to mine tick while video is playing
-  useEffect(() => {
-    let interval: any;
-    if (isPlaying) {
-      interval = setInterval(() => {
-        recordInteraction({
-          courseId,
-          type: 'video_watch',
-          promptData: `Watched lecture minute on "${courseTitle}"`
-        });
-      }, 10000); // 10s tick = 0.5 BaaCoin
-    }
-    return () => clearInterval(interval);
-  }, [isPlaying, courseId, courseTitle, recordInteraction]);
-
-  const togglePlay = () => {
-    if (!videoRef.current) return;
-    if (isPlaying) {
-      videoRef.current.pause();
-      setIsPlaying(false);
-    } else {
-      videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
-    }
-  };
-
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const time = Number(e.target.value);
-    setCurrentTime(time);
-    if (videoRef.current) {
-      videoRef.current.currentTime = time;
-    }
-  };
+    lastMineTickRef.current = 0;
+  }, [courseId]);
 
   const handleQuizAnswer = (index: number) => {
     setSelectedOption(index);
@@ -154,9 +118,6 @@ export const VideoPlayerInteractive: React.FC<VideoPlayerInteractiveProps> = ({
       });
       setTimeout(() => {
         setShowQuiz(false);
-        if (videoRef.current) {
-          videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
-        }
         if (onMilestonePassed) onMilestonePassed();
       }, 1200);
     }
@@ -178,16 +139,16 @@ export const VideoPlayerInteractive: React.FC<VideoPlayerInteractiveProps> = ({
     if (!dockedQuery.trim() || isAiThinking) return;
 
     const userQ = dockedQuery;
-    setDockedChat(prev => [...prev, { sender: 'user', text: userQ }]);
+    setDockedChat((prev) => [...prev, { sender: 'user', text: userQ }]);
     setDockedQuery('');
     setIsAiThinking(true);
 
     setTimeout(() => {
-      setDockedChat(prev => [
+      setDockedChat((prev) => [
         ...prev,
         {
           sender: 'ai',
-          text: `[AI TUTOR]: Analyzing frame @ ${Math.floor(currentTime)}s. For "${userQ}", integrate the deterministic state hooks shown on screen to maximize 60/40 prompt royalties.`
+          text: `[AI TUTOR]: Analyzing frame @ ${Math.floor(currentTime)}s in "${courseTitle}". For "${userQ}", pair the deterministic workflow demonstrated on screen with verified research deliverables.`
         }
       ]);
       setIsAiThinking(false);
@@ -196,26 +157,19 @@ export const VideoPlayerInteractive: React.FC<VideoPlayerInteractiveProps> = ({
         type: 'ai_tutor_query',
         promptData: `Q: ${userQ} during video @ ${Math.floor(currentTime)}s`
       });
-    }, 600);
-  };
-
-  const formatTime = (secs: number) => {
-    const m = Math.floor(secs / 60);
-    const s = Math.floor(secs % 60);
-    return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }, 500);
   };
 
   return (
     <div className="bg-zinc-950 rounded-3xl border border-zinc-800 overflow-hidden shadow-2xl flex flex-col lg:flex-row">
-      {/* Video & Controls Area (Left 8 Cols) */}
-      <div className="flex-1 flex flex-col bg-black">
-        <div className="relative aspect-video bg-black flex items-center justify-center overflow-hidden">
-          <video
-            ref={videoRef}
-            src={videoUrl}
-            className="w-full h-full object-contain"
-            playsInline
-            onClick={togglePlay}
+      {/* Left: Universal Video Player + Quiz Checkpoint + Notes */}
+      <div className="flex-1 flex flex-col bg-black relative">
+        <div className="relative">
+          <UniversalVideoPlayer
+            media={matchedMedia}
+            src={effectiveUrl}
+            title={courseTitle}
+            onTimeUpdate={handleTimeUpdate}
           />
 
           {/* Overlay Quiz at Checkpoint */}
@@ -232,9 +186,7 @@ export const VideoPlayerInteractive: React.FC<VideoPlayerInteractiveProps> = ({
                   </span>
                 </div>
 
-                <h4 className="text-sm font-heading font-bold text-white">
-                  {quiz.question}
-                </h4>
+                <h4 className="text-sm font-heading font-bold text-white">{quiz.question}</h4>
 
                 <div className="space-y-2">
                   {quiz.options.map((opt, i) => (
@@ -259,82 +211,20 @@ export const VideoPlayerInteractive: React.FC<VideoPlayerInteractiveProps> = ({
 
                 {quizScoreEarned && (
                   <div className="text-center text-xs font-mono text-emerald-400 font-bold animate-pulse">
-                    ✓ Correct! +{quiz.reward} BaaCoin credited. Resuming lecture...
+                    ✓ Correct! +{quiz.reward} BaaCoin credited. Returning to lecture...
                   </div>
                 )}
               </div>
             </div>
           )}
-
-          {/* Center Play Button Overlay when paused */}
-          {!isPlaying && !showQuiz && (
-            <button
-              onClick={togglePlay}
-              className="absolute w-16 h-16 rounded-full bg-gradient-to-r from-[#FFD700] to-[#E5A800] text-black flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition"
-            >
-              <Play className="w-7 h-7 fill-black translate-x-0.5" />
-            </button>
-          )}
-
-          {/* Live Learn-to-Mine Indicator */}
-          {isPlaying && (
-            <div className="absolute top-4 right-4 bg-black/80 backdrop-blur-md px-3 py-1.5 rounded-full border border-emerald-500/50 text-[10px] font-mono text-emerald-400 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              <span>MINING +0.5 BAACOIN / MIN</span>
-            </div>
-          )}
         </div>
 
-        {/* Video Control Bar */}
-        <div className="p-4 bg-zinc-950 border-t border-zinc-900 flex flex-col gap-2">
-          {/* Progress Slider */}
-          <input
-            type="range"
-            min={0}
-            max={duration || 180}
-            value={currentTime}
-            onChange={handleSeek}
-            className="w-full accent-[#FFD700] cursor-pointer h-1.5 bg-zinc-800 rounded-lg"
-          />
-
-          <div className="flex items-center justify-between text-xs font-mono text-zinc-400 pt-1">
-            <div className="flex items-center gap-3">
-              <button
-                onClick={togglePlay}
-                className="text-white hover:text-[#FFD700] transition"
-              >
-                {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              </button>
-
-              <button
-                onClick={() => {
-                  if (videoRef.current) {
-                    videoRef.current.muted = !isMuted;
-                    setIsMuted(!isMuted);
-                  }
-                }}
-                className="text-zinc-400 hover:text-white transition"
-              >
-                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-              </button>
-
-              <span>{formatTime(currentTime)} / {formatTime(duration)}</span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-[#FFD700] font-bold text-[11px]">
-                Interactive Checkpoint @ {quiz.checkpointTime}s
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Note-Taking Section */}
+        {/* Checkpoint Badge & Note-Taking Section */}
         <div className="p-4 bg-zinc-950 border-t border-zinc-900 space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-mono text-zinc-400 flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5 text-[#00D4FF]" />
-              <span>Student Research Notes (Auto-Compiled into 60/40 Prompt)</span>
+              <span>Student Research Notes · Checkpoint @ {quiz.checkpointTime}s</span>
             </span>
             <button
               onClick={handleSaveNotes}
@@ -353,17 +243,18 @@ export const VideoPlayerInteractive: React.FC<VideoPlayerInteractiveProps> = ({
         </div>
       </div>
 
-      {/* Docked AI Tutor & Transcript Sidebar (Right 4 Cols) */}
+      {/* Right: Docked AI Mentor Sidebar */}
       <div className="w-full lg:w-80 bg-zinc-950 border-t lg:border-t-0 lg:border-l border-zinc-800 flex flex-col h-[520px]">
         <div className="p-3 bg-zinc-900/80 border-b border-zinc-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Bot className="w-4 h-4 text-[#00D4FF]" />
             <span className="text-xs font-mono font-bold text-white">Docked AI Mentor</span>
           </div>
-          <span className="text-[10px] font-mono text-emerald-400">Live Context</span>
+          <span className="text-[10px] font-mono text-emerald-400 tabular-nums">
+            @{Math.floor(currentTime)}s
+          </span>
         </div>
 
-        {/* Live Chat Area */}
         <div className="flex-1 p-3 overflow-y-auto space-y-2.5 text-xs">
           {dockedChat.map((msg, i) => (
             <div key={i} className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}>
@@ -385,7 +276,6 @@ export const VideoPlayerInteractive: React.FC<VideoPlayerInteractiveProps> = ({
           )}
         </div>
 
-        {/* Docked Query Input */}
         <form onSubmit={handleSendDockedChat} className="p-2.5 border-t border-zinc-800 bg-zinc-900/60 flex gap-2">
           <input
             type="text"

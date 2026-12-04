@@ -20,7 +20,13 @@ export interface OpportunityRecord {
   category: OpportunityCategory;
   fundingType: FundingType;
   providerName: string;
-  providerType: 'Government / Multilateral' | 'Technology Hyperscaler' | 'Venture Capital & Angels' | 'Commercial & DFI Bank' | 'Foundation & Research Council' | 'Enterprise Corporate';
+  providerType:
+    | 'Government / Multilateral'
+    | 'Technology Hyperscaler'
+    | 'Venture Capital & Angels'
+    | 'Commercial & DFI Bank'
+    | 'Foundation & Research Council'
+    | 'Enterprise Corporate';
   officialSourceUrl: string;
   publishedDate: string;
   deadline: string;
@@ -90,7 +96,14 @@ export interface SourceConnector {
 export interface InstitutionProfile {
   id: string;
   name: string;
-  type: 'corporate_buyer' | 'grant_foundation' | 'venture_capital' | 'commercial_bank' | 'cloud_hyperscaler' | 'accelerator';
+  type:
+    | 'corporate_buyer'
+    | 'grant_foundation'
+    | 'venture_capital'
+    | 'commercial_bank'
+    | 'cloud_hyperscaler'
+    | 'accelerator'
+    | 'government_agency';
   headquarters: string;
   officialWebsite: string;
   contactChannel: string;
@@ -129,7 +142,14 @@ export interface EngagementThread {
   institutionId: string;
   opportunityId?: string;
   subject: string;
-  stage: 'lead_identified' | 'draft_prepared' | 'admin_approved' | 'sent' | 'reply_received' | 'follow_up_scheduled' | 'archived';
+  stage:
+    | 'lead_identified'
+    | 'draft_prepared'
+    | 'admin_approved'
+    | 'sent'
+    | 'reply_received'
+    | 'follow_up_scheduled'
+    | 'archived';
   messages: EngagementMessage[];
   proposalHistory: string[];
   lastUpdated: string;
@@ -145,7 +165,11 @@ export interface MemberProjectProfile {
   country: string;
   industry: string;
   businessStage: 'Pre-Seed / Prototype' | 'MVP & Early Users' | 'Revenue Generating' | 'Scaling Enterprise';
-  legalEntityStatus: 'Registered Limited Co. (RC/CAC)' | 'Unincorporated Team' | 'Cooperative / Joint Venture' | 'Non-Profit / NGO';
+  legalEntityStatus:
+    | 'Registered Limited Co. (RC/CAC)'
+    | 'Unincorporated Team'
+    | 'Cooperative / Joint Venture'
+    | 'Non-Profit / NGO';
   fundingRequirementUsd: number;
   currency: 'USD' | 'NGN' | 'BaaCoin';
   intendedUseOfFunds: string;
@@ -170,7 +194,7 @@ export interface FundingReadinessAudit {
   financialModelReadinessScore: number;
   businessCaseScore: number;
   documentCompletenessScore: number;
-  riskScore: number; // 0-100 where lower is better
+  riskScore: number;
   riskFactors: string[];
   auditFeedback: string;
   recommendedNextActions: string[];
@@ -204,7 +228,7 @@ export interface DealRecord {
   opportunityCategory: OpportunityCategory;
   stage: PipelineStage;
   estimatedValueUsd: number;
-  confirmedActualRevenueUsd: number; // Stored separately from estimated
+  confirmedActualRevenueUsd: number;
   currency: 'USD' | 'EUR' | 'GBP' | 'NGN' | 'BaaCoin';
   applicationCostUsd: number;
   staffHoursLogged: number;
@@ -243,7 +267,237 @@ export interface AuditLogEntry {
   timestamp: string;
   actorName: string;
   actorRole: 'admin' | 'member' | 'agent';
-  actionType: 'opportunity_scanned' | 'message_drafted' | 'message_approved' | 'message_sent' | 'deal_stage_advanced' | 'project_assessed';
+  actionType:
+    | 'opportunity_scanned'
+    | 'message_drafted'
+    | 'message_approved'
+    | 'message_sent'
+    | 'deal_stage_advanced'
+    | 'project_assessed';
   details: string;
   targetId?: string;
+}
+
+// =========================================================================
+// REDESIGNED EXECUTIVE DEAL ROOM TYPES (10-STAGE GOVERNANCE ARCHITECTURE)
+// =========================================================================
+
+export type ExecutiveDealStage =
+  | 'new_opportunities'
+  | 'qualified_leads'
+  | 'initial_contact'
+  | 'proposal_sent'
+  | 'negotiation'
+  | 'awaiting_approval'
+  | 'approved'
+  | 'active_partnership'
+  | 'completed'
+  | 'declined_archived';
+
+export const EXECUTIVE_STAGE_META: Array<{
+  id: ExecutiveDealStage;
+  label: string;
+  shortLabel: string;
+  requiresAdminToEnter: boolean;
+}> = [
+  { id: 'new_opportunities', label: 'New Opportunities', shortLabel: 'New', requiresAdminToEnter: false },
+  { id: 'qualified_leads', label: 'Qualified Leads', shortLabel: 'Qualified', requiresAdminToEnter: false },
+  { id: 'initial_contact', label: 'Initial Contact', shortLabel: 'Contact', requiresAdminToEnter: false },
+  { id: 'proposal_sent', label: 'Proposal Sent', shortLabel: 'Proposal', requiresAdminToEnter: false },
+  { id: 'negotiation', label: 'Negotiation', shortLabel: 'Negotiate', requiresAdminToEnter: false },
+  { id: 'awaiting_approval', label: 'Awaiting Approval', shortLabel: 'Approval', requiresAdminToEnter: false },
+  { id: 'approved', label: 'Approved', shortLabel: 'Approved', requiresAdminToEnter: true },
+  { id: 'active_partnership', label: 'Active Partnership', shortLabel: 'Active', requiresAdminToEnter: true },
+  { id: 'completed', label: 'Completed', shortLabel: 'Completed', requiresAdminToEnter: true },
+  { id: 'declined_archived', label: 'Declined / Archived', shortLabel: 'Archived', requiresAdminToEnter: true }
+];
+
+export type ExecutiveApprovalDecision = 'approve' | 'reject' | 'request_changes' | 'hold';
+
+export type ExecutiveDealPriority = 'low' | 'medium' | 'high' | 'critical';
+
+export interface DealRoomOrganization {
+  id: string;
+  name: string;
+  orgType:
+    | 'corporate_buyer'
+    | 'grant_foundation'
+    | 'venture_capital'
+    | 'commercial_bank'
+    | 'cloud_hyperscaler'
+    | 'government_agency'
+    | 'accelerator';
+  country: string;
+  headquarters: string;
+  website: string;
+  primaryContactName: string;
+  primaryContactRole: string;
+  verifiedEmail: string;
+  verificationStatus: 'verified_official' | 'pending_audit' | 'unverified';
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DealTaskItem {
+  id: string;
+  title: string;
+  dueDate?: string;
+  assigneeName: string;
+  completed: boolean;
+  createdAt: string;
+}
+
+export interface ExecutiveDeal {
+  id: string;
+  dealCode: string;
+  title: string;
+  summary: string;
+  organizationId?: string;
+  organizationName: string;
+  opportunityId?: string;
+  category: OpportunityCategory;
+  stage: ExecutiveDealStage;
+  estimatedPipelineValueUsd: number;
+  verifiedDealValueUsd: number;
+  currency: 'USD' | 'EUR' | 'GBP' | 'NGN' | 'BaaCoin';
+  probabilityPercent: number;
+  ownerId: string;
+  ownerName: string;
+  assignedTeam: string[];
+  paymentTerms: string;
+  revenueShareNotes: string;
+  submissionDeadline?: string;
+  nextActionDeadline?: string;
+  nextActionSummary: string;
+  priority: ExecutiveDealPriority;
+  approvalStatus: 'not_requested' | 'pending' | 'approved' | 'rejected' | 'changes_requested' | 'held';
+  riskNotes: string;
+  tags: string[];
+  tasks: DealTaskItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DealDocumentRecord {
+  id: string;
+  dealId: string;
+  title: string;
+  category: 'proposal' | 'contract' | 'financial_model' | 'pitch_deck' | 'compliance' | 'supporting';
+  fileName: string;
+  mimeType: string;
+  fileSizeBytes: number;
+  downloadUrl: string;
+  version: number;
+  versionNotes: string;
+  isSharedExternally: boolean;
+  uploadedBy: string;
+  createdAt: string;
+}
+
+export interface DealVideoAttachment {
+  id: string;
+  dealId: string;
+  mediaId: string;
+  presentationRole: 'pitch' | 'walkthrough' | 'executive_brief' | 'demo';
+  notes: string;
+  addedBy: string;
+  createdAt: string;
+}
+
+export interface DealCommunicationRecord {
+  id: string;
+  dealId: string;
+  organizationId?: string;
+  commType: 'note' | 'outreach_draft' | 'sent_email' | 'received_reply' | 'meeting' | 'follow_up_reminder';
+  subject: string;
+  body: string;
+  recipientEmail?: string;
+  senderName: string;
+  deliveryStatus: 'internal' | 'draft' | 'pending_approval' | 'approved' | 'dispatched' | 'received';
+  followUpDate?: string;
+  meetingAt?: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  createdAt: string;
+}
+
+export interface DealApprovalRequest {
+  id: string;
+  dealId: string;
+  dealTitle: string;
+  requestType:
+    | 'stage_advancement'
+    | 'contract_signoff'
+    | 'external_outreach'
+    | 'revenue_confirmation'
+    | 'partnership_activation';
+  requestedTargetStage?: ExecutiveDealStage;
+  title: string;
+  summary: string;
+  requestedBy: string;
+  status: 'pending' | 'approved' | 'rejected' | 'changes_requested' | 'held';
+  decidedBy?: string;
+  decisionRationale?: string;
+  decidedAt?: string;
+  createdAt: string;
+}
+
+export interface DealRoomAuditRecord {
+  id: string;
+  dealId?: string;
+  actorId: string;
+  actorName: string;
+  actorRole: 'admin' | 'member' | 'system';
+  actionType: string;
+  details: string;
+  createdAt: string;
+}
+
+export interface DealRoomNotification {
+  id: string;
+  severity: 'info' | 'warning' | 'action_required';
+  title: string;
+  detail: string;
+  dealId?: string;
+  createdAt: string;
+}
+
+export interface DealRoomSettings {
+  requireAdminForApproval: boolean;
+  requireAdminForExternalDispatch: boolean;
+  defaultCurrency: 'USD' | 'EUR' | 'GBP' | 'NGN' | 'BaaCoin';
+  deadlineWarningDays: number;
+  enableAiAssistant: boolean;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface DealRoomComputedMetrics {
+  totalDeals: number;
+  pendingApproval: number;
+  activeNegotiations: number;
+  confirmedPartnerships: number;
+  completedDeals: number;
+  verifiedDealValueUsd: number;
+  estimatedPipelineValueUsd: number;
+  totalOrganizations: number;
+  totalDocuments: number;
+  totalVideoPresentations: number;
+  totalCommunications: number;
+  upcomingDeadlinesCount: number;
+}
+
+export interface DealRoomStatePayload {
+  deals: ExecutiveDeal[];
+  organizations: DealRoomOrganization[];
+  documents: DealDocumentRecord[];
+  videoAttachments: DealVideoAttachment[];
+  communications: DealCommunicationRecord[];
+  approvals: DealApprovalRequest[];
+  auditLogs: DealRoomAuditRecord[];
+  notifications: DealRoomNotification[];
+  settings: DealRoomSettings;
+  metrics: DealRoomComputedMetrics;
+  aiConfigured: boolean;
 }

@@ -25,10 +25,13 @@ import {
   PhoneCall,
   Clock,
   FileText,
-  Clapperboard
+  Clapperboard,
+  Lock,
+  Coins
 } from 'lucide-react';
 import { BAABook, BookChapter, ReaderProgress } from '../../types/library';
 import { useEcosystem } from '../../context/EcosystemContext';
+import { useExplainer } from '../../context/ExplainerContext';
 import { OnlineReader } from './OnlineReader';
 import { BookToVideoPlayerModal } from './BookToVideoPlayerModal';
 
@@ -48,6 +51,9 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
   onOpenCoverStudio
 }) => {
   const { wallet, profile } = useEcosystem();
+  const { hasAccess, openCheckoutModal } = useExplainer();
+  const isUnlocked = hasAccess(book.id, true);
+  const priceUsd = book.priceUsd || 19;
 
   const [usePaginatedMode, setUsePaginatedMode] = useState(false);
   const [activeChapterIndex, setActiveChapterIndex] = useState(0);
@@ -323,11 +329,23 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
 
             {/* Download Modal Trigger */}
             <button
-              onClick={onOpenDownload}
+              onClick={() => {
+                if (!isUnlocked) {
+                  openCheckoutModal({
+                    itemId: book.id,
+                    itemType: 'ebook',
+                    title: book.title,
+                    subtitle: 'Complete Monograph Download + Full Book-to-Video Film',
+                    priceUsd
+                  });
+                } else {
+                  onOpenDownload();
+                }
+              }}
               className="p-2 rounded-xl bg-zinc-900 text-zinc-300 hover:text-white transition"
-              title="Download EPUB / PDF"
+              title={isUnlocked ? 'Download EPUB / PDF' : `Unlock $${priceUsd} to Download`}
             >
-              <Download className="w-4 h-4" />
+              {isUnlocked ? <Download className="w-4 h-4" /> : <Lock className="w-4 h-4 text-[#FFD700]" />}
             </button>
 
             {/* Font Adjuster */}
@@ -490,7 +508,39 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
               </div>
             )}
 
-            {/* Main Manuscript Body Text */}
+            {/* Main Manuscript Body Text (Chapter 1 Free Preview; Chapters 2+ Gated) */}
+            {!isUnlocked && activeChapterIndex > 0 ? (
+              <div className="p-8 rounded-3xl bg-zinc-950 border border-[#FFD700]/45 text-center space-y-4 my-6">
+                <div className="w-12 h-12 rounded-2xl bg-[#FFD700]/15 border border-[#FFD700]/40 text-[#FFD700] flex items-center justify-center mx-auto">
+                  <Lock className="w-6 h-6" />
+                </div>
+                <span className="text-xs font-mono uppercase tracking-widest text-amber-300 font-bold block">
+                  Chapter 1 Free Preview Complete
+                </span>
+                <h3 className="text-xl sm:text-2xl font-heading font-black text-white">
+                  Unlock Full Monograph ({book.chapters.length} Chapters)
+                </h3>
+                <p className="text-xs sm:text-sm text-zinc-300 max-w-lg mx-auto leading-relaxed">
+                  Chapter 1 is open as a free preview. Unlock all chapters, reference code implementations, downloadable EPUB/PDF editions, and the full AI Documentary Film via multi-currency or crypto checkout.
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openCheckoutModal({
+                      itemId: book.id,
+                      itemType: 'ebook',
+                      title: book.title,
+                      subtitle: `${book.chapters.length} Chapters + Full Film Access`,
+                      priceUsd
+                    })
+                  }
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#FFD700] to-amber-500 text-black font-heading font-black text-xs uppercase tracking-wider hover:brightness-110 transition inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <Coins className="w-4 h-4" />
+                  <span>Unlock Full eBook &amp; Film — ${priceUsd} USD (USD/NGN/GBP/EUR/Crypto)</span>
+                </button>
+              </div>
+            ) : (
             <div
               className={`leading-relaxed space-y-6 font-sans select-text ${contentClasses[theme]}`}
               style={{ fontSize: `${fontSize}px` }}
@@ -520,6 +570,7 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
                 );
               })}
             </div>
+            )}
 
             {/* Interactive Code Snippets if provided */}
             {currentChapter.codeSnippets && currentChapter.codeSnippets.map((snippet, sIdx) => (

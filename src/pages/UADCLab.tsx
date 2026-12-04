@@ -53,6 +53,7 @@ import { CeColonyPage } from './CeColonyPage';
 import { UaaidcModuleSwitcher } from '../components/navigation/UaaidcModuleSwitcher';
 import { UadcCommandSuite } from '../components/uadc/UadcCommandSuite';
 import { UADC_BRAND_PHILOSOPHY } from '../data/uadcCommandData';
+import { FeatureExplainerWidget } from '../components/explainer/FeatureExplainerWidget';
 
 export type UadcLabTab =
   | 'uadc-command'
@@ -383,6 +384,9 @@ export const UADCLab: React.FC<UADCLabProps> = ({ onNavigate, initialTab = 'uadc
             </div>
           </div>
         </div>
+
+        {/* AI Explainer Intelligence Widget */}
+        <FeatureExplainerWidget featureId="uadc-lab" compact />
 
         {/* TOP LEVEL LAB NAVIGATION TABS */}
         <div className="flex flex-wrap items-center gap-2 border-b border-zinc-800 pb-3">

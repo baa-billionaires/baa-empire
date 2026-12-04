@@ -23,6 +23,7 @@ import {
   GlobalNeedDiscovery,
   SolutionFactoryProject
 } from '../types/solutionFactory';
+import { FeatureExplainerWidget } from '../components/explainer/FeatureExplainerWidget';
 
 interface DataCenterPageProps {
   onNavigate?: (page: string) => void;
@@ -143,6 +144,9 @@ export const DataCenterPage: React.FC<DataCenterPageProps> = ({ onNavigate }) =>
       </div>
 
       <div className="max-w-7xl mx-auto space-y-10">
+        {/* AI Explainer Intelligence Widget */}
+        <FeatureExplainerWidget featureId="datacenter" compact />
+
         {/* LIVE DATA CENTER PREVIEW & FLAGSHIP INFRASTRUCTURE SHOWCASE */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           <div className="lg:col-span-7 bg-zinc-950 border border-zinc-800 rounded-3xl overflow-hidden flex flex-col justify-between">

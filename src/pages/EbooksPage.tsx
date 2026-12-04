@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { BAALibraryPage } from './BAALibraryPage';
 import { useEcosystem } from '../context/EcosystemContext';
+import { useExplainer } from '../context/ExplainerContext';
 import { Ebook } from '../types';
-import { BookOpen, Search, Download, Star, CheckCircle, X, ExternalLink, Sparkles, Layers } from 'lucide-react';
+import { BookOpen, Search, Download, Star, CheckCircle, X, ExternalLink, Sparkles, Layers, Lock, Coins } from 'lucide-react';
 
 interface EbooksPageProps {
   onNavigateToCourse?: (courseId: string) => void;
@@ -15,6 +16,7 @@ export const EbooksPage: React.FC<EbooksPageProps> = ({
 }) => {
   const [activeView, setActiveView] = useState<'4d-library' | 'legacy-vault'>('4d-library');
   const { ebooks } = useEcosystem();
+  const { hasAccess, openCheckoutModal } = useExplainer();
   const [search, setSearch] = useState('');
   const [selectedBook, setSelectedBook] = useState<Ebook | null>(null);
   const [purchasedBookId, setPurchasedBookId] = useState<string | null>(null);
@@ -25,20 +27,37 @@ export const EbooksPage: React.FC<EbooksPageProps> = ({
     b.category.toLowerCase().includes(search.toLowerCase())
   );
 
+  const triggerPlaybookDownload = (b: Ebook) => {
+    const element = document.createElement('a');
+    const file = new Blob([
+      `BILLIONAIRES AI ACADEMY - VERIFIED PAID EBOOK EDITION\n\nTitle: ${b.title}\nCategory: ${b.category}\nPages: ${b.pages}\n\nTABLE OF CONTENTS\nChapter 1: The Sovereign Autonomous Blueprint\nChapter 2: Learn-to-Mine & BaaCoin 10x Tokenomics\nChapter 3: High-Ticket African & Global Market Arbitrage\nChapter 4: Scalable Multi-Agent Automation\nChapter 5: 60/40 Marketplace Distribution\n\nFull edition licensed and verified by Billionaires AI Academy.`
+    ], { type: 'text/plain' });
+    element.href = URL.createObjectURL(file);
+    element.download = `${b.title.replace(/[^a-zA-Z0-9]/g, '_')}_Official_Ebook.txt`;
+    document.body.appendChild(element);
+    element.click();
+    document.body.removeChild(element);
+  };
+
   const handleBuyEbook = (b: Ebook) => {
-    setPurchasedBookId(b.id);
-    setTimeout(() => {
-      // Simulate download
-      const element = document.createElement('a');
-      const file = new Blob([
-        `BILLIONAIRES AI ACADEMY - EBOOK EDITION\n\nTitle: ${b.title}\nCategory: ${b.category}\nPages: ${b.pages}\n\nTABLE OF CONTENTS\nChapter 1: The Sovereign Autonomous Blueprint\nChapter 2: Learn-to-Mine & BaaCoin 10x Tokenomics\nChapter 3: High-Ticket African & Global Market Arbitrage\nChapter 4: Scalable Multi-Agent Automation\nChapter 5: 60/40 Marketplace Distribution\n\nFull edition certified by Billionaires AI Academy.`
-      ], { type: 'text/plain' });
-      element.href = URL.createObjectURL(file);
-      element.download = `${b.title.replace(/[^a-zA-Z0-9]/g, '_')}_Official_Ebook.txt`;
-      document.body.appendChild(element);
-      element.click();
-      document.body.removeChild(element);
-    }, 600);
+    if (hasAccess(b.id, true)) {
+      setPurchasedBookId(b.id);
+      triggerPlaybookDownload(b);
+      return;
+    }
+
+    openCheckoutModal({
+      itemId: b.id,
+      itemType: 'ebook',
+      title: b.title,
+      subtitle: `${b.category} · ${b.pages} Pages Sovereign Playbook`,
+      priceUsd: Number(b.price) || 19,
+      thumbnailUrl: b.cover_url,
+      onUnlocked: () => {
+        setPurchasedBookId(b.id);
+        triggerPlaybookDownload(b);
+      }
+    });
   };
 
   return (
@@ -156,24 +175,24 @@ export const EbooksPage: React.FC<EbooksPageProps> = ({
                     <div className="pt-3 border-t border-zinc-900 flex gap-2">
                       <button
                         onClick={() => handleBuyEbook(b)}
-                        className="flex-1 py-2 rounded-xl bg-gradient-to-r from-[#FFD700] to-[#E5A800] text-black font-heading font-bold text-xs uppercase tracking-wider hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-1.5"
+                        className="flex-1 py-2 rounded-xl bg-gradient-to-r from-[#FFD700] to-[#E5A800] text-black font-heading font-bold text-xs uppercase tracking-wider hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        {purchasedBookId === b.id ? (
+                        {hasAccess(b.id, true) || purchasedBookId === b.id ? (
                           <>
-                            <CheckCircle className="w-4 h-4 text-black" />
-                            <span>Purchased!</span>
+                            <Download className="w-4 h-4 text-black" />
+                            <span>Unlocked · Download</span>
                           </>
                         ) : (
                           <>
-                            <Download className="w-4 h-4 text-black" />
-                            <span>Buy &amp; Download</span>
+                            <Coins className="w-4 h-4 text-black" />
+                            <span>Buy ${b.price}</span>
                           </>
                         )}
                       </button>
                       <button
                         onClick={() => setSelectedBook(b)}
-                        className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-800 transition"
-                        title="Quick View"
+                        className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-800 transition cursor-pointer"
+                        title="Preview Excerpt"
                       >
                         <ExternalLink className="w-4 h-4" />
                       </button>
@@ -183,6 +202,60 @@ export const EbooksPage: React.FC<EbooksPageProps> = ({
               ))}
             </div>
           </div>
+
+          {/* Preview Modal for Selected Playbook */}
+          {selectedBook && (
+            <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+              <div className="max-w-lg w-full rounded-3xl bg-zinc-950 border border-[#FFD700]/40 p-6 space-y-4 shadow-2xl">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#00D4FF] font-bold">
+                      {selectedBook.category} · Preview Excerpt Only
+                    </span>
+                    <h3 className="text-lg font-heading font-black text-white mt-1">
+                      {selectedBook.title}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBook(null)}
+                    className="p-1.5 rounded-lg bg-zinc-900 text-zinc-400 hover:text-white"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <p className="text-xs text-zinc-300 leading-relaxed">{selectedBook.description}</p>
+
+                <div className="p-4 rounded-2xl bg-zinc-900/70 border border-zinc-800 text-xs font-mono text-zinc-300 space-y-2">
+                  <div className="text-[#FFD700] font-bold flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Chapter 1 Excerpt ({selectedBook.pages} Total Pages)</span>
+                  </div>
+                  <p className="font-sans text-zinc-400">
+                    &ldquo;Every autonomous architecture begins with deterministic ownership boundaries, metered compute settlement, and verifiable cryptographic provenance on Base L2...&rdquo;
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const b = selectedBook;
+                    setSelectedBook(null);
+                    handleBuyEbook(b);
+                  }}
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-[#FFD700] to-amber-500 text-black font-heading font-black text-xs uppercase tracking-wider hover:brightness-110 transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Coins className="w-4 h-4" />
+                  <span>
+                    {hasAccess(selectedBook.id, true)
+                      ? 'Download Verified eBook'
+                      : `Unlock Full Playbook — $${selectedBook.price} (USD/NGN/GBP/EUR/Crypto)`}
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

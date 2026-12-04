@@ -16,6 +16,7 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import { CourseBannerEditModal } from '../components/CourseBannerEditModal';
+import { FeatureExplainerWidget } from '../components/explainer/FeatureExplainerWidget';
 
 interface AcademyPageProps {
   onSelectCourse: (courseId: string) => void;
@@ -102,6 +103,9 @@ export const AcademyPage: React.FC<AcademyPageProps> = ({ onSelectCourse }) => {
             className="w-full h-auto max-h-[460px] object-contain mx-auto block"
           />
         </div>
+
+        {/* AI Explainer Intelligence Widget */}
+        <FeatureExplainerWidget featureId="academy" compact />
 
         {/* Search & Category Filter Controls */}
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">

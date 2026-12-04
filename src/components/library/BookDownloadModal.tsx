@@ -13,8 +13,10 @@ import {
   Layers, 
   Sparkles,
   CreditCard,
-  Coins
+  Coins,
+  Lock
 } from 'lucide-react';
+import { useExplainer } from '../../context/ExplainerContext';
 
 interface BookDownloadModalProps {
   book: BAABook;
@@ -29,12 +31,27 @@ export const BookDownloadModal: React.FC<BookDownloadModalProps> = ({
   onOpenReader,
   onOpenCompanionCourse
 }) => {
+  const { hasAccess, openCheckoutModal } = useExplainer();
+  const isUnlocked = hasAccess(book.id, true);
+  const priceUsd = book.priceUsd || 19;
+
   const [downloadFormat, setDownloadFormat] = useState<'epub' | 'pdf' | 'markdown'>('epub');
   const [downloadState, setDownloadState] = useState<'idle' | 'preparing' | 'completed'>('idle');
   const [activeTab, setActiveTab] = useState<'download' | 'verification'>('download');
 
-  // Generate downloadable file
+  // Generate downloadable file (only permitted once paid/unlocked)
   const handleTriggerDownload = () => {
+    if (!isUnlocked) {
+      openCheckoutModal({
+        itemId: book.id,
+        itemType: 'ebook',
+        title: book.title,
+        subtitle: `${book.chapters.length} Chapters · Full EPUB/PDF/MD Edition + Book-to-Video Film`,
+        priceUsd
+      });
+      return;
+    }
+
     setDownloadState('preparing');
 
     setTimeout(() => {
@@ -260,10 +277,16 @@ ${book.chapters.map(ch => `
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-mono text-[#FFD700] uppercase font-bold tracking-wider">
-                  Validated E-Book Download
+                  {isUnlocked ? 'Unlocked E-Book Download' : 'Paid Monograph Edition'}
                 </span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                  Verified Publication
+                <span
+                  className={`px-2 py-0.5 rounded text-[10px] font-mono border ${
+                    isUnlocked
+                      ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                      : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                  }`}
+                >
+                  {isUnlocked ? 'Verified Purchase' : `$${priceUsd} USD · Checkout Required`}
                 </span>
               </div>
               <h3 className="text-base font-heading font-black text-white truncate max-w-sm sm:max-w-md">
@@ -407,14 +430,28 @@ ${book.chapters.map(ch => `
                 </div>
               </div>
 
-              {/* Download Trigger Button */}
+              {/* Download / Purchase Trigger Button */}
               <div className="space-y-3">
+                {!isUnlocked && (
+                  <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/35 text-xs font-mono text-amber-200 flex items-start gap-2.5">
+                    <Lock className="w-4 h-4 text-[#FFD700] shrink-0 mt-0.5" />
+                    <span>
+                      Full eBook downloads are strictly gated behind purchase settlement. Pay with USD, NGN, GBP, EUR, BTC, ETH, USDT, or BAA to unlock all downloadable formats and the full AI film.
+                    </span>
+                  </div>
+                )}
+
                 <button
                   onClick={handleTriggerDownload}
                   disabled={downloadState === 'preparing'}
-                  className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-[#FFD700] via-[#FFB800] to-[#E5A800] text-black font-heading font-black text-sm tracking-wider uppercase shadow-xl hover:brightness-110 active:scale-98 transition flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-[#FFD700] via-[#FFB800] to-[#E5A800] text-black font-heading font-black text-sm tracking-wider uppercase shadow-xl hover:brightness-110 active:scale-98 transition flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                 >
-                  {downloadState === 'preparing' ? (
+                  {!isUnlocked ? (
+                    <>
+                      <Coins className="w-4 h-4 text-black stroke-[2.5]" />
+                      <span>Purchase &amp; Unlock ${priceUsd} USD (USD / NGN / GBP / EUR / Crypto)</span>
+                    </>
+                  ) : downloadState === 'preparing' ? (
                     <>
                       <Sparkles className="w-4 h-4 animate-spin text-black" />
                       <span>Generating Packaging Blob...</span>
@@ -427,7 +464,7 @@ ${book.chapters.map(ch => `
                   ) : (
                     <>
                       <Download className="w-4 h-4 text-black stroke-[2.5]" />
-                      <span>Download {downloadFormat.toUpperCase()} Edition (Free BAA Access)</span>
+                      <span>Download {downloadFormat.toUpperCase()} Edition (Verified Purchase)</span>
                     </>
                   )}
                 </button>

@@ -19,6 +19,7 @@ import {
   ArrowUpRight,
   RefreshCw
 } from 'lucide-react';
+import { FeatureExplainerWidget } from '../components/explainer/FeatureExplainerWidget';
 
 export const ExchangePage: React.FC = () => {
   const { baacoinPrice, baacoinPriceChange, stakingPools, stakeInPool, profile, wallet } = useEcosystem();
@@ -131,6 +132,9 @@ export const ExchangePage: React.FC = () => {
       </div>
 
       <div className="max-w-7xl mx-auto space-y-8">
+        {/* AI Explainer Intelligence Widget */}
+        <FeatureExplainerWidget featureId="exchange" compact />
+
         {/* Navigation Tabs */}
         <div className="flex p-1.5 bg-zinc-950 border border-zinc-800 rounded-2xl w-fit text-xs font-mono">
           <button

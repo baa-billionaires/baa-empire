@@ -137,58 +137,8 @@ export const GrowthWorkspacesCore: React.FC<GrowthWorkspaceSharedProps> = ({
 
   // M1: AI GROWTH COMMAND CENTRE
   if (activeModule === 'm1-command') {
-    const b2cCount = state.crmLeads.filter((l) => l.leadType === 'B2C' && !l.suppressed).length;
-    const b2bCount = state.crmLeads.filter((l) => l.leadType !== 'B2C' && !l.suppressed).length;
-    const pendingOutreach = state.outreachQueue.filter((o) => o.approvalStatus === 'pending_approval').length;
-    const pendingCourses = state.courseDrafts.filter((c) => c.reviewStatus === 'pending_human_review').length;
-    const pendingContracts = state.institutionalPartners.filter((p) => !p.humanContractApproved).length;
-    const totalPendingApprovals = pendingOutreach + pendingCourses + pendingContracts;
-
     return (
       <div className="space-y-6">
-        {/* Live Growth KPI Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
-            <div className="text-[11px] font-mono text-zinc-400">Verified Actual Revenue</div>
-            <div className="text-2xl font-mono font-bold text-emerald-400 tabular-nums">
-              ${metrics.actualRevenueUsd.toFixed(2)}
-            </div>
-            <div className="text-[11px] font-mono text-zinc-500 tabular-nums">
-              Target: ${metrics.monthlyTargetTotalUsd.toLocaleString()} / mo
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
-            <div className="text-[11px] font-mono text-zinc-400">Qualified B2C / B2B Leads</div>
-            <div className="text-2xl font-mono font-bold text-white tabular-nums">
-              {b2cCount} / {b2bCount}
-            </div>
-            <div className="text-[11px] font-mono text-zinc-500 tabular-nums">
-              {state.marketOpportunities.length} market opportunities tracked
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
-            <div className="text-[11px] font-mono text-zinc-400">Paying Students &amp; Sales</div>
-            <div className="text-2xl font-mono font-bold text-cyan-400 tabular-nums">
-              {metrics.payingStudents} · {metrics.courseSalesCount}
-            </div>
-            <div className="text-[11px] font-mono text-zinc-500 tabular-nums">
-              {metrics.institutionalContractsActive} approved contract(s)
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
-            <div className="text-[11px] font-mono text-zinc-400">Pending Human Approvals</div>
-            <div className="text-2xl font-mono font-bold text-amber-300 tabular-nums">
-              {totalPendingApprovals}
-            </div>
-            <div className="text-[11px] font-mono text-zinc-500 tabular-nums">
-              Outreach ({pendingOutreach}) · Contracts ({pendingContracts}) · Courses ({pendingCourses})
-            </div>
-          </div>
-        </div>
-
         {/* Daily Growth Tasks + Weekly/Monthly Reports + Quick Cross-Links */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="p-5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-4">

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useEcosystem } from '../context/EcosystemContext';
 import { NFTCertificatePreviewModal } from '../components/NFTCertificatePreviewModal';
 import { CertificateNFT } from '../types';
+import { FeatureExplainerWidget } from '../components/explainer/FeatureExplainerWidget';
 import {
   GraduationCap,
   MapPin,
@@ -136,6 +137,9 @@ export const UniversityPage: React.FC<{ onNavigateToAcademy: () => void }> = ({ 
             </div>
           </div>
         </div>
+
+        {/* AI Explainer Intelligence Widget */}
+        <FeatureExplainerWidget featureId="university" compact />
 
         {/* Tab Controls */}
         <div className="flex flex-wrap p-1.5 bg-zinc-950 border border-zinc-800 rounded-2xl w-fit mx-auto sm:mx-0 text-xs gap-1">

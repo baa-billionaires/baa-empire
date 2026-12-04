@@ -34,6 +34,7 @@ import {
   Lock,
   ArrowUpRight
 } from 'lucide-react';
+import { FeatureExplainerWidget } from '../components/explainer/FeatureExplainerWidget';
 
 interface GeneralMarketplacePageProps {
   onNavigateToAcademy?: () => void;
@@ -314,6 +315,9 @@ export const GeneralMarketplacePage: React.FC<GeneralMarketplacePageProps> = ({
             </div>
           </div>
         </div>
+
+        {/* AI Explainer Intelligence Widget */}
+        <FeatureExplainerWidget featureId="general-marketplace" compact />
 
         {/* ========================================================
             2. INTERACTIVE SERVICE FEE CALCULATOR WIDGET (EXPANDED)

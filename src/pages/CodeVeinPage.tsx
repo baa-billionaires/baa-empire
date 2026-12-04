@@ -23,6 +23,7 @@ import { CodeVeinColonyGrid } from '../components/code-vein/CodeVeinColonyGrid';
 import { CodeVeinWorkspace } from '../components/code-vein/CodeVeinWorkspace';
 import { CodeVeinAgentSwarmModal } from '../components/code-vein/CodeVeinAgentSwarmModal';
 import { CodeVeinLedgerModal } from '../components/code-vein/CodeVeinLedgerModal';
+import { FeatureExplainerWidget } from '../components/explainer/FeatureExplainerWidget';
 
 interface CodeVeinPageProps {
   onNavigate?: (pageId: string) => void;
@@ -212,6 +213,9 @@ export const CodeVeinPage: React.FC<CodeVeinPageProps> = ({
 
       {/* Main Page Content Body */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 flex-1 w-full">
+        {/* AI Explainer Intelligence Widget */}
+        <FeatureExplainerWidget featureId="code-vein" compact />
+
         {/* TAB 1: REFINERY CORE (Default Master Diagram) */}
         {activeTab === 'refinery' && (
           <div className="space-y-8">

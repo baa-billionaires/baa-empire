@@ -30,6 +30,8 @@ export const OmniAdGrowthPage: React.FC = () => {
   const [trainerRole, setTrainerRole] = useState('School Principal / Owner');
   const [trainerCountry, setTrainerCountry] = useState('Nigeria');
   const [certificateIssued, setCertificateIssued] = useState(false);
+  const [heroBannerError, setHeroBannerError] = useState(false);
+  const [poolVerifiedNotice, setPoolVerifiedNotice] = useState(false);
 
   // Quick stats calculation
   const totalReach = omniAdCampaigns.reduce((acc, c) => acc + c.impressions, 0);
@@ -47,19 +49,41 @@ export const OmniAdGrowthPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-black text-slate-100 py-10 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#030712] text-slate-100 py-8 px-4 sm:px-6 lg:px-8">
+      {/* Official Growth & Ad Swarm Hero Banner */}
+      <div className="max-w-7xl mx-auto mb-8 rounded-3xl overflow-hidden border border-[#FFD700]/45 bg-[#020614] shadow-2xl">
+        {!heroBannerError ? (
+          <img
+            src="/assets/aistudio/autonomous_growth_intelligence_system_710c1384.png"
+            alt="BAA Autonomous Omni-Ad & Growth Intelligence System — Student Acquisition, Institutional Partnerships & Revenue Intelligence"
+            referrerPolicy="no-referrer"
+            onError={() => setHeroBannerError(true)}
+            className="w-full h-auto max-h-[580px] object-contain mx-auto block"
+          />
+        ) : (
+          <div className="py-14 px-6 text-center bg-gradient-to-br from-[#06122c] to-black space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-heading font-black text-[#FFD700]">
+              BAA AUTONOMOUS OMNI-AD &amp; GROWTH SWARM
+            </h2>
+            <p className="text-xs sm:text-sm text-cyan-300">
+              Student Acquisition, Institutional Partnerships &amp; Revenue Intelligence
+            </p>
+          </div>
+        )}
+      </div>
+
       {/* Header Banner */}
       <div className="max-w-7xl mx-auto mb-10 border-b border-zinc-800 pb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-bold uppercase mb-3">
-            <Radio className="w-3.5 h-3.5 animate-pulse" />
+            <Radio className="w-3.5 h-3.5" />
             Autonomous Self-Promotion &amp; Traffic Engine
           </div>
           <h1 className="text-3xl sm:text-5xl font-heading font-black text-white">
-            📡 Autonomous Omni-Ad Growth Swarm
+            Autonomous Omni-Ad Growth Swarm
           </h1>
           <p className="text-xs sm:text-sm text-zinc-400 mt-2 max-w-3xl leading-relaxed">
-            The world's first self-driving marketing swarm that autonomously promotes BAA student prompts, AI tools, and courses across Google, TikTok, X, and Decentralized phone nodes. Funded automatically through our Platform Revenue Share Ad Pool.
+            The world&apos;s first self-driving marketing swarm that autonomously promotes BAA student prompts, AI tools, and courses across Google, TikTok, X, and Decentralized phone nodes. Funded automatically through our Platform Revenue Share Ad Pool.
           </p>
         </div>
 
@@ -67,7 +91,7 @@ export const OmniAdGrowthPage: React.FC = () => {
         <div className="flex p-1.5 bg-zinc-950 border border-zinc-800 rounded-2xl shrink-0 text-xs font-mono overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab('campaigns')}
-            className={`px-4 py-2 rounded-xl font-bold transition flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-xl font-bold transition flex items-center gap-2 cursor-pointer whitespace-nowrap ${
               activeTab === 'campaigns'
                 ? 'bg-[#FFD700] text-black shadow-md'
                 : 'text-zinc-400 hover:text-white'
@@ -79,7 +103,7 @@ export const OmniAdGrowthPage: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('adpool')}
-            className={`px-4 py-2 rounded-xl font-bold transition flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-xl font-bold transition flex items-center gap-2 cursor-pointer whitespace-nowrap ${
               activeTab === 'adpool'
                 ? 'bg-emerald-400 text-black shadow-md'
                 : 'text-zinc-400 hover:text-white'
@@ -91,7 +115,7 @@ export const OmniAdGrowthPage: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('trainers')}
-            className={`px-4 py-2 rounded-xl font-bold transition flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-xl font-bold transition flex items-center gap-2 cursor-pointer whitespace-nowrap ${
               activeTab === 'trainers'
                 ? 'bg-[#00D4FF] text-black shadow-md'
                 : 'text-zinc-400 hover:text-white'
@@ -277,13 +301,19 @@ export const OmniAdGrowthPage: React.FC = () => {
                 <span className="text-xs text-zinc-400">Disbursed over last 30 days: $48,000 across 124 student prompt campaigns</span>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-col items-end gap-2">
                 <button
-                  onClick={() => alert('Your student prompts are automatically enrolled in the Omni-Ad Promotion Pool!')}
-                  className="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-heading font-black text-xs uppercase tracking-wider transition"
+                  type="button"
+                  onClick={() => setPoolVerifiedNotice(true)}
+                  className="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-heading font-black text-xs uppercase tracking-wider transition cursor-pointer"
                 >
-                  Verify My Prompts In Ad Pool
+                  {poolVerifiedNotice ? 'Prompts Verified in Ad Pool' : 'Verify My Prompts In Ad Pool'}
                 </button>
+                {poolVerifiedNotice && (
+                  <span className="text-xs font-mono text-emerald-400">
+                    Your student prompts are enrolled and active in the Omni-Ad Promotion Pool.
+                  </span>
+                )}
               </div>
             </div>
           </div>

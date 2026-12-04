@@ -32,6 +32,8 @@ import {
 import { AdminCentralEarningsDashboard } from '../components/AdminCentralEarningsDashboard';
 import { AdminCourseAnalytics } from '../components/AdminCourseAnalytics';
 import { ContentRegistration } from '../components/admin/ContentRegistration';
+import { BannerSpotlightManager } from '../components/admin/BannerSpotlightManager';
+import { ExplainerAdminManager } from '../components/admin/ExplainerAdminManager';
 
 export interface AdminPageProps {
   onNavigate?: (page: string) => void;
@@ -54,7 +56,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     marketplacePrompts
   } = useEcosystem();
 
-  const [activeTab, setActiveTab] = useState<'scout' | 'revenue' | 'analytics' | 'courses' | 'branding' | 'sql' | 'engines' | 'content-registration'>('engines');
+  const [activeTab, setActiveTab] = useState<'scout' | 'revenue' | 'analytics' | 'courses' | 'branding' | 'sql' | 'engines' | 'content-registration' | 'banner-spotlight' | 'explainer-studio'>('engines');
   const [leadFilter, setLeadFilter] = useState<'all' | 'student' | 'investor' | 'institution'>('all');
   const [logoInputUrl, setLogoInputUrl] = useState('');
   const [copiedSql, setCopiedSql] = useState(false);
@@ -548,6 +550,30 @@ create policy "Allow all uadc_twins" on uadc_twins for all using (true) with che
             >
               <Upload className="w-3.5 h-3.5 text-amber-500" />
               <span>Content Registration (Mint)</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('banner-spotlight')}
+              className={`px-3.5 py-2 rounded-xl font-bold transition flex items-center gap-1.5 ${
+                activeTab === 'banner-spotlight'
+                  ? 'bg-[#38BDF8] text-black shadow-md font-black'
+                  : 'text-zinc-400 hover:text-[#38BDF8]'
+              }`}
+            >
+              <ImageIcon className="w-3.5 h-3.5 text-[#38BDF8]" />
+              <span>Banners &amp; AI News CMS</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('explainer-studio')}
+              className={`px-3.5 py-2 rounded-xl font-bold transition flex items-center gap-1.5 ${
+                activeTab === 'explainer-studio'
+                  ? 'bg-[#FFD700] text-black shadow-md font-black'
+                  : 'text-zinc-400 hover:text-[#FFD700]'
+              }`}
+            >
+              <Play className="w-3.5 h-3.5 text-[#FFD700]" />
+              <span>AI Explainer Studio CMS</span>
             </button>
           </div>
 
@@ -1359,6 +1385,16 @@ create policy "Allow all uadc_twins" on uadc_twins for all using (true) with che
         {/* Content Registration (knowledge_assets table Mint) */}
         {activeTab === 'content-registration' && (
           <ContentRegistration />
+        )}
+
+        {/* Homepage Banners & AI News Spotlight CMS */}
+        {activeTab === 'banner-spotlight' && (
+          <BannerSpotlightManager onNavigate={onNavigate} embedded />
+        )}
+
+        {/* AI Explainer Video Intelligence Admin */}
+        {activeTab === 'explainer-studio' && (
+          <ExplainerAdminManager onNavigate={onNavigate} embedded />
         )}
       </div>
     </div>

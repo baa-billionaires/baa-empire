@@ -23,6 +23,8 @@ import { CeColonyWorkspace } from '../components/ce-colony/CeColonyWorkspace';
 import { CeOrchestratorModal } from '../components/ce-colony/CeOrchestratorModal';
 import { CeNodeInstallerModal } from '../components/ce-colony/CeNodeInstallerModal';
 import { CeLedgerModal } from '../components/ce-colony/CeLedgerModal';
+import { CeColonyEducationShowcase } from '../components/ce-colony/CeColonyEducationShowcase';
+import { FeatureExplainerWidget } from '../components/explainer/FeatureExplainerWidget';
 
 interface CeColonyPageProps {
   onNavigate?: (page: string) => void;
@@ -144,39 +146,54 @@ export const CeColonyPage: React.FC<CeColonyPageProps> = ({
           </div>
         </div>
 
-        {/* 1. VISUAL HEADER HERO WITH METRICS & QUICK ACTIONS */}
-        <CeColonyVisualHeader
-          state={state}
+        {/* AI Explainer Intelligence Widget */}
+        <FeatureExplainerWidget featureId="ce-colony" compact />
+
+        {/* 0. UNIVERSAL CE COLONYV12 LAB EDUCATIONAL & ENTREPRENEURSHIP SHOWCASE */}
+        <CeColonyEducationShowcase
+          onSelectColony={setSelectedColonyId}
           onOpenInstaller={() => setIsInstallerOpen(true)}
           onOpenOrchestrator={() => setIsOrchestratorOpen(true)}
           onOpenLedger={() => setIsLedgerOpen(true)}
-          activeColonyCount={CE_COLONIES_METADATA.length}
+          onNavigate={onNavigate}
         />
 
-        {/* 2. THE TWELVE WEALTH COLONIES INTERACTIVE SELECTOR GRID */}
-        <CeColonyCardGrid
-          colonies={CE_COLONIES_METADATA}
-          selectedColonyId={selectedColonyId}
-          onSelectColony={id => {
-            setSelectedColonyId(id);
-            // Smooth scroll to workspace
-            const elem = document.getElementById('ce-workspace-section');
-            if (elem) {
-              elem.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-          }}
-          summaryData={state?.coloniesSummary}
-        />
-
-        {/* 3. DEDICATED FUNCTIONAL WORKSPACE FOR ACTIVE COLONY */}
-        <div id="ce-workspace-section">
-          <CeColonyWorkspace
-            colony={selectedColony}
+        {/* INTERACTIVE LIVE LAB CONSOLE & 12 WEALTH COLONIES WORKBENCH */}
+        <div id="ce-live-lab-workbench" className="space-y-8 pt-6 border-t border-zinc-800">
+          {/* 1. VISUAL HEADER HERO WITH METRICS & QUICK ACTIONS */}
+          <CeColonyVisualHeader
             state={state}
-            onRefreshState={fetchState}
-            onOpenLedger={() => setIsLedgerOpen(true)}
             onOpenInstaller={() => setIsInstallerOpen(true)}
+            onOpenOrchestrator={() => setIsOrchestratorOpen(true)}
+            onOpenLedger={() => setIsLedgerOpen(true)}
+            activeColonyCount={CE_COLONIES_METADATA.length}
           />
+
+          {/* 2. THE TWELVE WEALTH COLONIES INTERACTIVE SELECTOR GRID */}
+          <CeColonyCardGrid
+            colonies={CE_COLONIES_METADATA}
+            selectedColonyId={selectedColonyId}
+            onSelectColony={id => {
+              setSelectedColonyId(id);
+              // Smooth scroll to workspace
+              const elem = document.getElementById('ce-workspace-section');
+              if (elem) {
+                elem.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            }}
+            summaryData={state?.coloniesSummary}
+          />
+
+          {/* 3. DEDICATED FUNCTIONAL WORKSPACE FOR ACTIVE COLONY */}
+          <div id="ce-workspace-section">
+            <CeColonyWorkspace
+              colony={selectedColony}
+              state={state}
+              onRefreshState={fetchState}
+              onOpenLedger={() => setIsLedgerOpen(true)}
+              onOpenInstaller={() => setIsInstallerOpen(true)}
+            />
+          </div>
         </div>
       </div>
 

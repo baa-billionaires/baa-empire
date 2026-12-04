@@ -31,6 +31,7 @@ import { M2MWorkspacesSecondary } from '../components/m2m/M2MWorkspacesSecondary
 import { M2MPassportModal } from '../components/m2m/M2MPassportModal';
 import { M2MEconomyEducationShowcase } from '../components/m2m/M2MEconomyEducationShowcase';
 import { UaaidcModuleSwitcher } from '../components/navigation/UaaidcModuleSwitcher';
+import { FeatureExplainerWidget } from '../components/explainer/FeatureExplainerWidget';
 
 interface M2MOrePageProps {
   onNavigate?: (page: string) => void;
@@ -219,6 +220,9 @@ export const M2MOrePage: React.FC<M2MOrePageProps> = ({ onNavigate }) => {
   return (
     <div className="min-h-screen bg-[#02050d] text-slate-100 py-6 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-10">
+        {/* AI Explainer Intelligence Widget */}
+        <FeatureExplainerWidget featureId="m2m-ore" compact />
+
         {/* Complete Educational Webpage Showcase (Hero Banner + 9 Curriculum Sections + Cinematic Closing) */}
         <M2MEconomyEducationShowcase
           onJumpToWorkspace={handleJumpToWorkspace}

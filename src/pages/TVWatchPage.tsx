@@ -1,19 +1,15 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useEcosystem } from '../context/EcosystemContext';
+import { useMediaRegistry } from '../context/MediaRegistryContext';
 import { INITIAL_TV_SHOWS } from '../lib/seed-tv';
+import { UniversalVideoPlayer } from '../components/media/UniversalVideoPlayer';
 import {
   ArrowLeft,
   Heart,
-  Share2,
   Coins,
-  Copy,
-  Check,
   Send,
   Sparkles,
-  Bot,
-  Radio,
-  Eye,
-  CheckCircle2
+  Radio
 } from 'lucide-react';
 
 interface TVWatchPageProps {
@@ -23,17 +19,53 @@ interface TVWatchPageProps {
 }
 
 export const TVWatchPage: React.FC<TVWatchPageProps> = ({ showId, onBack, onCloneShow }) => {
-  const { wallet, recordInteraction } = useEcosystem();
-  const show = INITIAL_TV_SHOWS.find(s => s.id === showId) || INITIAL_TV_SHOWS[0];
+  const { recordInteraction } = useEcosystem();
+  const { resolveMediaByIdOrSlug, items: mediaItems } = useMediaRegistry();
+
+  const mediaItem = useMemo(
+    () => resolveMediaByIdOrSlug(showId) || mediaItems.find((m) => m.moduleOrigin === 'tv'),
+    [resolveMediaByIdOrSlug, showId, mediaItems]
+  );
+
+  const seedShow = INITIAL_TV_SHOWS.find((s) => s.id === showId);
+
+  const show = useMemo(() => {
+    if (seedShow) {
+      return {
+        ...seedShow,
+        title: mediaItem?.title || seedShow.title,
+        description: mediaItem?.description || seedShow.description,
+        video_url: mediaItem?.streamUrl || mediaItem?.externalUrl || seedShow.video_url,
+        views: mediaItem?.analytics.plays ?? seedShow.views
+      };
+    }
+    if (mediaItem) {
+      return {
+        id: mediaItem.id,
+        channel_id: mediaItem.channelId || 'chan-1',
+        title: mediaItem.title,
+        description: mediaItem.description || mediaItem.subtitle || 'Broadcast on BAA AI TV Network.',
+        video_url: mediaItem.streamUrl || mediaItem.externalUrl || '',
+        thumbnail_url: mediaItem.thumbnailUrl || '/assets/aistudio/ai_tv_22777be1.png',
+        creator_name: mediaItem.uploaderName || 'BAA Creator',
+        ai_generated: mediaItem.aiGenerated,
+        duration_minutes: Math.max(1, Math.round((mediaItem.durationSeconds || 60) / 60)),
+        views: mediaItem.analytics.plays,
+        likes: 0,
+        baacoin_earned: 0,
+        status: mediaItem.isLive ? ('live' as const) : ('published' as const)
+      };
+    }
+    return INITIAL_TV_SHOWS[0];
+  }, [seedShow, mediaItem]);
 
   const [likes, setLikes] = useState(show.likes);
   const [hasLiked, setHasLiked] = useState(false);
   const [tippedSuccess, setTippedSuccess] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState([
-    { sender: 'Emeka L.', text: 'This explanation of GPU hydro clustering is mind-blowing 🔥' },
-    { sender: 'Zainab B.', text: 'Notice how the BaaCoin networth integrates with the prompt?' },
-    { sender: 'Kwame A.', text: 'Greetings from Accra! Proud of African autonomous tech.' }
+    { sender: 'Emeka L.', text: 'Following live on BAA AI TV 24/7 — crisp stream quality.' },
+    { sender: 'Zainab B.', text: 'Bookmarking this episode for our campus discussion.' }
   ]);
 
   const handleLike = () => {
@@ -57,7 +89,7 @@ export const TVWatchPage: React.FC<TVWatchPageProps> = ({ showId, onBack, onClon
   const handleSendChat = (e: React.FormEvent) => {
     e.preventDefault();
     if (!chatInput.trim()) return;
-    setChatMessages(prev => [...prev, { sender: 'You', text: chatInput.trim() }]);
+    setChatMessages((prev) => [...prev, { sender: 'You', text: chatInput.trim() }]);
     setChatInput('');
   };
 
@@ -76,37 +108,40 @@ export const TVWatchPage: React.FC<TVWatchPageProps> = ({ showId, onBack, onClon
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Main Video Stream Player (8 Cols) */}
         <div className="lg:col-span-8 space-y-6">
-          <div className="relative aspect-video rounded-3xl overflow-hidden bg-black border border-zinc-800 shadow-2xl">
-            <video
+          <div className="rounded-3xl overflow-hidden bg-black border border-zinc-800 shadow-2xl">
+            <UniversalVideoPlayer
+              media={mediaItem || null}
+              videoId={show.id}
               src={show.video_url}
-              controls
-              autoPlay
-              className="w-full h-full object-cover"
+              title={show.title}
+              description={show.description}
+              poster={show.thumbnail_url}
+              isLive={show.status === 'live'}
+              autoPlay={true}
             />
-            {show.status === 'live' && (
-              <div className="absolute top-4 left-4 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-mono font-bold flex items-center gap-1.5 animate-pulse">
-                <Radio className="w-3.5 h-3.5" />
-                <span>LIVE BROADCAST</span>
-              </div>
-            )}
           </div>
 
           {/* Show Title & Interaction Actions */}
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h1 className="text-2xl font-heading font-black text-white">{show.title}</h1>
-                <div className="flex items-center gap-3 text-xs font-mono text-zinc-400 mt-1">
+                <div className="flex items-center gap-2">
+                  {show.status === 'live' && (
+                    <span className="bg-red-600 text-white px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold flex items-center gap-1">
+                      <Radio className="w-3 h-3" /> LIVE
+                    </span>
+                  )}
+                  <h1 className="text-2xl font-heading font-black text-white">{show.title}</h1>
+                </div>
+                <div className="flex items-center gap-3 text-xs font-mono text-zinc-400 mt-1 tabular-nums">
                   <span>Creator: <strong className="text-white">{show.creator_name}</strong></span>
                   <span>•</span>
-                  <span>{show.views.toLocaleString()} Views</span>
-                  <span>•</span>
-                  <span className="text-[#FFD700]">+{show.baacoin_earned} BaaCoin Earned</span>
+                  <span>{show.views.toLocaleString()} Recorded Plays</span>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={handleLike}
                   className={`px-3 py-2 rounded-xl text-xs font-mono flex items-center gap-1.5 transition border ${
@@ -132,7 +167,7 @@ export const TVWatchPage: React.FC<TVWatchPageProps> = ({ showId, onBack, onClon
                   className="px-4 py-2 rounded-xl bg-[#00D4FF] hover:bg-cyan-400 text-black font-heading font-bold text-xs uppercase tracking-wider transition flex items-center gap-1.5"
                 >
                   <Sparkles className="w-3.5 h-3.5 fill-black" />
-                  <span>Clone Show</span>
+                  <span>Produce Episode</span>
                 </button>
               </div>
             </div>
@@ -148,9 +183,11 @@ export const TVWatchPage: React.FC<TVWatchPageProps> = ({ showId, onBack, onClon
           <div className="p-4 bg-zinc-900/80 border-b border-zinc-800 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <h3 className="text-xs font-mono font-bold text-white">Live Audience Chat</h3>
+              <h3 className="text-xs font-mono font-bold text-white">Broadcast Discussion</h3>
             </div>
-            <span className="text-[10px] font-mono text-zinc-400">1,420 watching</span>
+            <span className="text-[10px] font-mono text-zinc-400 tabular-nums">
+              {show.views} plays
+            </span>
           </div>
 
           <div className="flex-1 p-4 overflow-y-auto space-y-3 text-xs font-sans">
@@ -167,7 +204,7 @@ export const TVWatchPage: React.FC<TVWatchPageProps> = ({ showId, onBack, onClon
               type="text"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              placeholder="Chat live with African scholars..."
+              placeholder="Join the broadcast discussion..."
               className="flex-1 bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-[#FFD700]"
             />
             <button

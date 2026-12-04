@@ -1,68 +1,118 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Sparkles,
-  Briefcase,
-  Landmark,
-  Coins,
-  Cpu,
-  Handshake,
-  Award,
+  BarChart3,
+  Bell,
   Bot,
-  Kanban,
-  FileText,
   Building2,
-  ShieldCheck,
-  Lock,
-  ArrowRight,
-  TrendingUp,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  FileText,
+  Film,
+  HelpCircle,
+  Kanban,
   LayoutDashboard,
-  Users,
+  Lock,
+  MessageSquare,
+  Plus,
   Search,
-  ExternalLink,
-  CheckCircle,
-  AlertCircle
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Unlock,
+  X
 } from 'lucide-react';
 import { useEcosystem } from '../context/EcosystemContext';
-import {
-  OpportunityRecord,
-  DiscoveryAgent,
+import { useHomepageSpotlight } from '../context/HomepageSpotlightContext';
+import type {
+  DealApprovalRequest,
+  DealCommunicationRecord,
+  DealDocumentRecord,
+  DealRoomOrganization,
+  DealRoomSettings,
+  DealRoomStatePayload,
+  DealVideoAttachment,
   DiscoveryAgentId,
-  SourceConnector,
-  InstitutionProfile,
-  EngagementThread,
-  MemberProjectProfile,
-  DealRecord,
-  AuditLogEntry,
-  PipelineStage
+  ExecutiveApprovalDecision,
+  ExecutiveDeal,
+  ExecutiveDealStage,
+  OpportunityRecord
 } from '../types/dealRoom';
-import {
-  INITIAL_INSTITUTIONS,
-  INITIAL_ENGAGEMENT_THREADS,
-  INITIAL_MEMBER_PROJECTS,
-  INITIAL_DEAL_RECORDS,
-  INITIAL_AUDIT_LOGS,
-  loadDealRoomData,
-  saveDealRoomData,
-  calculateDealRoomMetrics
-} from '../lib/dealRoomService';
-
 import { ThreePanelOpportunityExplorer } from '../components/dealroom/ThreePanelOpportunityExplorer';
-import { DealRoomLiveDashboard } from '../components/dealroom/DealRoomLiveDashboard';
-import { SixOpportunityEnginesRadar } from '../components/dealroom/SixOpportunityEnginesRadar';
-import { InstitutionalCommandCentre } from '../components/dealroom/InstitutionalCommandCentre';
-import { AIProjectFundingStudio } from '../components/dealroom/AIProjectFundingStudio';
-import { ContractBidWorkflow } from '../components/dealroom/ContractBidWorkflow';
-import { UnifiedDealPipelineCRM } from '../components/dealroom/UnifiedDealPipelineCRM';
 import { AutonomousDiscoverySwarmConsole } from '../components/dealroom/AutonomousDiscoverySwarmConsole';
-import { MemberDealWorkspace } from '../components/dealroom/MemberDealWorkspace';
+import { FeatureExplainerWidget } from '../components/explainer/FeatureExplainerWidget';
+import { ExecutivePipelineSection } from '../components/dealroom/ExecutivePipelineSection';
+import {
+  AnalyticsSection,
+  ApprovalsSection,
+  CommunicationsSection,
+  DocumentsSection,
+  OrganizationsSection,
+  OverviewSection,
+  PresentationsVideosSection,
+  SettingsSection
+} from '../components/dealroom/ExecutiveSections';
+import { ExecutiveWorkspaceModal } from '../components/dealroom/ExecutiveWorkspaceModal';
+import { ExecutiveAIAssistantDrawer } from '../components/dealroom/ExecutiveAIAssistantDrawer';
+import {
+  CreateDealModal,
+  CreateOrganizationModal,
+  ExecutiveAdminSignInModal
+} from '../components/dealroom/ExecutiveCreateModals';
 
 interface GlobalDealRoomPageProps {
   onNavigate?: (tab: string) => void;
 }
 
+type DealRoomSectionId =
+  | 'overview'
+  | 'opportunities'
+  | 'pipeline'
+  | 'organizations'
+  | 'documents'
+  | 'videos'
+  | 'communications'
+  | 'approvals'
+  | 'analytics'
+  | 'settings';
+
+const EMPTY_STATE: DealRoomStatePayload = {
+  deals: [],
+  organizations: [],
+  documents: [],
+  videoAttachments: [],
+  communications: [],
+  approvals: [],
+  auditLogs: [],
+  notifications: [],
+  settings: {
+    requireAdminForApproval: true,
+    requireAdminForExternalDispatch: true,
+    defaultCurrency: 'USD',
+    deadlineWarningDays: 14,
+    enableAiAssistant: true,
+    updatedBy: 'system',
+    updatedAt: ''
+  },
+  metrics: {
+    totalDeals: 0,
+    pendingApproval: 0,
+    activeNegotiations: 0,
+    confirmedPartnerships: 0,
+    completedDeals: 0,
+    verifiedDealValueUsd: 0,
+    estimatedPipelineValueUsd: 0,
+    totalOrganizations: 0,
+    totalDocuments: 0,
+    totalVideoPresentations: 0,
+    totalCommunications: 0,
+    upcomingDeadlinesCount: 0
+  },
+  aiConfigured: false
+};
+
 export const GlobalDealRoomPage: React.FC<GlobalDealRoomPageProps> = ({ onNavigate }) => {
   const {
-    isAdmin,
     profile,
     discoveryAgents,
     dealOpportunities,
@@ -71,559 +121,735 @@ export const GlobalDealRoomPage: React.FC<GlobalDealRoomPageProps> = ({ onNaviga
     runDiscoverySwarmCycle,
     runDiscoveryAgent
   } = useEcosystem();
+  const { adminToken } = useHomepageSpotlight();
 
-  // Mapped directly to Autonomous Opportunity Discovery Swarm in EcosystemContext
-  const agents = discoveryAgents;
-  const opportunities = dealOpportunities;
-  const connectors = sourceConnectors;
-  const isSwarmRunning = isDiscoverySwarmRunning;
+  const [state, setState] = useState<DealRoomStatePayload>(EMPTY_STATE);
+  const [loading, setLoading] = useState(true);
+  const [activeSection, setActiveSection] = useState<DealRoomSectionId>('overview');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
-  // Local Persistent States for Deal Room pipeline & institutional threads
-  const [institutions, setInstitutions] = useState<InstitutionProfile[]>(() =>
-    loadDealRoomData('institutions', INITIAL_INSTITUTIONS)
-  );
-  const [threads, setThreads] = useState<EngagementThread[]>(() =>
-    loadDealRoomData('threads', INITIAL_ENGAGEMENT_THREADS)
-  );
-  const [memberProjects, setMemberProjects] = useState<MemberProjectProfile[]>(() =>
-    loadDealRoomData('member_projects', INITIAL_MEMBER_PROJECTS)
-  );
-  const [deals, setDeals] = useState<DealRecord[]>(() =>
-    loadDealRoomData('deals', INITIAL_DEAL_RECORDS)
-  );
-  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(() =>
-    loadDealRoomData('audit_logs', INITIAL_AUDIT_LOGS)
-  );
+  const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
+  const [createDealOpen, setCreateDealOpen] = useState(false);
+  const [createOrgOpen, setCreateOrgOpen] = useState(false);
+  const [adminSignInOpen, setAdminSignInOpen] = useState(false);
+  const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
+  const [aiInitialDealId, setAiInitialDealId] = useState<string | undefined>(undefined);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [showSwarmConsole, setShowSwarmConsole] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  // Operating Context: Admin vs Member
-  const [operatingContext, setOperatingContext] = useState<'admin_ops' | 'member_workspace'>(
-    isAdmin ? 'admin_ops' : 'member_workspace'
-  );
+  const isAdminAuthenticated = Boolean(adminToken);
 
-  // Active Tab: Base Three-Panel Explorer default
-  const [activeTab, setActiveTab] = useState<
-    'explorer' | 'dashboard' | 'engines' | 'command_centre' | 'funding_studio' | 'contract_bids' | 'deal_crm' | 'swarm_console' | 'member_workspace'
-  >('explorer');
-
-  // Save states to local storage
-  useEffect(() => { saveDealRoomData('institutions', institutions); }, [institutions]);
-  useEffect(() => { saveDealRoomData('threads', threads); }, [threads]);
-  useEffect(() => { saveDealRoomData('member_projects', memberProjects); }, [memberProjects]);
-  useEffect(() => { saveDealRoomData('deals', deals); }, [deals]);
-  useEffect(() => { saveDealRoomData('audit_logs', auditLogs); }, [auditLogs]);
-
-  const metrics = calculateDealRoomMetrics(opportunities, deals, threads, connectors);
-
-  // Helper to log audit entries
-  const addAuditLog = (actionType: AuditLogEntry['actionType'], details: string, targetId?: string) => {
-    const newLog: AuditLogEntry = {
-      id: `log-${Date.now()}`,
-      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16) + ' UTC',
-      actorName: profile?.full_name || (isAdmin ? 'BAA SuperAdmin' : 'Member Tariq'),
-      actorRole: isAdmin ? 'admin' : 'member',
-      actionType,
-      details,
-      targetId
-    };
-    setAuditLogs(prev => [newLog, ...prev]);
+  const notifyToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 4000);
   };
 
-  // Swarm Cycle Trigger mapped to EcosystemContext
-  const handleTriggerSwarmCycle = async () => {
-    addAuditLog('opportunity_scanned', 'Initiated autonomous 12-agent multilateral scan cycle.');
-    await runDiscoverySwarmCycle();
-    addAuditLog('opportunity_scanned', 'Swarm cycle complete: Ingested verified notices from TED EU & Base grants.');
+  const authHeaders = useCallback((): Record<string, string> => {
+    const h: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (adminToken) h.Authorization = `Bearer ${adminToken}`;
+    return h;
+  }, [adminToken]);
+
+  const fetchState = useCallback(async () => {
+    try {
+      const res = await fetch('/api/deal-room/state');
+      if (res.ok) {
+        const data = (await res.json()) as DealRoomStatePayload;
+        setState(data);
+      }
+    } catch {
+      // Retain existing state if network drops temporarily
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchState();
+  }, [fetchState]);
+
+  const selectedDeal = state.deals.find((d) => d.id === selectedDealId) || null;
+
+  const createDeal = async (payload: Partial<ExecutiveDeal>) => {
+    const res = await fetch('/api/deal-room/deals', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        ...payload,
+        actorId: profile?.id || 'member',
+        actorName: profile?.full_name || 'BAA Deal Member'
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) return { success: false, error: data.error || 'Failed to create deal.' };
+    if (data.state) setState(data.state);
+    if (data.deal) setSelectedDealId(data.deal.id);
+    return { success: true };
   };
 
-  // Single Agent Execution mapped to EcosystemContext
-  const handleTriggerAgentRun = async (agentId: string) => {
-    addAuditLog('opportunity_scanned', `Executed single agent run: ${agentId}`);
-    await runDiscoveryAgent(agentId as DiscoveryAgentId);
-  };
-
-  // Approval & Sending Message
-  const handleApproveAndSendMessage = (threadId: string, messageId: string, adminName: string) => {
-    setThreads(prev => prev.map(thread => {
-      if (thread.id !== threadId) return thread;
-
-      return {
-        ...thread,
-        stage: 'admin_approved',
-        lastUpdated: new Date().toISOString().replace('T', ' ').substring(0, 16) + ' UTC',
-        messages: thread.messages.map(msg => {
-          if (msg.id !== messageId) return msg;
-          return {
-            ...msg,
-            deliveryStatus: 'approved_ready',
-            approvedByAdminName: adminName,
-            approvalTimestamp: new Date().toISOString().replace('T', ' ').substring(0, 16) + ' UTC'
-          };
-        })
-      };
-    }));
-
-    addAuditLog('message_approved', `Approved institutional message ${messageId} in thread ${threadId} by ${adminName}.`, threadId);
-  };
-
-  // Draft Creation
-  const handleCreateDraft = (institutionId: string, subject: string, body: string, attachments: string[]) => {
-    const newMsgId = `msg-${Date.now()}`;
-    const newThreadId = `thread-${institutionId}-${Date.now().toString(36)}`;
-
-    const newMsg = {
-      id: newMsgId,
-      threadId: newThreadId,
-      senderRole: 'baa_admin' as const,
-      senderName: profile?.full_name || 'BAA Institutional Board',
-      senderEmail: 'admin@billionairesai.academy',
-      recipientName: 'Secretariat',
-      recipientRoute: institutions.find(i => i.id === institutionId)?.verifiedEmailOrRoute || 'secretariat@institution.org',
-      subject,
-      body,
-      attachments,
-      deliveryStatus: 'pending_approval' as const
-    };
-
-    const newThread = {
-      id: newThreadId,
-      institutionId,
-      subject,
-      stage: 'draft_prepared' as const,
-      messages: [newMsg],
-      proposalHistory: ['v1.0 Initial Draft'],
-      lastUpdated: new Date().toISOString().replace('T', ' ').substring(0, 16) + ' UTC'
-    };
-
-    setThreads(prev => [newThread, ...prev]);
-    addAuditLog('message_drafted', `Drafted institutional message to ${newMsg.recipientRoute}: "${subject}"`, newThreadId);
-  };
-
-  // Record Reply
-  const handleRecordReply = (threadId: string, replyText: string) => {
-    setThreads(prev => prev.map(thread => {
-      if (thread.id !== threadId) return thread;
-
-      const replyMsg = {
-        id: `msg-rep-${Date.now()}`,
-        threadId,
-        senderRole: 'institution_contact' as const,
-        senderName: 'Institution Secretariat',
-        senderEmail: institutions.find(i => i.id === thread.institutionId)?.verifiedEmailOrRoute || 'secretariat@institution.org',
-        recipientName: 'BAA Institutional Board',
-        recipientRoute: 'admin@billionairesai.academy',
-        subject: `Re: ${thread.subject}`,
-        body: replyText,
-        attachments: [],
-        deliveryStatus: 'delivered' as const,
-        replyContent: replyText,
-        replyReceivedAt: new Date().toISOString().replace('T', ' ').substring(0, 16) + ' UTC'
-      };
-
-      return {
-        ...thread,
-        stage: 'reply_received',
-        lastUpdated: new Date().toISOString().replace('T', ' ').substring(0, 16) + ' UTC',
-        messages: [...thread.messages, replyMsg]
-      };
-    }));
-
-    addAuditLog('message_sent', `Recorded incoming verified institutional reply in thread ${threadId}`, threadId);
-  };
-
-  // Stage Advancement in Pipeline
-  const handleAdvanceDealStage = (dealId: string, nextStage: PipelineStage) => {
-    setDeals(prev => prev.map(d => d.id === dealId ? {
-      ...d,
-      stage: nextStage,
-      updatedAt: new Date().toISOString().replace('T', ' ').substring(0, 16) + ' UTC'
-    } : d));
-
-    addAuditLog('deal_stage_advanced', `Advanced deal ${dealId} to stage: ${nextStage}`, dealId);
-  };
-
-  // Actual Revenue Updating
-  const handleUpdateActualRevenue = (dealId: string, amount: number, evidenceUrl?: string) => {
-    setDeals(prev => prev.map(d => d.id === dealId ? {
-      ...d,
-      confirmedActualRevenueUsd: amount,
-      verifiedEvidenceLink: evidenceUrl || d.verifiedEvidenceLink,
-      updatedAt: new Date().toISOString().replace('T', ' ').substring(0, 16) + ' UTC'
-    } : d));
-
-    addAuditLog('deal_stage_advanced', `Confirmed actual revenue of $${amount.toLocaleString()} for deal ${dealId}`, dealId);
-  };
-
-  // Member project saving
-  const handleSaveProjectProfile = (project: MemberProjectProfile) => {
-    setMemberProjects(prev => [project, ...prev.filter(p => p.id !== project.id)]);
-    addAuditLog('project_assessed', `Created member project profile: ${project.projectName}`, project.id);
-  };
-
-  // Initiate Application from Studio
-  const handleInitiateApplication = (projectId: string, opportunityId: string) => {
-    const project = memberProjects.find(p => p.id === projectId);
-    const opp = opportunities.find(o => o.id === opportunityId);
-    if (!project || !opp) return;
-
-    const newDeal: DealRecord = {
-      id: `deal-${Date.now()}`,
-      title: `${project.projectName} — ${opp.title}`,
-      opportunityId,
-      institutionId: institutions.find(i => opp.providerName.includes(i.name))?.id || institutions[0].id,
-      opportunityCategory: opp.category,
-      stage: 'proposal_in_progress',
-      estimatedValueUsd: opp.maxFundingUsd,
-      confirmedActualRevenueUsd: 0,
-      currency: opp.currency,
-      applicationCostUsd: 250,
-      staffHoursLogged: 15,
-      submissionDeadline: opp.deadline,
-      nextActionDeadline: new Date(Date.now() + 86400000 * 5).toISOString().substring(0, 10),
-      nextActionDescription: 'Assemble technical documentation and verified student capstone credentials.',
-      contactHistoryCount: 1,
-      documentsCount: project.supportingDocuments.length,
-      isBaaInternalDeal: false,
-      memberOwnerId: project.userId,
-      createdAt: new Date().toISOString().substring(0, 10),
-      updatedAt: new Date().toISOString().replace('T', ' ').substring(0, 16) + ' UTC'
-    };
-
-    setDeals(prev => [newDeal, ...prev]);
-    setActiveTab('deal_crm');
-    addAuditLog('deal_stage_advanced', `Initiated formal application dossier for ${project.projectName} against ${opp.title}`, newDeal.id);
-  };
-
-  // Add Deal to Pipeline from Three-Panel Explorer
-  const handleAddDealToPipeline = (opp: OpportunityRecord) => {
-    const existing = deals.find(d => d.opportunityId === opp.id);
+  const convertOpportunityToDeal = async (opp: OpportunityRecord) => {
+    const existing = state.deals.find((d) => d.opportunityId === opp.id);
     if (existing) {
-      addAuditLog('deal_stage_advanced', `Found existing pipeline deal for: "${opp.title}"`, existing.id);
-      setActiveTab('deal_crm');
+      setSelectedDealId(existing.id);
+      notifyToast(`Opened existing Deal Room record ${existing.dealCode}`);
       return;
     }
-
-    const newDeal: DealRecord = {
-      id: `deal-${Date.now()}`,
+    const res = await createDeal({
       title: opp.title,
+      organizationName: opp.providerName,
       opportunityId: opp.id,
-      institutionId: opp.providerName.toLowerCase().replace(/[^a-z0-9]/g, '-').slice(0, 15),
-      opportunityCategory: opp.category,
-      stage: 'discovered',
-      estimatedValueUsd: opp.maxFundingUsd,
-      confirmedActualRevenueUsd: 0,
+      category: opp.category,
+      stage: 'new_opportunities',
+      estimatedPipelineValueUsd: opp.maxFundingUsd,
       currency: opp.currency,
-      applicationCostUsd: 0,
-      staffHoursLogged: 4,
       submissionDeadline: opp.deadline,
-      nextActionDeadline: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
-      nextActionDescription: `Initiate eligibility review and qualification audit for ${opp.title}`,
-      contactHistoryCount: 1,
-      documentsCount: 0,
-      outcomeNotes: `Discovered and ingested via Autonomous Discovery Swarm.`,
-      isBaaInternalDeal: operatingContext === 'admin_ops',
-      createdAt: new Date().toISOString().split('T')[0],
-      updatedAt: new Date().toISOString().replace('T', ' ').substring(0, 16) + ' UTC'
-    };
-
-    setDeals(prev => [newDeal, ...prev]);
-    addAuditLog('deal_stage_advanced', `Ingested new deal into 14-stage CRM pipeline: "${opp.title}"`, newDeal.id);
+      summary: opp.summary || `Imported from Opportunities explorer (${opp.providerName}).`
+    });
+    if (res.success) {
+      notifyToast(`Imported "${opp.title}" into 10-Stage Deal Pipeline.`);
+      setActiveSection('pipeline');
+    }
   };
 
+  const updateDeal = async (dealId: string, patch: Partial<ExecutiveDeal>) => {
+    const res = await fetch(`/api/deal-room/deals/${encodeURIComponent(dealId)}`, {
+      method: 'PUT',
+      headers: authHeaders(),
+      body: JSON.stringify({ ...patch, actorName: profile?.full_name || 'Member' })
+    });
+    const data = await res.json();
+    if (!res.ok) return { success: false, error: data.error || 'Failed to update deal.' };
+    if (data.state) setState(data.state);
+    return { success: true };
+  };
+
+  const moveStage = async (dealId: string, targetStage: ExecutiveDealStage, rationale?: string) => {
+    const res = await fetch(`/api/deal-room/deals/${encodeURIComponent(dealId)}/stage`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ targetStage, rationale, actorName: profile?.full_name || 'Member' })
+    });
+    const data = await res.json();
+    if (!res.ok) return { success: false, error: data.error || 'Stage move blocked.' };
+    if (data.state) setState(data.state);
+    return { success: true };
+  };
+
+  const createOrganization = async (payload: Partial<DealRoomOrganization>) => {
+    const res = await fetch('/api/deal-room/organizations', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) return { success: false, error: data.error || 'Could not add organization.' };
+    if (data.state) setState(data.state);
+    return { success: true };
+  };
+
+  const uploadDocument = async (
+    dealId: string,
+    payload: {
+      title: string;
+      category: DealDocumentRecord['category'];
+      fileName?: string;
+      dataBase64?: string;
+      mimeType?: string;
+      versionNotes?: string;
+      isSharedExternally?: boolean;
+    }
+  ) => {
+    const res = await fetch(`/api/deal-room/deals/${encodeURIComponent(dealId)}/documents`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ ...payload, uploadedBy: profile?.full_name || 'BAA Member' })
+    });
+    const data = await res.json();
+    if (!res.ok) return { success: false, error: data.error || 'Upload failed.' };
+    if (data.state) setState(data.state);
+    return { success: true };
+  };
+
+  const toggleDocShare = async (docId: string, isSharedExternally: boolean) => {
+    if (!adminToken) {
+      setAdminSignInOpen(true);
+      return { success: false, error: 'Owner Sign-In required to toggle external sharing.' };
+    }
+    const res = await fetch(`/api/deal-room/documents/${encodeURIComponent(docId)}/share`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ isSharedExternally })
+    });
+    const data = await res.json();
+    if (!res.ok) return { success: false, error: data.error || 'Failed to update sharing.' };
+    if (data.state) setState(data.state);
+    return { success: true };
+  };
+
+  const attachVideo = async (
+    dealId: string,
+    mediaId: string,
+    presentationRole: DealVideoAttachment['presentationRole'],
+    notes?: string
+  ) => {
+    const res = await fetch(`/api/deal-room/deals/${encodeURIComponent(dealId)}/videos`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ mediaId, presentationRole, notes, addedBy: profile?.full_name || 'Member' })
+    });
+    const data = await res.json();
+    if (!res.ok) return { success: false, error: data.error || 'Failed to attach video.' };
+    if (data.state) setState(data.state);
+    return { success: true };
+  };
+
+  const detachVideo = async (dealId: string, attachmentId: string) => {
+    const res = await fetch(
+      `/api/deal-room/deals/${encodeURIComponent(dealId)}/videos/${encodeURIComponent(attachmentId)}`,
+      { method: 'DELETE', headers: authHeaders() }
+    );
+    const data = await res.json();
+    if (res.ok && data.state) setState(data.state);
+  };
+
+  const addCommunication = async (
+    dealId: string,
+    payload: {
+      commType: DealCommunicationRecord['commType'];
+      subject: string;
+      body: string;
+      recipientEmail?: string;
+      followUpDate?: string;
+    }
+  ) => {
+    const res = await fetch(`/api/deal-room/deals/${encodeURIComponent(dealId)}/communications`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ ...payload, senderName: profile?.full_name || 'BAA Member' })
+    });
+    const data = await res.json();
+    if (!res.ok) return { success: false, error: data.error || 'Could not log communication.' };
+    if (data.state) setState(data.state);
+    return { success: true };
+  };
+
+  const dispatchOutreach = async (commId: string) => {
+    if (!adminToken) {
+      setAdminSignInOpen(true);
+      return { success: false, error: 'Owner Sign-In required.' };
+    }
+    const res = await fetch(`/api/deal-room/communications/${encodeURIComponent(commId)}/dispatch`, {
+      method: 'POST',
+      headers: authHeaders()
+    });
+    const data = await res.json();
+    if (!res.ok) return { success: false, error: data.error || 'Dispatch failed.' };
+    if (data.state) setState(data.state);
+    return { success: true };
+  };
+
+  const requestApproval = async (
+    dealId: string,
+    payload: {
+      requestType: DealApprovalRequest['requestType'];
+      requestedTargetStage?: ExecutiveDealStage;
+      title: string;
+      summary: string;
+    }
+  ) => {
+    const res = await fetch('/api/deal-room/approvals/request', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        dealId,
+        ...payload,
+        requestedBy: profile?.full_name || 'BAA Member'
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) return { success: false, error: data.error || 'Approval submission failed.' };
+    if (data.state) setState(data.state);
+    return { success: true };
+  };
+
+  const decideApproval = async (
+    approvalId: string,
+    decision: ExecutiveApprovalDecision,
+    rationale: string,
+    verifiedDealValueUsd?: number
+  ) => {
+    if (!adminToken) {
+      setAdminSignInOpen(true);
+      return { success: false, error: 'Executive sign-in required.' };
+    }
+    const res = await fetch(`/api/deal-room/approvals/${encodeURIComponent(approvalId)}/decide`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ decision, rationale, verifiedDealValueUsd })
+    });
+    const data = await res.json();
+    if (!res.ok) return { success: false, error: data.error || 'Decision failed.' };
+    if (data.state) setState(data.state);
+    return { success: true };
+  };
+
+  const saveSettings = async (patch: Partial<DealRoomSettings>) => {
+    if (!adminToken) {
+      setAdminSignInOpen(true);
+      return { success: false, error: 'Owner sign-in required.' };
+    }
+    const res = await fetch('/api/deal-room/settings', {
+      method: 'PUT',
+      headers: authHeaders(),
+      body: JSON.stringify(patch)
+    });
+    const data = await res.json();
+    if (!res.ok) return { success: false, error: data.error || 'Failed to update settings.' };
+    if (data.state) setState(data.state);
+    return { success: true };
+  };
+
+  const navItems: Array<{
+    id: DealRoomSectionId;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+  }> = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'opportunities', label: 'Opportunities', icon: Compass, badge: dealOpportunities.length },
+    { id: 'pipeline', label: 'Pipeline', icon: Kanban, badge: state.deals.length },
+    { id: 'organizations', label: 'Organizations', icon: Building2, badge: state.organizations.length },
+    { id: 'documents', label: 'Documents', icon: FileText, badge: state.documents.length },
+    { id: 'videos', label: 'Presentations & Videos', icon: Film, badge: state.videoAttachments.length },
+    { id: 'communications', label: 'Communications', icon: MessageSquare, badge: state.communications.length },
+    { id: 'approvals', label: 'Approvals', icon: ShieldCheck, badge: state.metrics.pendingApproval },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { id: 'settings', label: 'Settings', icon: Settings }
+  ];
+
   return (
-    <div className="min-h-screen bg-black text-slate-100 pb-20 pt-6">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        {/* OPERATING CONTEXT CONTROLLER (Admin Operations vs Member Workspace) */}
-        <div className="p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-xs font-mono text-zinc-400 uppercase font-semibold">
-              Operating Context:
-            </span>
-            <span className={`text-xs font-bold font-mono px-2.5 py-0.5 rounded-md ${
-              operatingContext === 'admin_ops'
-                ? 'bg-[#FFD700] text-black'
-                : 'bg-cyan-950 text-cyan-300 border border-cyan-800'
-            }`}>
-              {operatingContext === 'admin_ops' ? 'BAA Administration Operations' : 'Member Funding Workspace'}
-            </span>
+    <div className="min-h-screen bg-[#070E1C] text-slate-100 flex flex-col">
+      {/* Executive Header */}
+      <header className="bg-[#0A1326] border-b border-slate-800 px-4 sm:px-6 py-4">
+        <div className="max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl font-heading font-bold tracking-tight text-white">
+                BAA DEAL ROOM
+              </h1>
+              {isAdminAuthenticated ? (
+                <span className="px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-600/50 text-emerald-300 text-[10px] font-mono flex items-center gap-1">
+                  <Unlock className="w-3 h-3" /> Executive Owner Mode
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAdminSignInOpen(true)}
+                  className="px-2 py-0.5 rounded bg-[#081020] border border-slate-700 hover:border-[#D4AF37] text-slate-300 text-[10px] font-mono flex items-center gap-1"
+                >
+                  <Lock className="w-3 h-3 text-[#D4AF37]" /> Member View · Owner Sign-In
+                </button>
+              )}
+            </div>
+            <p className="text-xs font-mono text-[#D4AF37]">
+              Institutional Partnerships • Strategic Opportunities • Business Development • Revenue Intelligence
+            </p>
+            <p className="text-xs text-slate-400">
+              Central executive workspace for structuring partnerships, reviewing proposals, and tracking verified outcomes.
+            </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            {isAdmin && (
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Search */}
+            <div className="relative w-full sm:w-56">
+              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search deals, partners..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#081020] border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#D4AF37]"
+              />
+            </div>
+
+            {/* Notifications */}
+            <div className="relative">
               <button
-                onClick={() => setOperatingContext(operatingContext === 'admin_ops' ? 'member_workspace' : 'admin_ops')}
-                className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-mono text-zinc-300 hover:text-white transition"
+                type="button"
+                onClick={() => setNotificationsOpen((p) => !p)}
+                className="p-2 rounded-lg bg-[#081020] border border-slate-700 text-slate-300 hover:text-white relative"
+                title="Notifications & Deadlines"
               >
-                Switch to {operatingContext === 'admin_ops' ? 'Member Mode' : 'Admin Operations'}
+                <Bell className="w-4 h-4" />
+                {state.notifications.length > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#D4AF37] text-black text-[9px] font-bold flex items-center justify-center">
+                    {state.notifications.length}
+                  </span>
+                )}
               </button>
-            )}
+
+              {notificationsOpen && (
+                <div className="absolute right-0 mt-2 w-80 rounded-xl bg-[#0B152A] border border-slate-700 shadow-2xl p-3 z-40 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-semibold text-white">
+                    <span>Executive Alerts ({state.notifications.length})</span>
+                    <button type="button" onClick={() => setNotificationsOpen(false)} className="text-slate-400">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  {state.notifications.length === 0 ? (
+                    <div className="text-xs text-slate-400 py-2">No pending alerts or approaching deadlines.</div>
+                  ) : (
+                    state.notifications.map((n) => (
+                      <button
+                        key={n.id}
+                        type="button"
+                        onClick={() => {
+                          setNotificationsOpen(false);
+                          if (n.dealId) setSelectedDealId(n.dealId);
+                        }}
+                        className="w-full p-2.5 rounded-lg bg-[#081020] border border-slate-800 text-left space-y-0.5 hover:border-[#D4AF37]/50"
+                      >
+                        <div className="text-xs font-semibold text-white">{n.title}</div>
+                        <div className="text-[11px] text-slate-400">{n.detail}</div>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Help Guide */}
+            <button
+              type="button"
+              onClick={() => setHelpOpen((p) => !p)}
+              className="p-2 rounded-lg bg-[#081020] border border-slate-700 text-slate-300 hover:text-white"
+              title="Deal Room Guide"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </button>
+
+            {/* AI Assistant */}
+            <button
+              type="button"
+              onClick={() => {
+                setAiInitialDealId(undefined);
+                setAiDrawerOpen(true);
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#11203B] hover:bg-[#172B4D] border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5"
+            >
+              <Bot className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <span>AI Assistant</span>
+            </button>
+
+            {/* Create Deal CTA */}
+            <button
+              type="button"
+              onClick={() => setCreateDealOpen(true)}
+              className="px-3.5 py-1.5 rounded-lg bg-[#D4AF37] hover:bg-amber-400 text-black text-xs font-bold flex items-center gap-1.5"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create New Deal</span>
+            </button>
 
             {onNavigate && (
               <button
+                type="button"
                 onClick={() => onNavigate('dashboard')}
-                className="px-3 py-1.5 rounded-lg bg-[#FFD700]/15 hover:bg-[#FFD700]/25 text-[#FFD700] border border-[#FFD700]/30 text-xs font-bold transition"
+                className="px-3 py-1.5 rounded-lg bg-[#081020] border border-slate-700 text-xs text-slate-300 hover:text-white"
               >
-                Student Portal
+                Portal
               </button>
             )}
           </div>
         </div>
+      </header>
 
-        {/* PRIMARY MODULE NAVIGATION TABS */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-zinc-800 pb-2 text-xs">
-          <button
-            onClick={() => setActiveTab('explorer')}
-            className={`px-3.5 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
-              activeTab === 'explorer'
-                ? 'bg-[#FFD700] text-black shadow-md shadow-[#FFD700]/20'
-                : 'bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800'
-            }`}
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>Opportunity Explorer (3-Panel)</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded font-bold ${
-              activeTab === 'explorer' ? 'bg-black/25 text-black' : 'bg-zinc-800 text-zinc-300'
-            }`}>
-              {opportunities.length}
-            </span>
-          </button>
+      {toastMsg && (
+        <div className="bg-[#0D1A33] border-b border-[#D4AF37]/40 px-6 py-2 text-xs font-mono text-[#D4AF37]">
+          {toastMsg}
+        </div>
+      )}
 
-          <button
-            onClick={() => setActiveTab('dashboard')}
-            className={`px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
-              activeTab === 'dashboard'
-                ? 'bg-[#FFD700] text-black shadow-md shadow-[#FFD700]/20'
-                : 'bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800'
-            }`}
-          >
-            <LayoutDashboard className="w-4 h-4" />
-            <span>Executive Dashboard</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('engines')}
-            className={`px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
-              activeTab === 'engines'
-                ? 'bg-[#FFD700] text-black shadow-md shadow-[#FFD700]/20'
-                : 'bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800'
-            }`}
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>Six Opportunity Engines ({opportunities.length})</span>
-          </button>
-
-          {isAdmin && (
-            <button
-              onClick={() => setActiveTab('command_centre')}
-              className={`px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
-                activeTab === 'command_centre'
-                  ? 'bg-[#FFD700] text-black shadow-md shadow-[#FFD700]/20'
-                  : 'bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800'
-              }`}
-            >
-              <Building2 className="w-4 h-4" />
-              <span>Institutional Command Centre</span>
-              <span className="text-[10px] font-mono px-1 rounded bg-red-950 text-red-400 border border-red-800">
-                ADMIN
-              </span>
+      {helpOpen && (
+        <div className="bg-[#0B1427] border-b border-slate-800 px-6 py-4">
+          <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-300">
+            <div className="space-y-1">
+              <div className="font-semibold text-white">Executive Deal Room Workflow Guide</div>
+              <p>
+                1. Discover or add opportunities in <strong>Opportunities</strong> or <strong>Create New Deal</strong>. 2. Advance deals across the 10-stage <strong>Pipeline</strong> and attach documents or pitch videos inside each <strong>Deal Workspace</strong>. 3. Submit completed packages to <strong>Approvals</strong> where Executive Owners verify deal value and approve outreach.
+              </p>
+            </div>
+            <button type="button" onClick={() => setHelpOpen(false)} className="text-slate-400 hover:text-white shrink-0">
+              Close Guide
             </button>
-          )}
+          </div>
+        </div>
+      )}
 
-          <button
-            onClick={() => setActiveTab('funding_studio')}
-            className={`px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
-              activeTab === 'funding_studio'
-                ? 'bg-[#FFD700] text-black shadow-md shadow-[#FFD700]/20'
-                : 'bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800'
-            }`}
-          >
-            <Landmark className="w-4 h-4" />
-            <span>AI Project Funding Studio</span>
-          </button>
+      {/* Main Executive Workspace Layout (Collapsible Sidebar + Content Canvas) */}
+      <div className="flex-1 flex flex-col lg:flex-row max-w-[1600px] w-full mx-auto">
+        <aside
+          className={`hidden lg:flex flex-col shrink-0 bg-[#081020] border-r border-slate-800 transition-all ${
+            sidebarCollapsed ? 'w-16' : 'w-60'
+          }`}
+        >
+          <div className="p-3 border-b border-slate-800 flex items-center justify-between">
+            {!sidebarCollapsed && (
+              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Workspace</span>
+            )}
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              className="p-1.5 rounded bg-[#0D1628] border border-slate-800 text-slate-400 hover:text-white ml-auto"
+              title="Toggle sidebar"
+            >
+              {sidebarCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+            </button>
+          </div>
 
-          <button
-            onClick={() => setActiveTab('contract_bids')}
-            className={`px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
-              activeTab === 'contract_bids'
-                ? 'bg-[#FFD700] text-black shadow-md shadow-[#FFD700]/20'
-                : 'bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800'
-            }`}
-          >
-            <Briefcase className="w-4 h-4" />
-            <span>Contract Bid Workflow</span>
-          </button>
+          <nav className="p-2 space-y-1 flex-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveSection(item.id)}
+                  title={item.label}
+                  className={`w-full px-3 py-2 rounded-lg text-xs flex items-center justify-between transition ${
+                    active
+                      ? 'bg-[#D4AF37] text-black font-semibold'
+                      : 'text-slate-300 hover:bg-[#0D1628] hover:text-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon className="w-4 h-4 shrink-0" />
+                    {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                  </span>
+                  {!sidebarCollapsed && typeof item.badge === 'number' && item.badge > 0 && (
+                    <span
+                      className={`px-1.5 py-0.2 rounded text-[10px] font-mono tabular-nums ${
+                        active ? 'bg-black/20 text-black' : 'bg-[#0D1628] border border-slate-700 text-slate-300'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
 
-          <button
-            onClick={() => setActiveTab('deal_crm')}
-            className={`px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
-              activeTab === 'deal_crm'
-                ? 'bg-[#FFD700] text-black shadow-md shadow-[#FFD700]/20'
-                : 'bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800'
-            }`}
-          >
-            <Kanban className="w-4 h-4" />
-            <span>Deal Pipeline CRM ({deals.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('swarm_console')}
-            className={`px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
-              activeTab === 'swarm_console'
-                ? 'bg-[#FFD700] text-black shadow-md shadow-[#FFD700]/20'
-                : 'bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800'
-            }`}
-          >
-            <Bot className="w-4 h-4" />
-            <span>Discovery Swarm (12 Agents)</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('member_workspace')}
-            className={`px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
-              activeTab === 'member_workspace'
-                ? 'bg-[#FFD700] text-black shadow-md shadow-[#FFD700]/20'
-                : 'bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            <span>Member Funding Suite</span>
-          </button>
+        {/* Mobile Section Selector Strip */}
+        <div className="lg:hidden flex items-center gap-1.5 overflow-x-auto px-4 py-2.5 bg-[#081020] border-b border-slate-800">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveSection(item.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs whitespace-nowrap flex items-center gap-1.5 ${
+                  active ? 'bg-[#D4AF37] text-black font-semibold' : 'bg-[#0D1628] text-slate-300'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* ACTIVE TAB CONTENT */}
-        {activeTab === 'explorer' && (
-          <ThreePanelOpportunityExplorer
-            opportunities={opportunities}
-            agents={agents}
-            connectors={connectors}
-            isSwarmRunning={isSwarmRunning}
-            onTriggerSwarmCycle={handleTriggerSwarmCycle}
-            onSelectForOutreach={(opp) => {
-              setActiveTab('command_centre');
-            }}
-            onSelectForFundingStudio={(opp) => {
-              setActiveTab('funding_studio');
-            }}
-            onSelectForBidWorkflow={(opp) => {
-              setActiveTab('contract_bids');
-            }}
-            onAddDealToPipeline={handleAddDealToPipeline}
-            isAdmin={isAdmin}
-          />
-        )}
+        {/* Main Content Canvas */}
+        <main className="flex-1 min-w-0 p-4 sm:p-6 space-y-6">
+          <FeatureExplainerWidget featureId="deal-room" compact />
 
-        {activeTab === 'dashboard' && (
-          <DealRoomLiveDashboard
-            metrics={metrics}
-            connectors={connectors}
-            onTriggerSync={handleTriggerSwarmCycle}
-            isSyncing={isSwarmRunning}
-          />
-        )}
-
-        {activeTab === 'engines' && (
-          <SixOpportunityEnginesRadar
-            opportunities={opportunities}
-            isAdmin={isAdmin}
-            onSelectForOutreach={(opp) => {
-              setActiveTab('command_centre');
-            }}
-            onSelectForFundingStudio={(opp) => {
-              setActiveTab('funding_studio');
-            }}
-          />
-        )}
-
-        {activeTab === 'command_centre' && (
-          isAdmin ? (
-            <InstitutionalCommandCentre
-              institutions={institutions}
-              threads={threads}
-              opportunities={opportunities}
-              onApproveAndSendMessage={handleApproveAndSendMessage}
-              onCreateDraft={handleCreateDraft}
-              onRecordReply={handleRecordReply}
-              onScheduleFollowUp={(threadId, date) => {
-                setThreads(prev => prev.map(t => t.id === threadId ? { ...t, followUpDate: date } : t));
-                addAuditLog('message_sent', `Scheduled follow-up for thread ${threadId} on ${date}`, threadId);
-              }}
-              onArchiveThread={(threadId) => {
-                setThreads(prev => prev.map(t => t.id === threadId ? { ...t, stage: 'archived' } : t));
-                addAuditLog('message_sent', `Archived thread ${threadId}`, threadId);
-              }}
-              auditLogs={auditLogs}
-              currentAdminName={profile?.full_name || 'SuperAdmin Tariq'}
-            />
-          ) : (
-            <div className="p-12 text-center rounded-2xl bg-zinc-900 border border-zinc-800 space-y-3">
-              <Lock className="w-10 h-10 text-amber-500 mx-auto" />
-              <h3 className="text-base font-bold text-white">Administrator Access Required</h3>
-              <p className="text-xs text-zinc-400 max-w-md mx-auto">
-                Only authenticated BAA administrators may communicate externally with institutional secretariats on behalf of the Academy.
-              </p>
-              <button
-                onClick={() => setActiveTab('member_workspace')}
-                className="px-4 py-2 bg-[#FFD700] text-black font-bold rounded-xl text-xs"
-              >
-                Go to Member Funding Workspace
-              </button>
+          {loading ? (
+            <div className="p-10 rounded-xl bg-[#0D1628] border border-slate-800 text-center text-xs font-mono text-slate-400">
+              Loading Executive Deal Room workspace...
             </div>
-          )
-        )}
+          ) : (
+            <>
+              {activeSection === 'overview' && (
+                <OverviewSection
+                  state={state}
+                  onSelectDeal={(d) => setSelectedDealId(d.id)}
+                  onOpenCreateDeal={() => setCreateDealOpen(true)}
+                  onNavigateSection={(sec) => setActiveSection(sec)}
+                />
+              )}
 
-        {activeTab === 'funding_studio' && (
-          <AIProjectFundingStudio
-            memberProjects={memberProjects}
-            opportunities={opportunities}
-            onSaveProjectProfile={handleSaveProjectProfile}
-            onInitiateApplication={handleInitiateApplication}
-            onNavigateToCourse={(courseTitle) => {
-              if (onNavigate) onNavigate('academy');
-            }}
-          />
-        )}
+              {activeSection === 'opportunities' && (
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-lg font-semibold text-white">Institutional &amp; Grant Opportunities</h2>
+                      <p className="text-xs text-slate-400">
+                        Review discovered grants, tenders, and partner notices, then convert any record into a tracked Deal Room deal.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowSwarmConsole((v) => !v)}
+                      className="px-3 py-1.5 rounded-lg bg-[#0D1628] border border-slate-700 text-xs font-mono text-slate-200 flex items-center gap-1.5"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+                      <span>{showSwarmConsole ? 'Hide Discovery Swarm' : 'Show 12-Agent Discovery Swarm'}</span>
+                    </button>
+                  </div>
 
-        {activeTab === 'contract_bids' && (
-          <ContractBidWorkflow
-            opportunities={opportunities}
-            deals={deals}
-            onAdvanceDealStage={handleAdvanceDealStage}
-            isAdmin={isAdmin}
-          />
-        )}
+                  {showSwarmConsole && (
+                    <AutonomousDiscoverySwarmConsole
+                      agents={discoveryAgents}
+                      connectors={sourceConnectors}
+                      onTriggerAgentRun={(id) => runDiscoveryAgent(id as DiscoveryAgentId)}
+                      onTriggerSwarmCycle={runDiscoverySwarmCycle}
+                      isSwarmRunning={isDiscoverySwarmRunning}
+                    />
+                  )}
 
-        {activeTab === 'deal_crm' && (
-          <UnifiedDealPipelineCRM
-            deals={deals}
-            onAdvanceDealStage={handleAdvanceDealStage}
-            onUpdateActualRevenue={handleUpdateActualRevenue}
-            isAdmin={isAdmin}
-          />
-        )}
+                  <ThreePanelOpportunityExplorer
+                    opportunities={dealOpportunities}
+                    agents={discoveryAgents}
+                    connectors={sourceConnectors}
+                    isSwarmRunning={isDiscoverySwarmRunning}
+                    onTriggerSwarmCycle={runDiscoverySwarmCycle}
+                    onSelectForOutreach={(opp) => void convertOpportunityToDeal(opp)}
+                    onSelectForFundingStudio={(opp) => void convertOpportunityToDeal(opp)}
+                    onSelectForBidWorkflow={(opp) => void convertOpportunityToDeal(opp)}
+                    onAddDealToPipeline={(opp) => void convertOpportunityToDeal(opp)}
+                    isAdmin={isAdminAuthenticated}
+                  />
+                </div>
+              )}
 
-        {activeTab === 'swarm_console' && (
-          <AutonomousDiscoverySwarmConsole
-            agents={agents}
-            connectors={connectors}
-            onTriggerAgentRun={handleTriggerAgentRun}
-            onTriggerSwarmCycle={handleTriggerSwarmCycle}
-            isSwarmRunning={isSwarmRunning}
-          />
-        )}
+              {activeSection === 'pipeline' && (
+                <ExecutivePipelineSection
+                  deals={state.deals}
+                  searchQuery={searchQuery}
+                  onSelectDeal={(d) => setSelectedDealId(d.id)}
+                  onMoveStage={moveStage}
+                  onOpenNewDeal={() => setCreateDealOpen(true)}
+                />
+              )}
 
-        {activeTab === 'member_workspace' && (
-          <MemberDealWorkspace
-            projects={memberProjects}
-            opportunities={opportunities}
-            onNavigateToCourse={(courseTitle) => {
-              if (onNavigate) onNavigate('academy');
-            }}
-            onNavigateToLibrary={() => {
-              if (onNavigate) onNavigate('ebooks');
-            }}
-          />
-        )}
+              {activeSection === 'organizations' && (
+                <OrganizationsSection
+                  state={state}
+                  searchQuery={searchQuery}
+                  onOpenCreateOrg={() => setCreateOrgOpen(true)}
+                />
+              )}
+
+              {activeSection === 'documents' && (
+                <DocumentsSection
+                  state={state}
+                  onSelectDealById={(id) => setSelectedDealId(id)}
+                />
+              )}
+
+              {activeSection === 'videos' && <PresentationsVideosSection state={state} />}
+
+              {activeSection === 'communications' && (
+                <CommunicationsSection
+                  state={state}
+                  isAdminAuthenticated={isAdminAuthenticated}
+                  onDispatchOutreach={dispatchOutreach}
+                  onOpenAdminSignIn={() => setAdminSignInOpen(true)}
+                  onSelectDealById={(id) => setSelectedDealId(id)}
+                />
+              )}
+
+              {activeSection === 'approvals' && (
+                <ApprovalsSection
+                  state={state}
+                  isAdminAuthenticated={isAdminAuthenticated}
+                  onDecideApproval={decideApproval}
+                  onOpenAdminSignIn={() => setAdminSignInOpen(true)}
+                />
+              )}
+
+              {activeSection === 'analytics' && <AnalyticsSection state={state} />}
+
+              {activeSection === 'settings' && (
+                <SettingsSection
+                  settings={state.settings}
+                  isAdminAuthenticated={isAdminAuthenticated}
+                  onSaveSettings={saveSettings}
+                  onOpenAdminSignIn={() => setAdminSignInOpen(true)}
+                />
+              )}
+            </>
+          )}
+        </main>
       </div>
+
+      {/* Isolated Deal Workspace Modal */}
+      {selectedDeal && (
+        <ExecutiveWorkspaceModal
+          deal={selectedDeal}
+          organizations={state.organizations}
+          documents={state.documents}
+          videoAttachments={state.videoAttachments}
+          communications={state.communications}
+          approvals={state.approvals}
+          auditLogs={state.auditLogs}
+          isAdminAuthenticated={isAdminAuthenticated}
+          onClose={() => setSelectedDealId(null)}
+          onUpdateDeal={updateDeal}
+          onMoveStage={moveStage}
+          onUploadDocument={uploadDocument}
+          onToggleDocShare={toggleDocShare}
+          onAttachVideo={attachVideo}
+          onDetachVideo={detachVideo}
+          onAddCommunication={addCommunication}
+          onDispatchOutreach={dispatchOutreach}
+          onRequestApproval={requestApproval}
+          onAskAiForDeal={(dealId) => {
+            setAiInitialDealId(dealId);
+            setAiDrawerOpen(true);
+          }}
+          onOpenAdminSignIn={() => setAdminSignInOpen(true)}
+        />
+      )}
+
+      {createDealOpen && (
+        <CreateDealModal
+          organizations={state.organizations}
+          onClose={() => setCreateDealOpen(false)}
+          onCreate={createDeal}
+        />
+      )}
+
+      {createOrgOpen && (
+        <CreateOrganizationModal
+          onClose={() => setCreateOrgOpen(false)}
+          onCreate={createOrganization}
+        />
+      )}
+
+      {adminSignInOpen && (
+        <ExecutiveAdminSignInModal
+          onClose={() => setAdminSignInOpen(false)}
+          onSuccess={() => void fetchState()}
+        />
+      )}
+
+      <ExecutiveAIAssistantDrawer
+        isOpen={aiDrawerOpen}
+        aiConfigured={state.aiConfigured}
+        deals={state.deals}
+        initialDealId={aiInitialDealId}
+        onClose={() => setAiDrawerOpen(false)}
+      />
     </div>
   );
 };
+
+export default GlobalDealRoomPage;

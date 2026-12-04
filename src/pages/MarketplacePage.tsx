@@ -49,6 +49,7 @@ import {
   TrendingUp,
   X
 } from 'lucide-react';
+import { FeatureExplainerWidget } from '../components/explainer/FeatureExplainerWidget';
 
 interface MarketplacePageProps {
   onSelectTutor: (tutorId: string) => void;
@@ -394,6 +395,9 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
       </div>
 
       <div className="max-w-7xl mx-auto space-y-8">
+        {/* AI Explainer Intelligence Widget */}
+        <FeatureExplainerWidget featureId="marketplace" compact />
+
         {/* Tiered Membership Filters Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-zinc-950 border border-zinc-800 text-xs font-mono">
           <div className="flex items-center gap-2 text-zinc-300">

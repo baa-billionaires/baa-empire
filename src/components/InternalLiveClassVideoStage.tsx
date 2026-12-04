@@ -404,7 +404,14 @@ const LECTURE_VISUAL_SLIDE_URLS = [
   '/assets/classroom/agro_farmer_cooperative.jpg',
   '/assets/classroom/smart_contract_vault.jpg',
   '/assets/aistudio/m2m_banner_8f6c85ec.png',
-  '/assets/aistudio/the_future_is_autonomous_69fb2bcc.jpg'
+  '/assets/aistudio/the_future_is_autonomous_69fb2bcc.jpg',
+  '/assets/aistudio/CE_COLONY_BANNER_40f130d4.png',
+  '/assets/ce-colony/workshop_transformation.jpg',
+  '/assets/ce-colony/router_telemetry.jpg',
+  '/assets/ce-colony/digitized_ocr_scanner.jpg',
+  '/assets/ce-colony/repair_intuition_bench.jpg',
+  '/assets/ce-colony/refurbished_hardware_lab.jpg',
+  '/assets/ce-colony/local_ai_appliance.jpg'
 ];
 
 function resolveSpeechMatchedCue(
@@ -414,6 +421,91 @@ function resolveSpeechMatchedCue(
   fallbackCaption: string
 ): { url: string; caption: string; tag: string; motionFx: SmartboardMotionFx } {
   const combined = `${spokenText} ${chapterTitle}`.toLowerCase();
+
+  if (
+    combined.includes('ce colony') ||
+    combined.includes('colonyv12') ||
+    combined.includes('colony v12') ||
+    combined.includes('computer repair') ||
+    combined.includes('workshop compute') ||
+    combined.includes('untrusted host')
+  ) {
+    return {
+      url: '/assets/aistudio/CE_COLONY_BANNER_40f130d4.png',
+      caption: 'Universal CE ColonyV12 Lab · Zero Untrusted Host Execution, Sovereign Wealth',
+      tag: 'CE COLONY V12 · LIVE BANNER',
+      motionFx: 'hub_arcs'
+    };
+  }
+
+  if (
+    combined.includes('router telemetry') ||
+    combined.includes('packet') ||
+    combined.includes('bandwidth') ||
+    combined.includes('latency')
+  ) {
+    return {
+      url: '/assets/ce-colony/router_telemetry.jpg',
+      caption: 'Router Telemetry & Connectivity Signal Intelligence · CE ColonyV12',
+      tag: 'ROUTER TELEMETRY · LIVE',
+      motionFx: 'sensor_beacon'
+    };
+  }
+
+  if (
+    combined.includes('digitized') ||
+    combined.includes('paper record') ||
+    combined.includes('archive') ||
+    combined.includes('scanner')
+  ) {
+    return {
+      url: '/assets/ce-colony/digitized_ocr_scanner.jpg',
+      caption: 'Paper Archives to Searchable Structured Records · OCR Workflow',
+      tag: 'DIGITIZED RECORDS · LIVE',
+      motionFx: 'scan_beam'
+    };
+  }
+
+  if (
+    combined.includes('repair intuition') ||
+    combined.includes('motherboard') ||
+    combined.includes('oscilloscope') ||
+    combined.includes('diagnostic tree')
+  ) {
+    return {
+      url: '/assets/ce-colony/repair_intuition_bench.jpg',
+      caption: 'Master Repair Intuition & Diagnostic Fault Tree Capture',
+      tag: 'REPAIR INTELLIGENCE · LIVE',
+      motionFx: 'person_spotlight'
+    };
+  }
+
+  if (
+    combined.includes('refurbish') ||
+    combined.includes('reclaimed') ||
+    combined.includes('certified station')
+  ) {
+    return {
+      url: '/assets/ce-colony/refurbished_hardware_lab.jpg',
+      caption: 'Refurbished Hardware Tested, Certified & Telemetry-Ready',
+      tag: 'REFURBISHED LAB · LIVE',
+      motionFx: 'server_pulse'
+    };
+  }
+
+  if (
+    combined.includes('local private ai') ||
+    combined.includes('private ai appliance') ||
+    combined.includes('edge appliance') ||
+    combined.includes('workshop node')
+  ) {
+    return {
+      url: '/assets/ce-colony/local_ai_appliance.jpg',
+      caption: 'Local Private AI Appliance · Zero Untrusted Cloud Exposure',
+      tag: 'PRIVATE AI APPLIANCE · LIVE',
+      motionFx: 'vault_orbit'
+    };
+  }
 
   if (
     combined.includes('m2m') ||

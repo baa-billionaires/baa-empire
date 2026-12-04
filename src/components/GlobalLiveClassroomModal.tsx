@@ -739,6 +739,148 @@ const LIVE_PREVIEW_SESSIONS: LivePreviewClassSession[] = [
         ]
       }
     ]
+  },
+  {
+    id: 'session-ce-colony-v12',
+    title: 'Universal CE ColonyV12 Lab — Repairer to Infrastructure Founder',
+    topicTag: 'TOPIC 06 · WORKSHOP COMPUTE, TELEMETRY & SANDBOXED SOVEREIGN WEALTH',
+    category: 'CE ColonyV12 Lab',
+    tutorProfile: {
+      id: 'tutor-ce-colony',
+      name: 'Engr. Tunde Adebayo, Ph.D.',
+      gender: 'male',
+      role: 'Lead Architect · Universal CE ColonyV12 Lab & Edge Infrastructure',
+      department: 'School of Computer Engineering & Sandboxed Data Infrastructure',
+      stagePhotoUrl: '/assets/classroom/real_male_ai_tutor.jpg',
+      bio: 'Hardware systems engineer helping repair workshops transition into audited local data infrastructure hubs across compute, router telemetry, document digitization, and private AI appliances.',
+      credentials: [
+        'Lead Designer · Zero Untrusted Host Execution Architecture',
+        'Specialist in Refurbished Fleet Telemetry & Edge AI Appliances',
+        'Mentor to 9,400+ Workshop-to-Data-Infrastructure Technicians'
+      ],
+      languagesSpoken: 'English, Yoruba, Hausa, Swahili, French, Chinese',
+      rating: '4.98 / 5.0',
+      totalStudentsTaught: 9420
+    },
+    coHostDeanName: 'Dr. Amara Nwosu, Ph.D.',
+    coHostDeanRole: 'Co-Host · Sandboxed Execution & Service Integrity',
+    durationSec: 240,
+    humanStudentsCount: 1510,
+    aiStudentsCount: 480,
+    chapters: [
+      {
+        title: '01. From Computer Repairer to Data Infrastructure Entrepreneur',
+        keyPoint:
+          'Transform repair benches, idle workshop compute, router diagnostics, and master troubleshooting intuition into structured digital infrastructure services.',
+        spokenScript:
+          'Welcome to Module Six on the Universal CE ColonyV12 Lab. Look at the official banner on our smartboard: your computer repair workshop can evolve into a local data infrastructure business across six core pillars.',
+        boardLines: [
+          '1. Monetize idle workshop GPUs & certified workstations',
+          '2. Turn router logs & paper files into structured data',
+          '3. Package local private AI appliances for SMEs'
+        ],
+        classQuestion:
+          'Which six assets already exist inside or near a technical repair workshop in CE ColonyV12 Lab?',
+        codeOrFormula:
+          'pillars = ["WorkshopCompute","RouterTelemetry","DigitizedRecords",\n  "RepairIntuition","RefurbishedHardware","PrivateAIAppliances"];',
+        highlightMetric: 'CE COLONY V12 · 6 CORE INFRASTRUCTURE PILLARS',
+        visualType: 'hydro_mesh_cluster',
+        slideImages: [
+          '/assets/aistudio/CE_COLONY_BANNER_40f130d4.png',
+          '/assets/ce-colony/workshop_transformation.jpg',
+          '/assets/ce-colony/router_telemetry.jpg'
+        ],
+        slideCaptions: [
+          'Universal CE ColonyV12 Lab Official Hero Banner',
+          'Traditional Computer Repair Workshop Transforming Into Infrastructure Lab',
+          'Router Telemetry & Connectivity Health Intelligence'
+        ]
+      },
+      {
+        title: '02. Six Core Pillars & Hardware Value Chains',
+        keyPoint:
+          'Each pillar turns everyday technical operations—diagnostics, archiving, refurbishment, and edge AI deployment—into repeatable services.',
+        spokenScript:
+          'Let us examine the six pillars visually. Whether scanning legacy folders into searchable records, turning motherboard intuition into training guides, or deploying refurbished private AI appliances, every skill compounds.',
+        boardLines: [
+          '1. Legacy Paper -> Digitized OCR & Structured Search',
+          '2. Master Repair Bench -> Reusable Diagnostic Knowledge',
+          '3. Reclaimed Hardware -> Certified Local AI Appliances'
+        ],
+        classQuestion:
+          'How does Master Repair Intelligence differ from ordinary one-time component replacement?',
+        codeOrFormula:
+          'digitizeAndCertify({ pillar: "RepairIntuition",\n  output: ["FaultTree","PreventionChecklist","TrainingGuide"] });',
+        highlightMetric: 'SIX PILLARS · REPRODUCIBLE WORKSHOP ASSETS',
+        visualType: 'agent_pipeline',
+        slideImages: [
+          '/assets/ce-colony/digitized_ocr_scanner.jpg',
+          '/assets/ce-colony/repair_intuition_bench.jpg',
+          '/assets/ce-colony/refurbished_hardware_lab.jpg'
+        ],
+        slideCaptions: [
+          'Digitized Paper Records & Searchable Business Indexing',
+          'Master Repair Intuition & Diagnostic Fault Capturing',
+          'Refurbished & Certified Hardware Diagnostics Bench'
+        ]
+      },
+      {
+        title: '03. Zero Untrusted Host Execution & Sandboxing',
+        keyPoint:
+          'Untrusted external payloads never execute directly on host computers; isolated sandboxes, network policies, and audit trails safeguard every job.',
+        spokenScript:
+          'Security is non-negotiable. Zero Untrusted Host Execution means remote jobs enter signed validation, isolated containers, restricted networks, and strict resource caps before any output leaves the lab.',
+        boardLines: [
+          '1. Host machine isolated from untrusted guest payloads',
+          '2. Least-privilege permissions, timeouts & egress limits',
+          '3. Verifiable telemetry logs & transparent billing records'
+        ],
+        classQuestion:
+          'Why must a workshop enforce sandboxed containers and read-only mounts before accepting external jobs?',
+        codeOrFormula:
+          'sandboxPolicy = { hostIsolation: "STRICT", rootAccess: false,\n  networkEgress: "DENY_BY_DEFAULT", auditLogs: true };',
+        highlightMetric: 'SECURITY PRINCIPLE · 100% SANDBOXED',
+        visualType: 'escrow_bar_shield',
+        slideImages: [
+          '/assets/aistudio/CE_COLONY_BANNER_40f130d4.png',
+          '/assets/ce-colony/local_ai_appliance.jpg',
+          '/assets/classroom/smart_contract_vault.jpg'
+        ],
+        slideCaptions: [
+          'Zero Untrusted Host Execution — 100% Sandboxed, Sovereign Wealth',
+          'Local Private AI Appliance Running Under Isolated Local Policy',
+          'Signed Execution Controller & Audit Verification Layer'
+        ]
+      },
+      {
+        title: '04. Entry Pathways & Responsible Entrepreneurship',
+        keyPoint:
+          'Participants start as Beginners, Workshop Converters, Infrastructure Entrepreneurs, or Colony Builders while maintaining honest SLAs.',
+        spokenScript:
+          'You do not need massive capital to start exploring. Pick your entry pathway—Beginner, Workshop Converter, Infrastructure Entrepreneur, or Colony Builder—and validate every real client milestone carefully.',
+        boardLines: [
+          '1. Assess current skills, workshop tools & local demand',
+          '2. Validate real pilot workloads with zero exaggerated claims',
+          '3. Scale certified compute, telemetry & private AI services'
+        ],
+        classQuestion:
+          'Which entry pathway best fits your current hardware lab or technical skill set?',
+        codeOrFormula:
+          'entryPathway({ level: "WorkshopConverter",\n  focus: ["SandboxCheck","LocalDigitization","RefurbCertified"] });',
+        highlightMetric: 'BAA · UNIVERSAL CE COLONY V12 LAB',
+        visualType: 'royalty_donut',
+        slideImages: [
+          '/assets/ce-colony/workshop_transformation.jpg',
+          '/assets/aistudio/CE_COLONY_BANNER_40f130d4.png',
+          '/assets/ce-colony/local_ai_appliance.jpg'
+        ],
+        slideCaptions: [
+          'Workshop-to-Infrastructure Transformation Across Emerging Markets',
+          'Universal CE ColonyV12 Lab Powered by Billionaire AI Academy',
+          'Private Local AI Appliances for Schools, Clinics & SMEs'
+        ]
+      }
+    ]
   }
 ];
 
@@ -1736,6 +1878,58 @@ export const GlobalLiveClassroomModal: React.FC = () => {
     let matchedTag = 'TOPIC VISUAL PICTURE';
 
     if (
+      lower.includes('ce colony') ||
+      lower.includes('colonyv12') ||
+      lower.includes('colony v12') ||
+      lower.includes('computer repair') ||
+      lower.includes('workshop transformation')
+    ) {
+      matchedUrl = '/assets/aistudio/CE_COLONY_BANNER_40f130d4.png';
+      matchedCaption = `Universal CE ColonyV12 Lab · ${cleanPrompt}`;
+      matchedFx = 'hub_arcs';
+      matchedTag = 'CE COLONY V12 · LIVE BANNER';
+    } else if (
+      lower.includes('router telemetry') ||
+      lower.includes('router diagnostics')
+    ) {
+      matchedUrl = '/assets/ce-colony/router_telemetry.jpg';
+      matchedCaption = `Router Telemetry & Connectivity Analytics · ${cleanPrompt}`;
+      matchedFx = 'sensor_beacon';
+      matchedTag = 'ROUTER TELEMETRY · LIVE';
+    } else if (
+      lower.includes('digitized') ||
+      lower.includes('paper record') ||
+      lower.includes('ocr scanner')
+    ) {
+      matchedUrl = '/assets/ce-colony/digitized_ocr_scanner.jpg';
+      matchedCaption = `Digitized Paper Records OCR Workflow · ${cleanPrompt}`;
+      matchedFx = 'scan_beam';
+      matchedTag = 'DIGITIZED RECORDS · LIVE';
+    } else if (
+      lower.includes('repair intuition') ||
+      lower.includes('motherboard')
+    ) {
+      matchedUrl = '/assets/ce-colony/repair_intuition_bench.jpg';
+      matchedCaption = `Master Repair Intuition Bench · ${cleanPrompt}`;
+      matchedFx = 'person_spotlight';
+      matchedTag = 'REPAIR INTELLIGENCE · LIVE';
+    } else if (
+      lower.includes('refurbish') ||
+      lower.includes('reclaimed')
+    ) {
+      matchedUrl = '/assets/ce-colony/refurbished_hardware_lab.jpg';
+      matchedCaption = `Refurbished & Certified Hardware Lab · ${cleanPrompt}`;
+      matchedFx = 'server_pulse';
+      matchedTag = 'REFURBISHED LAB · LIVE';
+    } else if (
+      lower.includes('private ai appliance') ||
+      lower.includes('local ai appliance')
+    ) {
+      matchedUrl = '/assets/ce-colony/local_ai_appliance.jpg';
+      matchedCaption = `Local Private AI Appliance · ${cleanPrompt}`;
+      matchedFx = 'vault_orbit';
+      matchedTag = 'PRIVATE AI APPLIANCE · LIVE';
+    } else if (
       lower.includes('m2m') ||
       lower.includes('machine-to-machine') ||
       lower.includes('machine swarm') ||
@@ -2598,6 +2792,7 @@ export const GlobalLiveClassroomModal: React.FC = () => {
 
                 <div className="flex flex-wrap gap-1.5">
                   {[
+                    { label: 'CE ColonyV12 Lab', query: 'Universal CE ColonyV12 Lab Workshop Transformation Banner' },
                     { label: 'M2M Service Economy', query: 'M2M Service Economy Machine Swarm & Clearinghouse' },
                     { label: 'Autonomous Smart City', query: 'Autonomous Smart City Humanoid Robots & Drones' },
                     { label: 'Kainji Dam Hydro', query: 'Kainji Dam Hydroelectric Spillway & Turbines' },

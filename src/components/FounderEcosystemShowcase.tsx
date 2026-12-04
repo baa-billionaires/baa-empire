@@ -180,25 +180,29 @@ export const FounderEcosystemShowcase: React.FC = () => {
       <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#FFD700]/10 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute bottom-1/4 left-1/4 w-96 h-96 bg-[#00FF88]/10 rounded-full blur-[140px] pointer-events-none" />
 
-      {/* FOUNDER EXECUTIVE HEADER */}
-      <div className="flex flex-col lg:flex-row items-center lg:items-start gap-8 pb-8 border-b border-zinc-800/80">
-        {/* Founder Portrait & Verified Hologram Ring */}
-        <div className="relative shrink-0">
-          <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-3xl overflow-hidden border-2 border-[#FFD700] p-1.5 bg-gradient-to-br from-zinc-900 to-black shadow-2xl shadow-[#FFD700]/15">
+      {/* FOUNDER EXECUTIVE HEADER & OFFICIAL FOUNDER BOX BANNER */}
+      <div className="space-y-6 pb-8 border-b border-zinc-800/80">
+        <div className="rounded-2xl overflow-hidden border-2 border-[#FFD700]/60 bg-[#050811] shadow-2xl shadow-[#FFD700]/15">
+          <div className="aspect-video w-full bg-[#050811]">
             <img
-              src="/assets/aistudio/Titowise_host_Pic_16b5ffb7.png"
-              alt="Emmanuel Bassey Joe"
-              className="w-full h-full object-cover object-top rounded-2xl transition duration-500 hover:scale-105"
+              src="/assets/aistudio/founder_BAA_TITOWISE_deb791b4.png"
+              alt="Ambassador Emmanuel Bassey Joe aka Titowise (DEORBITMAN) — Tech Host & Founder, Billionaires AI Academy & Africa Blockchain University"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-contain"
             />
           </div>
-          <span className="absolute -bottom-2 inset-x-0 mx-auto w-max px-3 py-1 rounded-full bg-emerald-950 border border-emerald-500/50 text-emerald-400 font-mono text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-lg">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-            11x ARCHITECT
-          </span>
+          <div className="px-4 py-2.5 bg-zinc-950/95 border-t border-zinc-800/90 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+            <span className="text-[#FFD700] font-bold uppercase tracking-wider">
+              Official Founder Box · Ambassador Emmanuel Bassey Joe (Titowise / DEORBITMAN)
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-400 font-bold uppercase tracking-wider">
+              11x Architect
+            </span>
+          </div>
         </div>
 
         {/* Founder Bio, Titles & Badges */}
-        <div className="space-y-4 text-center lg:text-left flex-1">
+        <div className="space-y-4 text-center lg:text-left">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
               <span className="text-xs font-mono font-bold text-[#FFD700] uppercase tracking-wider bg-[#FFD700]/10 px-2.5 py-0.5 rounded-md border border-[#FFD700]/30">

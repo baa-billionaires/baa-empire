@@ -20,8 +20,11 @@ import {
   CheckCircle2,
   RotateCcw,
   Clapperboard,
-  Tv
+  Tv,
+  Lock,
+  Coins
 } from 'lucide-react';
+import { useExplainer } from '../../context/ExplainerContext';
 
 interface BookToVideoPlayerModalProps {
   book: BAABook;
@@ -39,8 +42,13 @@ export const BookToVideoPlayerModal: React.FC<BookToVideoPlayerModalProps> = ({
     return generateFilmScenesForBook(book);
   }, [book]);
 
+  const { hasAccess, openCheckoutModal } = useExplainer();
+  const isUnlocked = hasAccess(book.id, true);
+  const PREVIEW_LIMIT_SECONDS = 20;
+
   const [currentSceneIndex, setCurrentSceneIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
+  const [isPreviewLocked, setIsPreviewLocked] = useState(false);
   const [isNarrationMuted, setIsNarrationMuted] = useState(false);
   const [isMusicEnabled, setIsMusicEnabled] = useState(true);
   const [speechRate, setSpeechRate] = useState<number>(1.0);
@@ -55,6 +63,29 @@ export const BookToVideoPlayerModal: React.FC<BookToVideoPlayerModalProps> = ({
   const ambientGainRef = useRef<GainNode | null>(null);
 
   const activeScene = scenes[currentSceneIndex] || scenes[0];
+
+  useEffect(() => {
+    if (isUnlocked && isPreviewLocked) {
+      setIsPreviewLocked(false);
+      setIsPlaying(true);
+    }
+  }, [isUnlocked, isPreviewLocked]);
+
+  const handleTriggerUnlockFilm = () => {
+    window.speechSynthesis?.cancel();
+    setIsPlaying(false);
+    openCheckoutModal({
+      itemId: book.id,
+      itemType: 'film',
+      title: `${book.title} — AI Documentary Film & Full eBook`,
+      subtitle: `${scenes.length} Scenes · Full Voiceover + Complete Manuscript`,
+      priceUsd: book.priceUsd || 19,
+      onUnlocked: () => {
+        setIsPreviewLocked(false);
+        setIsPlaying(true);
+      }
+    });
+  };
 
   // Ambient Cinematic Synth Drone using Web Audio API
   useEffect(() => {
@@ -144,9 +175,9 @@ export const BookToVideoPlayerModal: React.FC<BookToVideoPlayerModalProps> = ({
     };
   }, [currentSceneIndex, isPlaying, isNarrationMuted, speechRate, activeScene]);
 
-  // Scene Progress Timer
+  // Scene Progress Timer (with strict 20s preview cap when unpurchased)
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!isPlaying || isPreviewLocked) return;
 
     const duration = activeScene.durationSeconds * 1000;
     const intervalTime = 100;
@@ -154,7 +185,25 @@ export const BookToVideoPlayerModal: React.FC<BookToVideoPlayerModalProps> = ({
 
     const timer = setInterval(() => {
       setSceneProgress(prev => {
-        if (prev >= 100) {
+        const nextPct = prev + increment;
+        const elapsedSec =
+          scenes.slice(0, currentSceneIndex).reduce((acc, s) => acc + s.durationSeconds, 0) +
+          (nextPct / 100) * activeScene.durationSeconds;
+
+        if (!isUnlocked && elapsedSec >= PREVIEW_LIMIT_SECONDS) {
+          window.speechSynthesis?.cancel();
+          setIsPlaying(false);
+          setIsPreviewLocked(true);
+          return Math.min(100, (PREVIEW_LIMIT_SECONDS / Math.max(1, activeScene.durationSeconds)) * 100);
+        }
+
+        if (nextPct >= 100) {
+          if (!isUnlocked) {
+            window.speechSynthesis?.cancel();
+            setIsPlaying(false);
+            setIsPreviewLocked(true);
+            return 100;
+          }
           if (currentSceneIndex < scenes.length - 1) {
             setCurrentSceneIndex(idx => idx + 1);
             return 0;
@@ -163,12 +212,12 @@ export const BookToVideoPlayerModal: React.FC<BookToVideoPlayerModalProps> = ({
             return 100;
           }
         }
-        return prev + increment;
+        return nextPct;
       });
     }, intervalTime);
 
     return () => clearInterval(timer);
-  }, [isPlaying, activeScene, currentSceneIndex, scenes.length]);
+  }, [isPlaying, isPreviewLocked, isUnlocked, activeScene, currentSceneIndex, scenes]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -192,6 +241,12 @@ export const BookToVideoPlayerModal: React.FC<BookToVideoPlayerModalProps> = ({
   }, [currentSceneIndex]);
 
   const goToNextScene = () => {
+    if (!isUnlocked) {
+      window.speechSynthesis?.cancel();
+      setIsPlaying(false);
+      setIsPreviewLocked(true);
+      return;
+    }
     if (currentSceneIndex < scenes.length - 1) {
       setCurrentSceneIndex(prev => prev + 1);
       setSceneProgress(0);
@@ -251,12 +306,30 @@ export const BookToVideoPlayerModal: React.FC<BookToVideoPlayerModalProps> = ({
         </div>
 
         {/* TOP FILM HEADER / STATUS BAR */}
-        <div className="relative z-20 flex items-center justify-between p-4 sm:p-6">
-          <div className="flex items-center gap-3">
+        <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 p-4 sm:p-6">
+          <div className="flex flex-wrap items-center gap-2.5">
             <div className="px-3 py-1 rounded-full bg-[#FFD700] text-black font-mono font-black text-[10px] sm:text-xs uppercase tracking-widest flex items-center gap-1.5 shadow-lg">
               <Clapperboard className="w-3.5 h-3.5 fill-black" />
-              <span>BAA CINEMATIC FILM ADAPTATION</span>
+              <span>BAA CINEMATIC FILM</span>
             </div>
+
+            {!isUnlocked ? (
+              <button
+                type="button"
+                onClick={handleTriggerUnlockFilm}
+                className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-300 font-mono font-bold text-[10px] sm:text-xs flex items-center gap-1.5 hover:bg-amber-500/30 transition cursor-pointer"
+              >
+                <Lock className="w-3 h-3" />
+                <span>
+                  Preview Only ({Math.max(0, Math.ceil(PREVIEW_LIMIT_SECONDS - currentElapsed))}s left) · Unlock ${(book.priceUsd || 19)}
+                </span>
+              </button>
+            ) : (
+              <span className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono font-bold text-[10px] sm:text-xs flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Full Film Unlocked</span>
+              </span>
+            )}
 
             <span className="hidden sm:inline-block text-xs font-mono text-zinc-400 bg-black/60 px-2.5 py-1 rounded-lg border border-zinc-800">
               Scene {currentSceneIndex + 1} of {scenes.length}
@@ -264,6 +337,16 @@ export const BookToVideoPlayerModal: React.FC<BookToVideoPlayerModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
+            {!isUnlocked && (
+              <button
+                type="button"
+                onClick={handleTriggerUnlockFilm}
+                className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#FFD700] to-amber-500 text-black text-xs font-mono font-black transition flex items-center gap-1.5 shadow cursor-pointer"
+              >
+                <Coins className="w-3.5 h-3.5" />
+                <span>Unlock Full Film</span>
+              </button>
+            )}
             {/* Switch to Online Paginated Reader */}
             {onSwitchToReader && (
               <button
@@ -326,6 +409,47 @@ export const BookToVideoPlayerModal: React.FC<BookToVideoPlayerModalProps> = ({
             Conceived &amp; Authored by <strong>{book.authorName}</strong> ({book.authorAlias})
           </div>
         </div>
+
+        {/* STRICT PREVIEW-ONLY PAYWALL OVERLAY */}
+        {!isUnlocked && isPreviewLocked && (
+          <div className="absolute inset-0 z-30 bg-black/90 backdrop-blur-md flex items-center justify-center p-6">
+            <div className="max-w-md w-full rounded-3xl bg-zinc-950 border border-[#FFD700]/50 p-6 sm:p-8 text-center space-y-4 shadow-2xl">
+              <div className="w-12 h-12 rounded-2xl bg-[#FFD700]/15 border border-[#FFD700]/40 text-[#FFD700] flex items-center justify-center mx-auto">
+                <Lock className="w-6 h-6" />
+              </div>
+              <span className="text-[11px] font-mono uppercase tracking-widest text-amber-300 font-bold block">
+                20-Second Preview Complete
+              </span>
+              <h3 className="text-xl sm:text-2xl font-heading font-black text-white">
+                Unlock the Full AI Film &amp; Monograph
+              </h3>
+              <p className="text-xs text-zinc-300 leading-relaxed">
+                Unpurchased Book-to-Video screenings are strictly capped at Preview Only mode. Complete checkout using USD, NGN, GBP, EUR, BTC, ETH, USDT, or BAA to stream all {scenes.length} scenes and unlock the full eBook.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={handleTriggerUnlockFilm}
+                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#FFD700] to-amber-500 text-black font-heading font-black text-xs uppercase tracking-wider hover:brightness-110 transition cursor-pointer"
+                >
+                  Unlock Now (${book.priceUsd || 19} USD)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPreviewLocked(false);
+                    setCurrentSceneIndex(0);
+                    setSceneProgress(0);
+                    setIsPlaying(true);
+                  }}
+                  className="py-3 px-4 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-300 hover:text-white font-mono text-xs transition cursor-pointer"
+                >
+                  Replay 20s Teaser
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* BOTTOM CINEMA CONTROLS BAR */}
         <div className="relative z-20 p-4 sm:p-6 bg-gradient-to-t from-black via-black/95 to-transparent space-y-3">

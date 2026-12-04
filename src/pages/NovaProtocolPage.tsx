@@ -20,6 +20,7 @@ import { INITIAL_NOVA_STATE } from '../data/novaProtocolInitialState';
 import { NovaLivingViewer } from '../components/nova/NovaLivingViewer';
 import { OriginDnaTree } from '../components/nova/OriginDnaTree';
 import { UaaidcModuleSwitcher } from '../components/navigation/UaaidcModuleSwitcher';
+import { FeatureExplainerWidget } from '../components/explainer/FeatureExplainerWidget';
 
 interface NovaProtocolPageProps {
   onNavigate?: (page: string) => void;
@@ -255,6 +256,9 @@ export const NovaProtocolPage: React.FC<NovaProtocolPageProps> = ({ onNavigate }
             ))}
           </div>
         </div>
+
+        {/* AI Explainer Intelligence Widget */}
+        <FeatureExplainerWidget featureId="nova-protocol" compact />
 
         {/* MAIN 3-COLUMN WORKSPACE: CREATE (LEFT) | VIEWER (CENTER) | ORIGIN DNA TREE (RIGHT) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

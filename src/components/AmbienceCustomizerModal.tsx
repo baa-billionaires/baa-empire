@@ -30,7 +30,13 @@ import {
   Globe2
 } from 'lucide-react';
 
-export const AmbienceCustomizerModal: React.FC = () => {
+interface AmbienceCustomizerModalProps {
+  showFloatingTrigger?: boolean;
+}
+
+export const AmbienceCustomizerModal: React.FC<AmbienceCustomizerModalProps> = ({
+  showFloatingTrigger = true
+}) => {
   const {
     preset,
     primaryAccent,
@@ -108,31 +114,33 @@ export const AmbienceCustomizerModal: React.FC = () => {
   return (
     <>
       {/* Floating Toolbar Trigger Button */}
-      <div className="fixed bottom-6 left-6 z-40 flex items-center gap-2">
-        <button
-          onClick={openThemeModal}
-          className="group px-4 py-2.5 rounded-2xl bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FFD700]/70 text-white font-mono text-xs flex items-center gap-2.5 shadow-2xl backdrop-blur-xl transition hover:scale-105 active:scale-95"
-          title="Customize Ambience & Color Control Hub"
-          style={{ borderColor: primaryAccent }}
-        >
-          <div
-            className="w-3.5 h-3.5 rounded-full animate-pulse shadow-sm"
-            style={{ backgroundColor: primaryAccent, boxShadow: `0 0 10px ${primaryAccent}` }}
-          />
-          <Palette className="w-4 h-4 text-zinc-300 group-hover:text-white transition" />
-          <span className="font-bold hidden sm:inline">Ambience &amp; Theme</span>
-        </button>
+      {showFloatingTrigger && (
+        <div className="fixed bottom-6 left-6 z-40 flex items-center gap-2">
+          <button
+            onClick={openThemeModal}
+            className="group px-4 py-2.5 rounded-2xl bg-zinc-950/90 hover:bg-zinc-900 border border-zinc-800 hover:border-[#FFD700]/70 text-white font-mono text-xs flex items-center gap-2.5 shadow-2xl backdrop-blur-xl transition hover:scale-105 active:scale-95"
+            title="Customize Ambience & Color Control Hub"
+            style={{ borderColor: primaryAccent }}
+          >
+            <div
+              className="w-3.5 h-3.5 rounded-full animate-pulse shadow-sm"
+              style={{ backgroundColor: primaryAccent, boxShadow: `0 0 10px ${primaryAccent}` }}
+            />
+            <Palette className="w-4 h-4 text-zinc-300 group-hover:text-white transition" />
+            <span className="font-bold hidden sm:inline">Ambience &amp; Theme</span>
+          </button>
 
-        <button
-          onClick={openLiveClass}
-          className="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-mono text-xs font-bold flex items-center gap-2 shadow-xl shadow-red-900/30 transition hover:scale-105 active:scale-95"
-          title="Open Global Live Class with AI Tutors & Deans"
-        >
-          <span className="w-2 h-2 rounded-full bg-white animate-ping" />
-          <Tv className="w-4 h-4" />
-          <span className="hidden sm:inline">Global Live Class</span>
-        </button>
-      </div>
+          <button
+            onClick={openLiveClass}
+            className="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-mono text-xs font-bold flex items-center gap-2 shadow-xl shadow-red-900/30 transition hover:scale-105 active:scale-95"
+            title="Open Global Live Class with AI Tutors & Deans"
+          >
+            <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+            <Tv className="w-4 h-4" />
+            <span className="hidden sm:inline">Global Live Class</span>
+          </button>
+        </div>
+      )}
 
       {/* Main Ambience Customizer Modal */}
       {isThemeModalOpen && (

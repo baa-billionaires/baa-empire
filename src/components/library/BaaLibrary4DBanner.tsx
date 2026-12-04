@@ -150,9 +150,14 @@ export const BaaLibrary4DBanner: React.FC<BaaLibrary4DBannerProps> = ({
             </div>
 
             {/* Founder & Author Permanent Branding Badge */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-black/75 border border-zinc-700/80 backdrop-blur-md shadow-xl flex flex-col sm:flex-row items-center sm:items-start gap-4 text-xs font-mono">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#FFD700] to-amber-700 text-black flex items-center justify-center font-bold text-lg shrink-0 shadow-lg shadow-[#FFD700]/20">
-                EBJ
+            <div className="p-4 sm:p-5 rounded-2xl bg-black/75 border border-[#FFD700]/35 backdrop-blur-md shadow-xl flex flex-col sm:flex-row items-center gap-4 text-xs font-mono">
+              <div className="w-full sm:w-48 aspect-video rounded-xl overflow-hidden border border-[#FFD700]/50 bg-[#050811] shrink-0 shadow-lg shadow-[#FFD700]/15">
+                <img
+                  src="/assets/aistudio/founder_BAA_TITOWISE_deb791b4.png"
+                  alt="Ambassador Emmanuel Bassey Joe aka Titowise (DEORBITMAN) — Founder & Master Author"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain"
+                />
               </div>
               <div className="space-y-1 text-center sm:text-left flex-1">
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">

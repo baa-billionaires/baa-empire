@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useEcosystem } from '../context/EcosystemContext';
 import { SpotlightNewsDrawer } from './SpotlightNewsDrawer';
+import { UniversalVideoPlayer } from './media/UniversalVideoPlayer';
 
 export const TOPIC_BADGES = ['AI', 'Blockchain', 'Mining', 'Governance'] as const;
 export type NewsTopicBadge = (typeof TOPIC_BADGES)[number];
@@ -181,7 +182,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     fullQuote: '“Optimus will ultimately be worth more than the rest of Tesla combined. We are looking at a world where humanoid robotics paired with autonomous AI agents will create an economy of infinite abundance. But it requires decentralized, low-cost sovereign solar compute clusters.”',
     analysis: 'Elon Musk highlighted that industrial robotics combined with end-to-end neural vision models will automate 80% of manufacturing by 2029, urging engineers to learn autonomous agent orchestration.',
     avatarUrl: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=200&auto=format&fit=crop&q=80',
-    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-futuristic-robot-head-moving-41444-large.mp4',
+    videoUrl: '/api/media/stream/vid-uadc-universe',
     timestamp: '8m ago',
     views: 48920,
     featuredTopic: 'Autonomous Humanoid Robotics',
@@ -199,7 +200,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     fullQuote: '“Open-source AI is the single most leveling technology in human history. By making frontier intelligence freely downloadable, developers in Lagos, Nairobi, and Cairo can build sovereign multi-million dollar agent companies without paying massive cloud tolls.”',
     analysis: 'Zuckerberg reiterated Meta’s commitment to open-source foundation models, predicting that decentralized fine-tuned models will power specialized sovereign applications across finance and healthcare.',
     avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80',
-    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-digital-animation-of-screens-with-data-31911-large.mp4',
+    videoUrl: '/api/media/stream/vid-global-factory',
     timestamp: '19m ago',
     views: 34100,
     featuredTopic: 'Open Source Foundation Models',
@@ -217,7 +218,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     fullQuote: '“You cannot allow other countries to process your language, your culture, and your economy. Sovereign AI isn’t just national pride — it’s national infrastructure. Token generation is the new electricity.”',
     analysis: 'Jensen Huang delivered a landmark address urging African and developing economies to invest in domestic GPU clouds, directly validating the Universal Autonomous AI Data Center architecture.',
     avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80',
-    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-server-room-with-blinking-lights-and-cables-42777-large.mp4',
+    videoUrl: '/api/media/stream/vid-uadc-universe',
     timestamp: '32m ago',
     views: 52400,
     featuredTopic: 'Sovereign GPU Infrastructure',
@@ -235,7 +236,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     fullQuote: '“We are moving from conversational chatbots to autonomous agents that execute multi-step economic tasks across weeks without supervision. One disciplined engineer with an agent fleet can now out-produce a 50-person agency.”',
     analysis: 'Sam Altman outlined the roadmap towards full agentic autonomy, reinforcing the Billionaires AI Academy curriculum of multi-agent orchestration and prompt royalty monetization.',
     avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&auto=format&fit=crop&q=80',
-    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-hands-typing-on-a-laptop-in-a-dark-room-43180-large.mp4',
+    videoUrl: '/api/media/stream/vid-academy-university',
     timestamp: '45m ago',
     views: 61800,
     featuredTopic: 'Multi-Agent Autonomous Fleets',
@@ -253,7 +254,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     fullQuote: '“Africa will not remain a consumer of Western cognition. With 70% of our population under 30, our youth will train foundational models in Yoruba, Swahili, Hausa, Zulu, and Igbo to drive sovereign African GDP.”',
     analysis: 'The landmark $1.2B initiative establishes cross-border fiber and sovereign data hubs, directly integrating with university-accredited blockchain credentialing.',
     avatarUrl: 'https://images.unsplash.com/photo-1531384441138-2736e62e0919?w=200&auto=format&fit=crop&q=80',
-    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-aerial-view-of-city-traffic-at-night-42409-large.mp4',
+    videoUrl: '/api/media/stream/vid-academy-university',
     timestamp: '1h ago',
     views: 41250,
     featuredTopic: 'Pan-African Sovereign Data Grid',
@@ -271,7 +272,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     fullQuote: '“Good evening builders. Autonomous metrics just crossed a new all-time high on the Africa Blockchain & AI University subnet. 840 students completed their capstone NFTs in the last 6 hours, streaming 10x tuition back into verified wallets.”',
     analysis: 'BAA AI TV broadcasts continuous autonomous market analysis, technical deep dives, and student graduation ceremonies 24 hours a day on the decentralized broadcast network.',
     avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
-    videoUrl: 'https://sample-videos.com/video321/mp4/720/big_buck_bunny_720p_1mb.mp4',
+    videoUrl: '/api/media/stream/show-1',
     timestamp: 'Just now',
     views: 79200,
     featuredTopic: 'BaaCoin Sovereign Mining Yield',
@@ -289,7 +290,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     fullQuote: '“I joined the Academy 3 weeks ago with zero blockchain coding background. The AI Tutor Dr. Chike Obi guided my smart contract fuzzing, and yesterday I won the Paystack verification security bounty on the platform!”',
     analysis: 'Chioma’s capstone auditor NFT certificate has been permanently inscribed on the decentralized ledger, qualifying her for automatic placement in top fintech engineering cohorts.',
     avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&auto=format&fit=crop&q=80',
-    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-young-woman-working-with-headphones-on-a-laptop-42994-large.mp4',
+    videoUrl: '/api/media/stream/vid-baa-intro',
     timestamp: '2h ago',
     views: 38900,
     featuredTopic: 'Learn-to-Own Bounty Victory',
@@ -307,7 +308,7 @@ export const BREAKING_NEWS_ITEMS: NewsItem[] = [
     fullQuote: '“AI is not just about language or code — it is the ultimate tool for accelerating the scientific method itself. We are entering an era of automated scientific discovery that will compress a century of biology into five years.”',
     analysis: 'DeepMind’s recent breakthroughs in structural biology highlight how algorithmic synthesis can solve critical human health and environmental sustainability challenges.',
     avatarUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&auto=format&fit=crop&q=80',
-    videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-digital-circuit-board-with-glowing-lines-41443-large.mp4',
+    videoUrl: '/api/media/stream/vid-uadc-universe',
     timestamp: '3h ago',
     views: 29400,
     featuredTopic: 'Scientific Generative AI',
@@ -869,37 +870,25 @@ export const BaaLiveNewsHeader: React.FC<BaaLiveNewsHeaderProps> = ({ onNavigate
             </div>
 
             {/* Video Broadcast & Animated Anchor Area */}
-            <div className="relative bg-black aspect-video w-full overflow-hidden border-b border-zinc-800 flex items-center justify-center">
-              {/* If video URL available, play loop, else animated soundwave studio */}
+            <div className="bg-black border-b border-zinc-800">
               {selectedStory.videoUrl ? (
-                <video
+                <UniversalVideoPlayer
                   src={selectedStory.videoUrl}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  className="w-full h-full object-cover opacity-85"
+                  title={selectedStory.headline}
+                  subtitle={selectedStory.featuredTopic}
+                  isLive={selectedStory.category === 'AI TV Live'}
+                  autoPlay={true}
+                  compact={true}
                 />
               ) : (
-                <div className="flex flex-col items-center justify-center gap-3">
+                <div className="aspect-video flex flex-col items-center justify-center gap-3">
                   <Tv className="w-12 h-12 text-[#FFD700] animate-pulse" />
-                  <span className="text-xs font-mono text-zinc-400">BAA AI Television Live Satellite Link</span>
+                  <span className="text-xs font-mono text-zinc-400">BAA AI Television Live Wire</span>
                 </div>
               )}
 
-              {/* Broadcast Live Overlays */}
-              <div className="absolute top-3 left-3 flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-md bg-red-600 text-white font-mono text-[10px] font-bold flex items-center gap-1.5 shadow-lg">
-                  <span className="w-2 h-2 rounded-full bg-white animate-ping" />
-                  LIVE BROADCAST
-                </span>
-                <span className="px-2 py-1 rounded-md bg-black/70 backdrop-blur text-white font-mono text-[10px] border border-zinc-700">
-                  {selectedStory.featuredTopic}
-                </span>
-              </div>
-
-              {/* AI Voice Narration Overlay Bar */}
-              <div className="absolute bottom-3 inset-x-3 p-3 rounded-2xl bg-black/85 backdrop-blur-md border border-zinc-700/80 flex items-center justify-between gap-3">
+              {/* AI Voice Narration Bar */}
+              <div className="p-3 bg-zinc-950/95 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <button
                     onClick={() => handleToggleSpeech(selectedStory)}

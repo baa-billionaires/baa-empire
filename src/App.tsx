@@ -327,18 +327,22 @@ function AppContent() {
         return;
       }
       if (window.location.pathname === '/expoverse-exhibitor') {
+        setSelectedProgrammeSlug(undefined);
         navigateTo('expoverse-exhibitor');
         return;
       }
       if (window.location.pathname === '/expoverse-events') {
+        setSelectedProgrammeSlug(undefined);
         navigateTo('expoverse-events');
         return;
       }
       if (window.location.pathname === '/expoverse-sponsors') {
+        setSelectedProgrammeSlug(undefined);
         navigateTo('expoverse-sponsors');
         return;
       }
       if (window.location.pathname === '/expoverse-owner') {
+        setSelectedProgrammeSlug(undefined);
         navigateTo('expoverse-owner');
         return;
       }
@@ -417,7 +421,9 @@ function AppContent() {
   }, [navigateTo]);
 
   const handleNav = (page: string) => {
-    if (page === 'expoverse-programmes') {
+    if (page !== 'expoverse-programmes') {
+      setSelectedProgrammeSlug(undefined);
+    } else {
       setSelectedProgrammeSlug(undefined);
     }
     navigateTo(page);
@@ -592,7 +598,7 @@ function AppContent() {
                 ? 'sponsors'
                 : 'entrance'
             }
-            initialProgrammeSlug={selectedProgrammeSlug}
+            initialProgrammeSlug={currentPage === 'expoverse-programmes' ? selectedProgrammeSlug : undefined}
             onNavigateEcosystem={handleNav}
           />
         )}

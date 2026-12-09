@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Bot,
@@ -23,7 +23,11 @@ import {
   Users
 } from 'lucide-react';
 import { useEcosystem } from '../../context/EcosystemContext';
-import { GLOBAL_EVENT_CATEGORIES } from '../../data/expoverseCatalog';
+import {
+  DEFAULT_EXHIBITOR_PACKAGES,
+  EXHIBITION_CITIES,
+  GLOBAL_EVENT_CATEGORIES
+} from '../../data/expoverseCatalog';
 import { ExpoverseNavBar, type ExpoverseTab } from '../../components/expoverse/ExpoverseNavBar';
 import { ExpoverseMediaFrame } from '../../components/expoverse/ExpoverseVisualScene';
 import {
@@ -90,8 +94,26 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
   const [selectedBooth, setSelectedBooth] = useState<ExhibitionBooth | null>(null);
   const [selectedProgramme, setSelectedProgramme] = useState<GlobalExhibitionProgramme | null>(null);
 
-  // Exhibitor session token kept strictly in React memory
-  const [exhibitorToken, setExhibitorToken] = useState<string | null>(null);
+  // Exhibitor session token kept in browser sessionStorage (cleared on sign-out)
+  const [exhibitorToken, setExhibitorTokenState] = useState<string | null>(() => {
+    try {
+      return window.sessionStorage.getItem('baa_expoverse_exhibitor_token');
+    } catch {
+      return null;
+    }
+  });
+  const setExhibitorToken = useCallback((token: string | null) => {
+    setExhibitorTokenState(token);
+    try {
+      if (token) {
+        window.sessionStorage.setItem('baa_expoverse_exhibitor_token', token);
+      } else {
+        window.sessionStorage.removeItem('baa_expoverse_exhibitor_token');
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   // Welcome & Booth Ambassador Q&A
   const [ambLang, setAmbLang] = useState('English');
@@ -219,17 +241,24 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
     }
   }, []);
 
+  const openProgrammeRef = useRef(openProgramme);
+  const openCityRef = useRef(openCity);
+  const openBoothRef = useRef(openBooth);
+  openProgrammeRef.current = openProgramme;
+  openCityRef.current = openCity;
+  openBoothRef.current = openBooth;
+
   useEffect(() => {
     if (initialProgrammeSlug) {
-      openProgramme(initialProgrammeSlug, false);
+      openProgrammeRef.current(initialProgrammeSlug, false);
     } else if (initialCitySlug) {
-      openCity(initialCitySlug);
+      openCityRef.current(initialCitySlug);
     } else if (initialBoothSlug) {
-      openBooth(initialBoothSlug);
+      openBoothRef.current(initialBoothSlug);
     } else {
       setActiveTab(initialTab);
     }
-  }, [initialProgrammeSlug, initialCitySlug, initialBoothSlug, initialTab, openProgramme, openCity, openBooth]);
+  }, [initialProgrammeSlug, initialCitySlug, initialBoothSlug, initialTab]);
 
   const handleAskAmbassador = async (e: React.FormEvent, boothId?: string) => {
     e.preventDefault();
@@ -428,7 +457,25 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
     return all.filter((ev) => ev.categoryName === eventCatFilter);
   }, [overview?.events, eventCatFilter]);
 
-  if (loading && !overview) {
+  const selectExpoverseTab = useCallback((t: ExpoverseTab) => {
+    setActiveTab(t);
+    if (t === 'programmes') {
+      window.location.hash = 'expoverse-programmes';
+    } else if (t === 'exhibitor') {
+      window.location.hash = 'expoverse-exhibitor';
+    } else if (t === 'cities') {
+      window.location.hash = 'expoverse-cities';
+    } else if (t === 'events') {
+      window.location.hash = 'expoverse-events';
+    } else if (t === 'sponsors') {
+      window.location.hash = 'expoverse-sponsors';
+    } else if (t === 'entrance') {
+      window.location.hash = 'expoverse';
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  if (loading && !overview && activeTab !== 'exhibitor') {
     return (
       <div className="min-h-[70vh] bg-[#07090F] flex items-center justify-center">
         <div className="text-xs font-mono uppercase tracking-widest text-slate-400">
@@ -438,7 +485,7 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
     );
   }
 
-  const cities = overview?.cities || [];
+  const cities = overview?.cities || EXHIBITION_CITIES;
   const stories = overview?.visualStories || [];
   const visibleStories = showAllStories ? stories : stories.slice(0, 6);
 
@@ -446,13 +493,7 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
     <div className="min-h-screen bg-[#07090F] text-slate-100">
       <ExpoverseNavBar
         activeTab={activeTab}
-        onSelectTab={(t) => {
-          setActiveTab(t);
-          if (t === 'programmes') {
-            window.location.hash = 'expoverse-programmes';
-          }
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
+        onSelectTab={selectExpoverseTab}
         isAdmin={isAdmin}
         onOpenOwnerCommand={() => onNavigateEcosystem('expoverse-owner')}
         onBackHome={() => onNavigateEcosystem('home')}
@@ -1558,14 +1599,18 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
       {/* ================================================================= */}
       {/* TAB: EXHIBITOR PORTAL                                             */}
       {/* ================================================================= */}
-      {activeTab === 'exhibitor' && overview && (
+      {activeTab === 'exhibitor' && (
         <ExpoverseExhibitorPortal
-          cities={overview.cities}
-          packages={overview.packages}
-          paystackConfigured={overview.paystackConfigured}
+          cities={cities}
+          packages={overview?.packages || DEFAULT_EXHIBITOR_PACKAGES}
+          publishedBooths={overview?.booths || []}
+          programmesCount={overview?.stats?.programmesCount ?? 24}
+          paystackConfigured={Boolean(overview?.paystackConfigured)}
+          geminiConfigured={Boolean(overview?.geminiConfigured)}
           exhibitorToken={exhibitorToken}
           onSetExhibitorToken={setExhibitorToken}
           onOpenBooth={openBooth}
+          onNavigateTab={selectExpoverseTab}
           onRefreshUniverse={fetchOverview}
         />
       )}

@@ -73,6 +73,16 @@ export const ALL_PAGES: PageMetadata[] = [
     iconName: 'Globe'
   },
   {
+    id: 'expoverse-programmes',
+    title: 'BAA Global Exhibitions & World Innovation Summits (24 Programmes)',
+    shortTitle: '24 Global Summits',
+    category: 'ai_autonomous',
+    categoryLabel: 'Global Exhibition Universe',
+    description: '24 official International Exhibition & Summit Programmes with dedicated landing views, preview zones & waitlist intake.',
+    iconName: 'Globe',
+    badge: '24 SUMMITS'
+  },
+  {
     id: 'expoverse-exhibitor',
     title: 'BAA EXPOVERSE — Exhibitor Portal & BOOTH FORGE',
     shortTitle: 'Exhibitor Portal',
@@ -795,6 +805,7 @@ export const NavigationProvider: React.FC<{
     if (page === 'children-discovery' || page === 'kids-ai' || page === 'children-ai') targetPage = 'children-ai';
     if (page === 'future-tech-academy' || page === 'certification-academy' || page === 'future-academy') targetPage = 'future-academy';
     if (page === 'expo' || page === 'expoverse-universe' || page === 'expoverse') targetPage = 'expoverse';
+    if (page === 'global-summits' || page === 'global-exhibitions' || page === 'expoverse-programmes') targetPage = 'expoverse-programmes';
     if (targetPage === currentPage) return;
 
     setCurrentPage(targetPage);

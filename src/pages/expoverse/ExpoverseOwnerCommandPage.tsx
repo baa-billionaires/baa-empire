@@ -8,8 +8,11 @@ import {
   CheckCircle2,
   Coins,
   FileCheck2,
+  Globe2,
+  Lock,
   PauseCircle,
   PlayCircle,
+  PlusCircle,
   RefreshCw,
   ShieldCheck,
   Sliders,
@@ -25,12 +28,19 @@ import type {
   ExhibitorProfile,
   ExpoverseAuditLog,
   ExpoversePaymentRecord,
+  GlobalExhibitionProgramme,
+  GlobalProgrammeStatus,
   LegionId,
   LegionTaskRecord,
+  ProgrammeInterestSubmission,
   SponsorshipProposal,
   SponsorshipTier
 } from '../../types/expoverse';
 import { GLOBAL_EVENT_CATEGORIES } from '../../data/expoverseCatalog';
+import {
+  PROGRAMME_INTEREST_LABELS,
+  PROGRAMME_STATUS_META
+} from '../../data/expoverseGlobalProgrammesCatalog';
 
 interface OwnerSnapshotResponse {
   exhibitors: ExhibitorProfile[];
@@ -43,6 +53,8 @@ interface OwnerSnapshotResponse {
   legionTasks: LegionTaskRecord[];
   payments: ExpoversePaymentRecord[];
   auditLogs: ExpoverseAuditLog[];
+  globalProgrammes: GlobalExhibitionProgramme[];
+  programmeInterestSubmissions: ProgrammeInterestSubmission[];
   revenueTotals: {
     verifiedPaymentsCount: number;
     verifiedRevenueNgn: number;
@@ -64,6 +76,7 @@ interface VitalisHealthResponse {
   brokenAssets: Array<{ storyId: string; title: string; assetPath: string }>;
   paystackConfigured: boolean;
   geminiConfigured: boolean;
+  commsConfigured?: boolean;
   aegisSummary: {
     connected: boolean;
     activeIncidents?: number;
@@ -78,10 +91,10 @@ interface ExpoverseOwnerCommandPageProps {
   onBack: () => void;
 }
 
-type OwnerTab = 'moderation' | 'legions' | 'pricing' | 'events_sponsors' | 'revenue_vitalis';
+type OwnerTab = 'moderation' | 'programmes' | 'legions' | 'pricing' | 'events_sponsors' | 'revenue_vitalis';
 
 export const ExpoverseOwnerCommandPage: React.FC<ExpoverseOwnerCommandPageProps> = ({ cities, onBack }) => {
-  const [activeTab, setActiveTab] = useState<OwnerTab>('moderation');
+  const [activeTab, setActiveTab] = useState<OwnerTab>('programmes');
   const [snapshot, setSnapshot] = useState<OwnerSnapshotResponse | null>(null);
   const [vitalis, setVitalis] = useState<VitalisHealthResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -101,6 +114,15 @@ export const ExpoverseOwnerCommandPage: React.FC<ExpoverseOwnerCommandPageProps>
   const [evtTimezone, setEvtTimezone] = useState('Africa/Lagos (WAT)');
   const [evtCapacity, setEvtCapacity] = useState('300');
   const [evtDescription, setEvtDescription] = useState('');
+
+  // Dynamic Create New Exhibition Programme form
+  const [newProgTitle, setNewProgTitle] = useState('');
+  const [newProgCategory, setNewProgCategory] = useState('');
+  const [newProgShort, setNewProgShort] = useState('');
+  const [newProgFull, setNewProgFull] = useState('');
+  const [newProgCity, setNewProgCity] = useState(cities[0]?.id || 'ai-innovation');
+  const [newProgBanner, setNewProgBanner] = useState('');
+  const [progBannerEdits, setProgBannerEdits] = useState<Record<string, string>>({});
 
   const loadOwnerData = useCallback(async () => {
     setLoading(true);
@@ -265,6 +287,92 @@ export const ExpoverseOwnerCommandPage: React.FC<ExpoverseOwnerCommandPageProps>
     }
   };
 
+  const handleUpdateProgramme = async (
+    progId: string,
+    patch: { status?: GlobalProgrammeStatus; commercialActivationEnabled?: boolean; bannerUrl?: string }
+  ) => {
+    const resp = await fetch(`/api/expoverse/owner/programmes/${encodeURIComponent(progId)}`, {
+      method: 'PATCH',
+      headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(patch)
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      setNotice(data.error || 'Could not update programme.');
+      return;
+    }
+    setNotice(`Updated "${data.programme.title}" (${PROGRAMME_STATUS_META[data.programme.status as GlobalProgrammeStatus].label}).`);
+    await loadOwnerData();
+  };
+
+  const handleRunProgrammeAgent = async (progId: string) => {
+    const resp = await fetch(`/api/expoverse/owner/programmes/${encodeURIComponent(progId)}/agent-plan`, {
+      method: 'POST',
+      headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({})
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      setNotice(data.error || 'Programme agent could not execute.');
+      return;
+    }
+    setNotice(data.message || 'Programme Intelligence Agent logged a proposal awaiting Owner approval.');
+    await loadOwnerData();
+  };
+
+  const handleDecideInterest = async (submissionId: string, status: 'under_review' | 'approved' | 'declined') => {
+    const resp = await fetch(`/api/expoverse/owner/programme-interest/${encodeURIComponent(submissionId)}`, {
+      method: 'PATCH',
+      headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ status })
+    });
+    if (resp.ok) {
+      setNotice(`Interest submission marked ${status}.`);
+      await loadOwnerData();
+    }
+  };
+
+  const handleCreateProgramme = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const resp = await fetch('/api/expoverse/owner/programmes', {
+      method: 'POST',
+      headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        title: newProgTitle,
+        category: newProgCategory,
+        shortDescription: newProgShort,
+        fullDescription: newProgFull,
+        connectedCityIds: [newProgCity],
+        bannerUrl: newProgBanner
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      setNotice(data.error || 'Could not create exhibition programme.');
+      return;
+    }
+    setNewProgTitle('');
+    setNewProgCategory('');
+    setNewProgShort('');
+    setNewProgFull('');
+    setNewProgBanner('');
+    setNotice(`Created Programme #${data.programme.programmeNumber}: ${data.programme.title} (Coming Soon).`);
+    await loadOwnerData();
+  };
+
+  const handleManualBackup = async () => {
+    const resp = await fetch('/api/expoverse/owner/backup', {
+      method: 'POST',
+      headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' })
+    });
+    const data = await resp.json();
+    if (resp.ok) {
+      setNotice(`SQLite hot backup saved: ${data.backupPath}`);
+    } else {
+      setNotice(data.error || 'Backup creation failed.');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#07090F] text-slate-100 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-8">
@@ -348,6 +456,7 @@ export const ExpoverseOwnerCommandPage: React.FC<ExpoverseOwnerCommandPageProps>
         {/* Sub-Navigation */}
         <div className="flex flex-wrap gap-2 border-b border-[#1E273B] pb-3">
           {[
+            { id: 'programmes' as OwnerTab, label: `Global Programmes (${snapshot?.globalProgrammes?.length || 24})`, icon: Globe2 },
             { id: 'moderation' as OwnerTab, label: 'Booth Moderation & Exhibitors', icon: FileCheck2 },
             { id: 'legions' as OwnerTab, label: '15 AI Legions & Approvals', icon: Bot },
             { id: 'pricing' as OwnerTab, label: 'Package Pricing & Currency', icon: Sliders },
@@ -372,6 +481,319 @@ export const ExpoverseOwnerCommandPage: React.FC<ExpoverseOwnerCommandPageProps>
             );
           })}
         </div>
+
+        {/* TAB 0: 24+ GLOBAL EXHIBITION PROGRAMMES & WAITLIST GOVERNANCE */}
+        {activeTab === 'programmes' && snapshot && (
+          <div className="space-y-8">
+            {/* Summary Metrics */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="p-4 rounded-xl bg-[#0E131F] border border-[#1E273B]">
+                <div className="text-[11px] font-mono text-slate-400">TOTAL GLOBAL PROGRAMMES</div>
+                <div className="text-xl font-mono font-bold text-[#FFD700] tabular-nums mt-1">
+                  {(snapshot.globalProgrammes || []).length}
+                </div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#0E131F] border border-[#1E273B]">
+                <div className="text-[11px] font-mono text-slate-400">BANNERS GENERATED / PENDING</div>
+                <div className="text-xl font-mono font-bold text-white tabular-nums mt-1">
+                  {(snapshot.globalProgrammes || []).filter((p) => p.bannerAssetStatus !== 'architectural_preview_pending_render').length}{' '}
+                  /{' '}
+                  {(snapshot.globalProgrammes || []).filter((p) => p.bannerAssetStatus === 'architectural_preview_pending_render').length}
+                </div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#0E131F] border border-[#1E273B]">
+                <div className="text-[11px] font-mono text-slate-400">TOTAL WAITLIST &amp; INTEREST</div>
+                <div className="text-xl font-mono font-bold text-[#38BDF8] tabular-nums mt-1">
+                  {(snapshot.programmeInterestSubmissions || []).length}
+                </div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#0E131F] border border-[#1E273B]">
+                <div className="text-[11px] font-mono text-slate-400">PENDING REVIEW SUBMISSIONS</div>
+                <div className="text-xl font-mono font-bold text-emerald-400 tabular-nums mt-1">
+                  {(snapshot.programmeInterestSubmissions || []).filter((s) => s.status === 'recorded' || s.status === 'under_review').length}
+                </div>
+              </div>
+            </div>
+
+            {/* Create Additional Programme Form (No Source Code Changes Needed) */}
+            <div className="p-5 rounded-xl bg-[#0E131F] border border-[#1E273B] space-y-4">
+              <div className="flex items-center gap-2">
+                <PlusCircle className="w-4 h-4 text-[#FFD700]" />
+                <h2 className="text-base font-heading font-bold text-white">
+                  Create New International Exhibition or Summit Programme
+                </h2>
+              </div>
+              <form onSubmit={handleCreateProgramme} className="space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Official Programme Title *"
+                    value={newProgTitle}
+                    onChange={(e) => setNewProgTitle(e.target.value)}
+                    className="px-3 py-2 rounded-lg bg-[#07090F] border border-[#243047] text-xs text-white"
+                  />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Sector Category (e.g. Robotics / Health) *"
+                    value={newProgCategory}
+                    onChange={(e) => setNewProgCategory(e.target.value)}
+                    className="px-3 py-2 rounded-lg bg-[#07090F] border border-[#243047] text-xs text-white"
+                  />
+                  <select
+                    value={newProgCity}
+                    onChange={(e) => setNewProgCity(e.target.value as typeof newProgCity)}
+                    className="px-3 py-2 rounded-lg bg-[#07090F] border border-[#243047] text-xs text-white"
+                  >
+                    {cities.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        Connect City: {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Short Card Summary *"
+                    value={newProgShort}
+                    onChange={(e) => setNewProgShort(e.target.value)}
+                    className="px-3 py-2 rounded-lg bg-[#07090F] border border-[#243047] text-xs text-white"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Optional Banner Image URL (/assets/... or https://...)"
+                    value={newProgBanner}
+                    onChange={(e) => setNewProgBanner(e.target.value)}
+                    className="px-3 py-2 rounded-lg bg-[#07090F] border border-[#243047] text-xs text-white"
+                  />
+                </div>
+                <textarea
+                  required
+                  rows={2}
+                  placeholder="Full Official Programme Overview *"
+                  value={newProgFull}
+                  onChange={(e) => setNewProgFull(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-[#07090F] border border-[#243047] text-xs text-white"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-[#FFD700] text-[#07090F] font-bold text-xs cursor-pointer"
+                >
+                  Create Programme (Starts Coming Soon)
+                </button>
+              </form>
+            </div>
+
+            {/* 24+ Programmes Lifecycle & Commercial Gate Controls */}
+            <div className="space-y-4">
+              <h2 className="text-lg font-heading font-bold text-white">
+                Manage Lifecycle, Banners &amp; Commercial Readiness ({(snapshot.globalProgrammes || []).length} Programmes)
+              </h2>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {(snapshot.globalProgrammes || []).map((prog) => {
+                  const stMeta = PROGRAMME_STATUS_META[prog.status] || PROGRAMME_STATUS_META.coming_soon;
+                  const counts = prog.interestCounts;
+                  const bannerInput = progBannerEdits[prog.id] !== undefined ? progBannerEdits[prog.id] : prog.bannerUrl;
+
+                  return (
+                    <div key={prog.id} className="p-4 rounded-xl bg-[#0E131F] border border-[#1E273B] space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                        <span className="text-slate-400">
+                          PROGRAMME {String(prog.programmeNumber).padStart(2, '0')} ·{' '}
+                          {prog.bannerAssetStatus === 'generated'
+                            ? 'BANNER READY'
+                            : prog.bannerAssetStatus === 'custom_uploaded'
+                            ? 'OWNER BANNER'
+                            : 'SVG ARCHITECTURAL PREVIEW'}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded border font-bold ${stMeta.toneClass}`}>
+                          {stMeta.badgeText}
+                        </span>
+                      </div>
+
+                      <div>
+                        <h3 className="text-sm font-heading font-bold text-white">{prog.title}</h3>
+                        <p className="text-[11px] text-[#38BDF8]">{prog.category}</p>
+                      </div>
+
+                      {/* Real DB Interest Breakdown */}
+                      <div className="grid grid-cols-4 gap-2 p-2.5 rounded-lg bg-[#07090F] border border-[#1E273B] text-[11px] font-mono tabular-nums">
+                        <div>
+                          <span className="text-slate-400 block">Total</span>
+                          <span className="text-white font-bold">{counts?.total || 0}</span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block">Notify</span>
+                          <span className="text-[#FFD700] font-bold">{counts?.notifyCount || 0}</span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block">Exhibitors</span>
+                          <span className="text-[#38BDF8] font-bold">{counts?.exhibitorCount || 0}</span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block">Spon / Inst</span>
+                          <span className="text-emerald-400 font-bold">
+                            {(counts?.sponsorCount || 0) + (counts?.institutionalCount || 0)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Lifecycle Status + Commercial Activation */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-mono text-slate-400 mb-1">OFFICIAL STATUS</label>
+                          <select
+                            value={prog.status}
+                            onChange={(e) =>
+                              handleUpdateProgramme(prog.id, { status: e.target.value as GlobalProgrammeStatus })
+                            }
+                            className="w-full px-2.5 py-1.5 rounded bg-[#07090F] border border-[#243047] text-xs text-white"
+                          >
+                            {(Object.keys(PROGRAMME_STATUS_META) as GlobalProgrammeStatus[]).map((st) => (
+                              <option key={st} value={st}>
+                                {PROGRAMME_STATUS_META[st].label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="flex flex-col justify-end">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleUpdateProgramme(prog.id, {
+                                commercialActivationEnabled: !prog.commercialActivationEnabled
+                              })
+                            }
+                            className={`w-full px-3 py-1.5 rounded border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+                              prog.commercialActivationEnabled
+                                ? 'bg-emerald-500 text-[#07090F] border-emerald-400'
+                                : 'bg-[#07090F] text-amber-300 border-[#243047]'
+                            }`}
+                          >
+                            <Lock className="w-3.5 h-3.5" />
+                            <span>
+                              {prog.commercialActivationEnabled
+                                ? 'Commercial Pathways: Active'
+                                : 'Commercial Locked (Enable Only When Open)'}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Banner Override + Autonomous Programme Agent */}
+                      <div className="flex flex-wrap gap-2">
+                        <input
+                          type="text"
+                          value={bannerInput}
+                          onChange={(e) =>
+                            setProgBannerEdits((prev) => ({ ...prev, [prog.id]: e.target.value }))
+                          }
+                          placeholder="/assets/expoverse/programmes/..."
+                          className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded bg-[#07090F] border border-[#243047] text-[11px] text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateProgramme(prog.id, { bannerUrl: bannerInput })}
+                          className="px-3 py-1.5 rounded bg-[#07090F] border border-[#243047] hover:border-[#38BDF8] text-xs text-white font-semibold cursor-pointer"
+                        >
+                          Save Banner
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRunProgrammeAgent(prog.id)}
+                          className="px-3 py-1.5 rounded bg-[#38BDF8] text-[#07090F] text-xs font-bold cursor-pointer"
+                        >
+                          Run AI Agent Plan
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Waitlist, Exhibitor, Sponsor, Speaker & Topic Submissions Review Queue */}
+            <div className="space-y-4">
+              <h2 className="text-lg font-heading font-bold text-white">
+                Recorded Programme Interest, Exhibitor &amp; Proposal Submissions (
+                {(snapshot.programmeInterestSubmissions || []).length})
+              </h2>
+
+              {(snapshot.programmeInterestSubmissions || []).length === 0 ? (
+                <p className="text-xs text-slate-400 p-4 rounded-xl bg-[#0E131F] border border-[#1E273B]">
+                  Zero submissions recorded yet. Public registrations submitted on any programme landing page will appear here immediately.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {(snapshot.programmeInterestSubmissions || []).map((sub) => (
+                    <div key={sub.id} className="p-4 rounded-xl bg-[#0E131F] border border-[#1E273B] space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                        <span className="text-[#FFD700] font-bold">
+                          {PROGRAMME_INTEREST_LABELS[sub.interestType]?.title || sub.interestType}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className={sub.confirmationSent ? 'text-emerald-400' : 'text-amber-300'}>
+                            {sub.confirmationSent ? 'EMAIL SENT' : 'DB SAVED · NO EMAIL DISPATCH'}
+                          </span>
+                          <span className="text-slate-300 uppercase">[{sub.status}]</span>
+                        </div>
+                      </div>
+
+                      <div className="text-sm font-bold text-white">
+                        {sub.programmeTitle} — {sub.fullName} ({sub.email})
+                      </div>
+
+                      {(sub.organization || sub.country || sub.roleTitle) && (
+                        <div className="text-xs text-slate-400">
+                          {sub.organization || 'Independent'} · {sub.roleTitle || 'Applicant'} · {sub.country || 'Global'}
+                        </div>
+                      )}
+
+                      {(sub.proposalTitle || sub.notes) && (
+                        <div className="p-2.5 rounded bg-[#07090F] border border-[#1E273B] text-xs text-slate-200 space-y-1">
+                          {sub.proposalTitle && <div className="font-semibold text-[#38BDF8]">{sub.proposalTitle}</div>}
+                          {sub.notes && <p>{sub.notes}</p>}
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <span className="text-[11px] font-mono text-slate-500">{sub.confirmationProviderNote}</span>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleDecideInterest(sub.id, 'under_review')}
+                            className="px-2.5 py-1 rounded bg-[#07090F] border border-[#243047] text-xs text-slate-200 cursor-pointer"
+                          >
+                            Under Review
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDecideInterest(sub.id, 'approved')}
+                            className="px-2.5 py-1 rounded bg-emerald-500 text-[#07090F] text-xs font-bold cursor-pointer"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDecideInterest(sub.id, 'declined')}
+                            className="px-2.5 py-1 rounded bg-red-900/70 text-red-200 text-xs font-bold cursor-pointer"
+                          >
+                            Decline
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* TAB 1: MODERATION */}
         {activeTab === 'moderation' && snapshot && (
@@ -848,6 +1270,19 @@ export const ExpoverseOwnerCommandPage: React.FC<ExpoverseOwnerCommandPageProps>
                     <span>Broken assets detected: {vitalis.brokenAssets.map((b) => b.assetPath).join(', ')}</span>
                   </div>
                 )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1E273B] text-xs">
+                  <span className="text-slate-400">
+                    Outbound Email (RESEND_API_KEY): {vitalis.commsConfigured ? 'Configured' : 'Not Configured (Registry Only)'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleManualBackup}
+                    className="px-3.5 py-1.5 rounded-lg bg-[#FFD700] text-[#07090F] font-bold cursor-pointer"
+                  >
+                    Create Hot SQLite Backup
+                  </button>
+                </div>
               </div>
             )}
 

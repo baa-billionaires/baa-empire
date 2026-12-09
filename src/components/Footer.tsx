@@ -132,6 +132,11 @@ export const Footer: React.FC<FooterProps> = ({ setCurrentPage, openAdminModal }
                 </button>
               </li>
               <li>
+                <button onClick={() => setCurrentPage('expoverse-programmes')} className="hover:text-white text-[#38BDF8] font-semibold transition">
+                  24 Global Exhibitions &amp; Summits
+                </button>
+              </li>
+              <li>
                 <button onClick={() => setCurrentPage('expoverse-exhibitor')} className="hover:text-white transition">
                   Exhibitor Portal &amp; Booth Forge
                 </button>

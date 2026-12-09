@@ -116,6 +116,7 @@ function AppContent() {
   const [selectedCourseId, setSelectedCourseId] = useState<string>('course-1');
   const [selectedTutorId, setSelectedTutorId] = useState<string>('tutor-1');
   const [selectedShowId, setSelectedShowId] = useState<string>('show-1');
+  const [selectedProgrammeSlug, setSelectedProgrammeSlug] = useState<string | undefined>(undefined);
   const [selectedCertificate, setSelectedCertificate] = useState<CertificateNFT | null>(null);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
 
@@ -310,7 +311,19 @@ function AppContent() {
         return;
       }
       if (window.location.pathname === '/expoverse-cities') {
+        setSelectedProgrammeSlug(undefined);
         navigateTo('expoverse-cities');
+        return;
+      }
+      if (window.location.pathname === '/expoverse-programmes') {
+        setSelectedProgrammeSlug(undefined);
+        navigateTo('expoverse-programmes');
+        return;
+      }
+      if (window.location.pathname.startsWith('/expoverse-programmes/')) {
+        const slug = window.location.pathname.replace('/expoverse-programmes/', '').replace(/\/+$/, '');
+        setSelectedProgrammeSlug(slug || undefined);
+        navigateTo('expoverse-programmes');
         return;
       }
       if (window.location.pathname === '/expoverse-exhibitor') {
@@ -344,6 +357,10 @@ function AppContent() {
         } else if (hash.startsWith('show/')) {
           setSelectedShowId(hash.replace('show/', ''));
           navigateTo('tv-watch');
+        } else if (hash.startsWith('expoverse-programmes/')) {
+          const slug = hash.replace('expoverse-programmes/', '').replace(/\/+$/, '');
+          setSelectedProgrammeSlug(slug || undefined);
+          navigateTo('expoverse-programmes');
         } else if (hash === 'admin') {
           navigateTo('admin');
         } else if (hash === 'aegis-nexus') {
@@ -385,8 +402,9 @@ function AppContent() {
           'news-centre', 'banner-spotlight-admin', 'explainer-studio', 'explainer-admin',
           'nyaie', 'youth-ai', 'africa-youth-ai', 'intl-youth-ai', 'children-ai',
           'future-academy', 'future-tech-academy', 'certification-academy',
-          'expoverse', 'expo', 'expoverse-cities', 'expoverse-exhibitor', 'expoverse-events', 'expoverse-sponsors', 'expoverse-owner'
+          'expoverse', 'expo', 'expoverse-cities', 'expoverse-programmes', 'expoverse-exhibitor', 'expoverse-events', 'expoverse-sponsors', 'expoverse-owner'
         ].includes(hash)) {
+          if (hash === 'expoverse-programmes') setSelectedProgrammeSlug(undefined);
           navigateTo(hash === 'library' ? 'ebooks' : (hash === 'mafia' ? 'growth-mafia' : (hash === 'aurum' ? 'aurum-colony' : (hash === 'mind-hive' ? 'genesis' : (hash === 'v22' ? 'mindhive-v22' : (hash === 'nova' ? 'nova-protocol' : (hash === 'm2m' ? 'm2m-ore' : (hash === 'leads' ? 'leads-dashboard' : (hash === 'growth-os' ? 'growth-intelligence' : (hash === 'youth-ai' ? 'nyaie' : ((hash === 'future-tech-academy' || hash === 'certification-academy') ? 'future-academy' : (hash === 'expo' ? 'expoverse' : hash))))))))))));
         }
       }
@@ -399,6 +417,9 @@ function AppContent() {
   }, [navigateTo]);
 
   const handleNav = (page: string) => {
+    if (page === 'expoverse-programmes') {
+      setSelectedProgrammeSlug(undefined);
+    }
     navigateTo(page);
     window.location.hash = page;
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -553,6 +574,7 @@ function AppContent() {
 
         {(currentPage === 'expoverse' ||
           currentPage === 'expoverse-cities' ||
+          currentPage === 'expoverse-programmes' ||
           currentPage === 'expoverse-exhibitor' ||
           currentPage === 'expoverse-events' ||
           currentPage === 'expoverse-sponsors') && (
@@ -560,6 +582,8 @@ function AppContent() {
             initialTab={
               currentPage === 'expoverse-cities'
                 ? 'cities'
+                : currentPage === 'expoverse-programmes'
+                ? 'programmes'
                 : currentPage === 'expoverse-exhibitor'
                 ? 'exhibitor'
                 : currentPage === 'expoverse-events'
@@ -568,6 +592,7 @@ function AppContent() {
                 ? 'sponsors'
                 : 'entrance'
             }
+            initialProgrammeSlug={selectedProgrammeSlug}
             onNavigateEcosystem={handleNav}
           />
         )}

@@ -8,6 +8,7 @@ import {
   listEvents,
   listLegions,
   listPackages,
+  listProgrammeInterestSubmissions,
   listPublishedBooths,
   listSponsorships,
   recordLegionTask
@@ -16,9 +17,11 @@ import type {
   BoothAmbassadorConfig,
   CityCategoryId,
   ExhibitionBooth,
+  GlobalExhibitionProgramme,
   LegionId,
   LegionTaskRecord
 } from '../types/expoverse';
+import { PROGRAMME_STATUS_META } from '../data/expoverseGlobalProgrammesCatalog';
 
 function getGeminiClient(): GoogleGenAI | null {
   if (!isGeminiConfigured()) return null;
@@ -439,5 +442,230 @@ export async function executeOwnerLegionOperation(params: {
       approvalStatus === 'pending_owner'
         ? `${legion.codeName} logged a proposal requiring your approval.`
         : `${legion.codeName} executed task successfully.`
+  };
+}
+
+export async function runProgrammeAmbassadorChat(params: {
+  programme: GlobalExhibitionProgramme;
+  question: string;
+  language: string;
+}): Promise<{
+  reply: string;
+  aiProvider: 'gemini-4-hydrogen' | 'deterministic_catalog';
+  aiDisclosed: boolean;
+  humanEscalationAvailable: boolean;
+  escalationEmail: string;
+  fallbackReason?: string;
+}> {
+  const legions = listLegions();
+  const ambLegion = legions.find((l) => l.id === 'avatar-ambassador');
+  const polyLegion = legions.find((l) => l.id === 'polyglot');
+  const escalationEmail = 'autonomousagentscommerce@gmail.com';
+  const statusMeta = PROGRAMME_STATUS_META[params.programme.status];
+
+  if (ambLegion?.paused) {
+    return {
+      reply: `The AI Event Ambassador is currently paused by the Platform Owner. Please submit a waitlist or interest inquiry on this page, or contact ${escalationEmail} directly for human assistance.`,
+      aiProvider: 'deterministic_catalog',
+      aiDisclosed: true,
+      humanEscalationAvailable: true,
+      escalationEmail,
+      fallbackReason: 'AVATAR AMBASSADOR legion paused by owner.'
+    };
+  }
+
+  const targetLang = params.language?.trim() || 'English';
+  const connectedCityNames = listCities()
+    .filter((c) => params.programme.connectedCityIds.includes(c.id))
+    .map((c) => c.name)
+    .join(', ');
+
+  let aiProvider: 'gemini-4-hydrogen' | 'deterministic_catalog' = 'deterministic_catalog';
+  let fallbackReason: string | undefined;
+  let replyText = '';
+
+  const ai = getGeminiClient();
+  if (ai) {
+    try {
+      const langInstruction =
+        targetLang.toLowerCase() !== 'english' && !polyLegion?.paused
+          ? `Respond naturally in ${targetLang} using clear, accurate terminology.`
+          : 'Respond clearly in English.';
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: [
+          `You are the AI Event Ambassador for "${params.programme.title}" inside BAA EXPOVERSE (always clearly state you are an AI guide, not a human representative).`,
+          `Current Lifecycle Status: ${statusMeta.label}. Official Notice: ${params.programme.officialNotice}.`,
+          `Commercial Activation Enabled: ${params.programme.commercialActivationEnabled ? 'Yes (Owner enabled)' : 'No (Locked while Coming Soon / awaiting Owner activation)'}.`,
+          'STRICT NON-FABRICATION RULE: Never invent dates, host venues, speakers, sponsors, participating institutions, confirmed exhibitors, or ticket/booth pricing unless explicitly listed below. If asked about dates, pricing, or speakers while status is Coming Soon, state honestly that they are awaiting official Platform Owner activation and invite the visitor to register in the Waitlist & Interest Registry.',
+          langInstruction,
+          `Programme Category: ${params.programme.category}`,
+          `Overview: ${params.programme.fullDescription}`,
+          `Connected Permanent Exhibition Cities: ${connectedCityNames || 'BAA Global Enterprise'}`,
+          `Preview Zones: ${params.programme.previewZones.map((z) => `${z.title} (${z.focus})`).join('; ')}`,
+          `Global Deal Room Focus: ${params.programme.dealRoomFocus}`,
+          `Visitor question: ${params.question.trim()}`
+        ].join('\n\n')
+      });
+
+      const txt = (response.text || '').trim();
+      if (txt) {
+        replyText = txt;
+        aiProvider = 'gemini-4-hydrogen';
+      }
+    } catch (err) {
+      fallbackReason = err instanceof Error ? err.message : 'Gemini API unavailable; structured programme briefing used.';
+    }
+  } else {
+    fallbackReason = 'GEMINI_API_KEY not configured on server; deterministic AI Event Ambassador briefing active.';
+  }
+
+  if (!replyText) {
+    const zonesSummary = params.programme.previewZones.map((z) => z.title).join(', ');
+    replyText =
+      `[AI Event Ambassador · ${params.programme.title}] Current status: ${statusMeta.label}. ` +
+      `${params.programme.shortDescription} Connected exhibition pavilions include ${connectedCityNames || 'BAA EXPOVERSE Cities'}, ` +
+      `with planned demonstration zones covering ${zonesSummary || 'core sector showcases'}. ` +
+      `${
+        params.programme.commercialActivationEnabled
+          ? 'Commercial registration pathways are open per Owner configuration.'
+          : 'Confirmed dates, host venues, speaker rosters, and booth/sponsorship pricing are intentionally withheld until Platform Owner activation.'
+      } You can submit a Waitlist, Exhibitor, Sponsor, Speaker/Demo, Partnership, or Topic Proposal inquiry below, or contact our human desk at ${escalationEmail}.`;
+  }
+
+  recordLegionTask({
+    legionId: targetLang.toLowerCase() !== 'english' && !polyLegion?.paused ? 'polyglot' : 'avatar-ambassador',
+    actionType: 'programme_visitor_qa',
+    summary: `Answered visitor inquiry (${targetLang}) for programme "${params.programme.title}".`,
+    payload: {
+      programmeId: params.programme.id,
+      programmeSlug: params.programme.slug,
+      status: params.programme.status,
+      language: targetLang,
+      questionLength: params.question.length
+    },
+    approvalStatus: 'not_required',
+    aiProvider,
+    createdBy: 'visitor-session'
+  });
+
+  return {
+    reply: replyText,
+    aiProvider,
+    aiDisclosed: true,
+    humanEscalationAvailable: true,
+    escalationEmail,
+    fallbackReason
+  };
+}
+
+export async function runProgrammeIntelligenceAgent(params: {
+  programme: GlobalExhibitionProgramme;
+  actor: string;
+  focusArea?: string;
+}): Promise<{
+  task: LegionTaskRecord;
+  aiProvider: 'gemini-4-hydrogen' | 'deterministic_catalog';
+  blueprint: {
+    programmeId: string;
+    programmeTitle: string;
+    status: string;
+    recordedInterestCount: number;
+    pendingProposalsCount: number;
+    recommendedActions: string[];
+    requiresOwnerApproval: true;
+    externalMessagesDispatched: 0;
+  };
+  fallbackReason?: string;
+}> {
+  const legions = listLegions();
+  const sovereign = legions.find((l) => l.id === 'expo-sovereign');
+  if (sovereign?.paused) {
+    throw new Error(`LEGION_PAUSED:${sovereign.codeName}`);
+  }
+
+  const submissions = listProgrammeInterestSubmissions(params.programme.id);
+  const pendingCount = submissions.filter((s) => s.status === 'recorded' || s.status === 'under_review').length;
+  const exhibitorInterestCount = submissions.filter((s) => s.interestType === 'exhibitor_application').length;
+  const sponsorInterestCount = submissions.filter((s) => s.interestType === 'sponsor_interest').length;
+  const speakerDemoCount = submissions.filter((s) => s.interestType === 'speaker_demo_proposal').length;
+  const topicCount = submissions.filter((s) => s.interestType === 'topic_submission').length;
+
+  const statusMeta = PROGRAMME_STATUS_META[params.programme.status];
+  const recommendedActions: string[] = [
+    `Review ${pendingCount} queued submission(s) (${exhibitorInterestCount} exhibitor, ${sponsorInterestCount} sponsor, ${speakerDemoCount} speaker/demo, ${topicCount} topic proposals) in Owner Command.`,
+    params.programme.bannerAssetStatus === 'architectural_preview_pending_render'
+      ? 'Optional: Upload or assign a bespoke high-resolution 16:9 programme banner to replace the current architectural vector scene.'
+      : 'Verify assigned 16:9 programme banner asset readiness before public campaign announcement.',
+    params.programme.status === 'coming_soon'
+      ? 'Keep commercial pricing locked until Platform Owner sets confirmed dates, venue, and transitions status to Registration Open or Exhibitor Applications Open.'
+      : `Coordinate ${params.programme.connectedCityIds.length} connected Exhibition Cities and Global Deal Room tracks for ${statusMeta.label}.`
+  ];
+
+  let summary =
+    `Launch readiness dossier prepared for "${params.programme.title}" (${statusMeta.label}). ` +
+    `Audited ${submissions.length} real waitlist/interest record(s) (${pendingCount} awaiting review). ` +
+    `Zero external emails or commitments dispatched; awaiting Platform Owner approval.`;
+  let aiProvider: 'gemini-4-hydrogen' | 'deterministic_catalog' = 'deterministic_catalog';
+  let fallbackReason: string | undefined;
+
+  const ai = getGeminiClient();
+  if (ai) {
+    try {
+      const resp = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: [
+          'You are EXPO SOVEREIGN preparing an internal Owner-only programme launch readiness summary.',
+          'Never invent speakers, dates, venues, sponsors, or metrics beyond the exact database counts supplied.',
+          `Programme: ${params.programme.title} (${statusMeta.label})`,
+          `Category: ${params.programme.category}`,
+          `Focus Area: ${params.focusArea || 'Full programme activation readiness'}`,
+          `Database Counts: ${submissions.length} total submissions (${pendingCount} pending review, ${exhibitorInterestCount} exhibitor, ${sponsorInterestCount} sponsor, ${speakerDemoCount} speaker/demo, ${topicCount} topics).`,
+          'Write 2 concise, factual operational sentences recommending Owner review steps.'
+        ].join('\n')
+      });
+      const txt = (resp.text || '').trim();
+      if (txt) {
+        summary = txt.slice(0, 380);
+        aiProvider = 'gemini-4-hydrogen';
+      }
+    } catch (err) {
+      fallbackReason = err instanceof Error ? err.message : 'Gemini request unavailable; deterministic operational dossier saved.';
+    }
+  } else {
+    fallbackReason = 'GEMINI_API_KEY not configured on server; deterministic database-backed dossier generated.';
+  }
+
+  const blueprint = {
+    programmeId: params.programme.id,
+    programmeTitle: params.programme.title,
+    status: params.programme.status,
+    recordedInterestCount: submissions.length,
+    pendingProposalsCount: pendingCount,
+    recommendedActions,
+    requiresOwnerApproval: true as const,
+    externalMessagesDispatched: 0 as const
+  };
+
+  const task = recordLegionTask({
+    legionId: 'expo-sovereign',
+    actionType: 'programme_launch_blueprint',
+    summary,
+    payload: {
+      ...blueprint,
+      focusArea: params.focusArea || 'full_readiness',
+      connectedCities: params.programme.connectedCityIds
+    },
+    approvalStatus: 'pending_owner',
+    aiProvider,
+    createdBy: params.actor
+  });
+
+  return {
+    task,
+    aiProvider,
+    blueprint,
+    fallbackReason
   };
 }

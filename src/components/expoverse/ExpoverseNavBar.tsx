@@ -1,10 +1,12 @@
 import React from 'react';
-import { ArrowLeft, Building2, Calendar, Compass, Globe2, Handshake, ShieldCheck, Ticket } from 'lucide-react';
+import { ArrowLeft, Building2, Calendar, Compass, Globe2, Handshake, ShieldCheck, Sparkles, Ticket } from 'lucide-react';
 
 export type ExpoverseTab =
   | 'entrance'
   | 'cities'
   | 'city-detail'
+  | 'programmes'
+  | 'programme-detail'
   | 'booth-detail'
   | 'exhibitor'
   | 'events'
@@ -18,6 +20,7 @@ interface ExpoverseNavBarProps {
   onOpenOwnerCommand: () => void;
   onBackHome: () => void;
   selectedCityName?: string;
+  selectedProgrammeTitle?: string;
 }
 
 export const ExpoverseNavBar: React.FC<ExpoverseNavBarProps> = ({
@@ -26,10 +29,12 @@ export const ExpoverseNavBar: React.FC<ExpoverseNavBarProps> = ({
   isAdmin,
   onOpenOwnerCommand,
   onBackHome,
-  selectedCityName
+  selectedCityName,
+  selectedProgrammeTitle
 }) => {
   const navItems: Array<{ id: ExpoverseTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { id: 'entrance', label: 'Universe Entrance', icon: Compass },
+    { id: 'programmes', label: 'Global Summits (24)', icon: Sparkles },
     { id: 'cities', label: '12 Exhibition Cities', icon: Globe2 },
     { id: 'events', label: 'Global Events', icon: Calendar },
     { id: 'exhibitor', label: 'Exhibitor Portal & Booth Forge', icon: Building2 },
@@ -58,6 +63,12 @@ export const ExpoverseNavBar: React.FC<ExpoverseNavBarProps> = ({
                 <span className="text-[#38BDF8] font-medium truncate">{selectedCityName}</span>
               </>
             )}
+            {selectedProgrammeTitle && activeTab === 'programme-detail' && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="text-[#FFD700] font-medium truncate">{selectedProgrammeTitle}</span>
+              </>
+            )}
           </div>
         </div>
 
@@ -66,7 +77,8 @@ export const ExpoverseNavBar: React.FC<ExpoverseNavBarProps> = ({
             const Icon = item.icon;
             const isActive =
               activeTab === item.id ||
-              (item.id === 'cities' && (activeTab === 'city-detail' || activeTab === 'booth-detail'));
+              (item.id === 'cities' && (activeTab === 'city-detail' || activeTab === 'booth-detail')) ||
+              (item.id === 'programmes' && activeTab === 'programme-detail');
             return (
               <button
                 key={item.id}

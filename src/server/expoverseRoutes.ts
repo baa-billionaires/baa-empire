@@ -13,20 +13,28 @@ import {
 import { buildAegisOverview, recordAuthFailureSignal, recordFinancialIntegritySignal } from './aegisNexusEngine';
 import { EXPOVERSE_VISUAL_STORIES } from '../data/expoverseCatalog';
 import {
+  PROGRAMME_INTEREST_LABELS,
+  PROGRAMME_STATUS_META
+} from '../data/expoverseGlobalProgrammesCatalog';
+import {
   authenticateExhibitorAccount,
   createDraftBooth,
   createExhibitorAccountAndProfile,
+  createExpoverseDbBackup,
+  createGlobalProgrammeByOwner,
   createInitializedPayment,
   createMeetingBooking,
   createOwnerEvent,
   createSponsorProposal,
   createVisitorEnquiry,
   decideLegionTask,
+  decideProgrammeInterestSubmission,
   decideSponsorProposal,
   getBoothByIdOrSlug,
   getDbHealthInfo,
   getExhibitorByAccountId,
   getExhibitorById,
+  getGlobalProgrammeBySlugOrId,
   getOwnerOverviewSnapshot,
   getPackageById,
   getPaymentByReference,
@@ -36,6 +44,7 @@ import {
   listExhibitorEnquiries,
   listExhibitorMeetings,
   listExhibitorPayments,
+  listGlobalProgrammes,
   listLegions,
   listPackages,
   listPublishedBooths,
@@ -48,17 +57,29 @@ import {
   saveBoothForVisitor,
   setExhibitorVerificationStatus,
   submitBoothForModeration,
+  submitProgrammeInterest,
   toggleLegionPaused,
+  updateGlobalProgrammeByOwner,
   updateMeetingStatusForExhibitor,
   updateOwnedBooth,
-  updatePackageConfiguration
+  updatePackageConfiguration,
+  updateProgrammeInterestConfirmation
 } from './expoverseDb';
 import {
   executeOwnerLegionOperation,
   runAmbassadorConversation,
-  runBoothForgeGenerator
+  runBoothForgeGenerator,
+  runProgrammeAmbassadorChat,
+  runProgrammeIntelligenceAgent
 } from './expoverseAgents';
-import type { CityCategoryId, ExhibitionBooth, LegionId } from '../types/expoverse';
+import type {
+  CityCategoryId,
+  ExhibitionBooth,
+  GlobalProgrammeStatus,
+  LegionId,
+  ProgrammeBannerStatus,
+  ProgrammeInterestType
+} from '../types/expoverse';
 
 // ============================================================================
 // EXHIBITOR USER AUTH TOKEN HELPERS
@@ -165,6 +186,7 @@ export function registerExpoverseRoutes(app: Express): void {
     const events = listEvents();
     const sponsorships = listSponsorships();
     const legions = listLegions();
+    const globalProgrammes = listGlobalProgrammes(true);
     const stats = listVerifiedPublicStats();
 
     res.status(200).json({
@@ -176,10 +198,171 @@ export function registerExpoverseRoutes(app: Express): void {
       sponsorships,
       legions,
       visualStories: EXPOVERSE_VISUAL_STORIES,
+      globalProgrammes,
       stats,
       paystackConfigured: isPaystackConfigured(),
-      geminiConfigured: isGeminiConfigured()
+      geminiConfigured: isGeminiConfigured(),
+      commsConfigured: Boolean(process.env.RESEND_API_KEY?.trim())
     });
+  });
+
+  // 1B. 24+ GLOBAL EXHIBITION & WORLD INNOVATION SUMMIT PROGRAMMES (PUBLIC DIRECTORY & DETAIL)
+  app.get('/api/expoverse/programmes', (_req: Request, res: Response) => {
+    const programmes = listGlobalProgrammes(true);
+    return res.status(200).json({
+      success: true,
+      programmes,
+      total: programmes.length,
+      commsConfigured: Boolean(process.env.RESEND_API_KEY?.trim())
+    });
+  });
+
+  app.get('/api/expoverse/programmes/:slug', (req: Request, res: Response) => {
+    const programme = getGlobalProgrammeBySlugOrId(req.params.slug, true);
+    if (!programme) {
+      return res.status(404).json({ error: 'Global exhibition programme not found.' });
+    }
+    const connectedCities = listCities().filter((c) => programme.connectedCityIds.includes(c.id));
+    return res.status(200).json({
+      success: true,
+      programme,
+      connectedCities,
+      commsConfigured: Boolean(process.env.RESEND_API_KEY?.trim())
+    });
+  });
+
+  app.post('/api/expoverse/programmes/:slug/interest', async (req: Request, res: Response) => {
+    const ip = req.ip || 'unknown';
+    if (!checkExpoverseRateLimit(`pint:${ip}`, 20, 60_000)) {
+      return res.status(429).json({ error: 'Rate limit exceeded for programme registrations. Please wait a minute.' });
+    }
+
+    const interestType = String(req.body?.interestType || '').trim() as ProgrammeInterestType;
+    if (!PROGRAMME_INTEREST_LABELS[interestType]) {
+      return res.status(400).json({ error: 'Invalid waitlist or interest registration category.' });
+    }
+
+    const fullName = String(req.body?.fullName || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const organization = String(req.body?.organization || '').trim();
+    const country = String(req.body?.country || '').trim();
+    const roleTitle = String(req.body?.roleTitle || '').trim();
+    const proposalTitle = String(req.body?.proposalTitle || '').trim();
+    const notes = String(req.body?.notes || '').trim();
+
+    if (!fullName || !email || !email.includes('@')) {
+      return res.status(400).json({ error: 'Full name and valid email address are required.' });
+    }
+
+    const requiresNotes = interestType !== 'notify_registration';
+    if (requiresNotes && !notes && !proposalTitle) {
+      return res.status(400).json({
+        error: 'Please provide a brief proposal title or description for your interest submission.'
+      });
+    }
+
+    const result = submitProgrammeInterest({
+      programmeSlugOrId: req.params.slug,
+      interestType,
+      fullName,
+      email,
+      organization,
+      country,
+      roleTitle,
+      proposalTitle,
+      notes
+    });
+
+    if (!result.ok || !result.submission) {
+      return res.status(result.error?.includes('not found') ? 404 : 409).json({
+        error: result.error || 'Could not record programme submission.'
+      });
+    }
+
+    // Attempt email confirmation ONLY if RESEND_API_KEY is explicitly configured
+    const resendKey = process.env.RESEND_API_KEY?.trim() || '';
+    let finalSubmission = result.submission;
+
+    if (!resendKey) {
+      finalSubmission =
+        updateProgrammeInterestConfirmation(
+          result.submission.id,
+          false,
+          'Saved to database. Automated email confirmation skipped because external email delivery (RESEND_API_KEY) is not configured.'
+        ) || result.submission;
+    } else {
+      try {
+        const categoryMeta = PROGRAMME_INTEREST_LABELS[interestType];
+        const emailResp = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${resendKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            from: 'BAA EXPOVERSE <notifications@billionairesaiacademy.org>',
+            to: [email],
+            subject: `[BAA EXPOVERSE] Recorded: ${categoryMeta.title} — ${result.submission.programmeTitle}`,
+            text:
+              `Hello ${fullName},\n\n` +
+              `Your ${categoryMeta.title} submission for "${result.submission.programmeTitle}" has been recorded.\n` +
+              `Reference ID: ${result.submission.id}\n` +
+              `Current Programme Status: Coming Soon / Awaiting Owner Activation.\n\n` +
+              `You will only receive confirmed schedules, venues, or pricing after Platform Owner activation.\n` +
+              `Human Coordination Desk: autonomousagentscommerce@gmail.com`
+          })
+        });
+        if (emailResp.ok) {
+          finalSubmission =
+            updateProgrammeInterestConfirmation(
+              result.submission.id,
+              true,
+              'Confirmation email dispatched via Resend.'
+            ) || result.submission;
+        } else {
+          finalSubmission =
+            updateProgrammeInterestConfirmation(
+              result.submission.id,
+              false,
+              `Saved to database. Email provider returned HTTP ${emailResp.status}.`
+            ) || result.submission;
+        }
+      } catch {
+        finalSubmission =
+          updateProgrammeInterestConfirmation(
+            result.submission.id,
+            false,
+            'Saved to database. External email provider request failed.'
+          ) || result.submission;
+      }
+    }
+
+    return res.status(201).json({
+      success: true,
+      submission: finalSubmission,
+      confirmationSent: finalSubmission.confirmationSent,
+      notice: finalSubmission.confirmationSent
+        ? 'Your registration is saved in our database and a confirmation email has been dispatched.'
+        : 'Your registration is safely saved in our database. Email confirmation was not sent because outbound email delivery is not configured yet.'
+    });
+  });
+
+  app.post('/api/expoverse/programmes/:slug/ambassador-chat', async (req: Request, res: Response) => {
+    const ip = req.ip || 'unknown';
+    if (!checkExpoverseRateLimit(`pamb:${ip}`, 25, 60_000)) {
+      return res.status(429).json({ error: 'Too many programme ambassador requests. Please wait a minute.' });
+    }
+    const programme = getGlobalProgrammeBySlugOrId(req.params.slug, true);
+    if (!programme) {
+      return res.status(404).json({ error: 'Global exhibition programme not found.' });
+    }
+    const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+    const language = typeof req.body?.language === 'string' ? req.body.language.trim() : 'English';
+    if (!question || question.length > 800) {
+      return res.status(400).json({ error: 'Please provide a question under 800 characters.' });
+    }
+    const result = await runProgrammeAmbassadorChat({ programme, question, language });
+    return res.status(200).json({ success: true, ...result });
   });
 
   // 2. CITY DETAIL
@@ -874,7 +1057,7 @@ export function registerExpoverseRoutes(app: Express): void {
 
   app.get('/api/expoverse/owner/vitalis-health', requireAdminAuth, (_req: Request, res: Response) => {
     const dbHealth = getDbHealthInfo();
-    const assetChecks = EXPOVERSE_VISUAL_STORIES.filter((s) => s.imageUrl).map((story) => {
+    const storyChecks = EXPOVERSE_VISUAL_STORIES.filter((s) => s.imageUrl).map((story) => {
       const rel = story.imageUrl!.replace(/^\/+/, '');
       const fullPath = path.resolve(process.cwd(), 'public', rel);
       return {
@@ -884,6 +1067,19 @@ export function registerExpoverseRoutes(app: Express): void {
         existsOnDisk: fs.existsSync(fullPath)
       };
     });
+    const programmeBannerChecks = listGlobalProgrammes(false)
+      .filter((p) => p.bannerUrl && p.bannerUrl.startsWith('/assets/'))
+      .map((prog) => {
+        const rel = prog.bannerUrl.replace(/^\/+/, '');
+        const fullPath = path.resolve(process.cwd(), 'public', rel);
+        return {
+          storyId: prog.id,
+          title: prog.title,
+          assetPath: prog.bannerUrl,
+          existsOnDisk: fs.existsSync(fullPath)
+        };
+      });
+    const assetChecks = [...storyChecks, ...programmeBannerChecks];
     const brokenAssets = assetChecks.filter((a) => !a.existsOnDisk);
     let aegisSummary: Record<string, unknown> = { connected: false };
     try {
@@ -906,6 +1102,7 @@ export function registerExpoverseRoutes(app: Express): void {
       brokenAssets,
       paystackConfigured: isPaystackConfigured(),
       geminiConfigured: isGeminiConfigured(),
+      commsConfigured: Boolean(process.env.RESEND_API_KEY?.trim()),
       aegisSummary,
       checkedAt: new Date().toISOString()
     });
@@ -1037,5 +1234,132 @@ export function registerExpoverseRoutes(app: Express): void {
     const updated = decideSponsorProposal(req.params.id, decision, actor);
     if (!updated) return res.status(404).json({ error: 'Sponsorship proposal not found.' });
     return res.status(200).json({ success: true, proposal: updated });
+  });
+
+  // 9. OWNER GOVERNANCE FOR 24+ GLOBAL EXHIBITION & SUMMIT PROGRAMMES
+  app.post('/api/expoverse/owner/programmes', requireAdminAuth, (req: Request, res: Response) => {
+    const actor = (req as ExhibitorRequest).adminActor || 'platform-owner';
+    const title = String(req.body?.title || '').trim();
+    const category = String(req.body?.category || '').trim();
+    const shortDescription = String(req.body?.shortDescription || '').trim();
+    const fullDescription = String(req.body?.fullDescription || '').trim();
+    if (!title || !category || !shortDescription || !fullDescription) {
+      return res.status(400).json({
+        error: 'Programme title, category, shortDescription, and fullDescription are required.'
+      });
+    }
+
+    const rawCityIds = Array.isArray(req.body?.connectedCityIds)
+      ? req.body.connectedCityIds.map((c: unknown) => sanitizeCityId(c))
+      : ['global-enterprise' as CityCategoryId];
+    const bannerUrl = req.body?.bannerUrl ? sanitizeAssetOrExternalUrl(req.body.bannerUrl, true) || '' : '';
+
+    const programme = createGlobalProgrammeByOwner(
+      {
+        title,
+        category,
+        shortDescription,
+        fullDescription,
+        connectedCityIds: rawCityIds,
+        bannerUrl,
+        dealRoomFocus: typeof req.body?.dealRoomFocus === 'string' ? req.body.dealRoomFocus : undefined
+      },
+      actor
+    );
+
+    return res.status(201).json({ success: true, programme });
+  });
+
+  app.patch('/api/expoverse/owner/programmes/:idOrSlug', requireAdminAuth, (req: Request, res: Response) => {
+    const actor = (req as ExhibitorRequest).adminActor || 'platform-owner';
+    const status = req.body?.status ? (String(req.body.status).trim() as GlobalProgrammeStatus) : undefined;
+    if (status && !PROGRAMME_STATUS_META[status]) {
+      return res.status(400).json({ error: 'Invalid programme lifecycle status.' });
+    }
+
+    const bannerUrl =
+      req.body?.bannerUrl !== undefined
+        ? req.body.bannerUrl === ''
+          ? ''
+          : sanitizeAssetOrExternalUrl(req.body.bannerUrl, true) || undefined
+        : undefined;
+
+    const bannerAssetStatus = req.body?.bannerAssetStatus
+      ? (String(req.body.bannerAssetStatus).trim() as ProgrammeBannerStatus)
+      : bannerUrl
+      ? ('custom_uploaded' as const)
+      : undefined;
+
+    const result = updateGlobalProgrammeByOwner(
+      req.params.idOrSlug,
+      {
+        status,
+        shortDescription: typeof req.body?.shortDescription === 'string' ? req.body.shortDescription : undefined,
+        fullDescription: typeof req.body?.fullDescription === 'string' ? req.body.fullDescription : undefined,
+        bannerUrl,
+        bannerAssetStatus,
+        officialNotice: typeof req.body?.officialNotice === 'string' ? req.body.officialNotice : undefined,
+        commercialActivationEnabled:
+          typeof req.body?.commercialActivationEnabled === 'boolean'
+            ? req.body.commercialActivationEnabled
+            : undefined
+      },
+      actor
+    );
+
+    if (!result.ok || !result.programme) {
+      return res.status(result.error?.includes('not found') ? 404 : 400).json({
+        error: result.error || 'Could not update global programme.'
+      });
+    }
+
+    return res.status(200).json({ success: true, programme: result.programme });
+  });
+
+  app.patch('/api/expoverse/owner/programme-interest/:id', requireAdminAuth, (req: Request, res: Response) => {
+    const actor = (req as ExhibitorRequest).adminActor || 'platform-owner';
+    const status = String(req.body?.status || '').trim();
+    if (status !== 'under_review' && status !== 'approved' && status !== 'declined') {
+      return res.status(400).json({ error: 'Status must be under_review, approved, or declined.' });
+    }
+    const updated = decideProgrammeInterestSubmission(req.params.id, status, actor);
+    if (!updated) {
+      return res.status(404).json({ error: 'Programme interest submission not found.' });
+    }
+    return res.status(200).json({ success: true, submission: updated });
+  });
+
+  app.post('/api/expoverse/owner/programmes/:idOrSlug/agent-plan', requireAdminAuth, async (req: Request, res: Response) => {
+    const actor = (req as ExhibitorRequest).adminActor || 'platform-owner';
+    const programme = getGlobalProgrammeBySlugOrId(req.params.idOrSlug, true);
+    if (!programme) {
+      return res.status(404).json({ error: 'Global exhibition programme not found.' });
+    }
+    try {
+      const result = await runProgrammeIntelligenceAgent({
+        programme,
+        actor,
+        focusArea: typeof req.body?.focusArea === 'string' ? req.body.focusArea : undefined
+      });
+      return res.status(200).json({
+        success: true,
+        ...result,
+        message: `Generated Owner-gated launch blueprint for ${programme.title}.`
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to execute programme agent.';
+      if (msg.startsWith('LEGION_PAUSED:')) {
+        return res.status(409).json({ error: `${msg.split(':')[1]} is currently paused by Owner control.` });
+      }
+      return res.status(500).json({ error: msg });
+    }
+  });
+
+  app.post('/api/expoverse/owner/backup', requireAdminAuth, (_req: Request, res: Response) => {
+    const backup = createExpoverseDbBackup('owner_manual');
+    if (!backup.ok) {
+      return res.status(500).json({ error: 'Unable to create SQLite database backup.' });
+    }
+    return res.status(200).json({ success: true, backupPath: backup.backupPath });
   });
 }

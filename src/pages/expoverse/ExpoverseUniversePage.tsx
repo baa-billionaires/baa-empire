@@ -26,6 +26,10 @@ import { useEcosystem } from '../../context/EcosystemContext';
 import { GLOBAL_EVENT_CATEGORIES } from '../../data/expoverseCatalog';
 import { ExpoverseNavBar, type ExpoverseTab } from '../../components/expoverse/ExpoverseNavBar';
 import { ExpoverseMediaFrame } from '../../components/expoverse/ExpoverseVisualScene';
+import {
+  GlobalProgrammeLandingView,
+  GlobalProgrammesDirectorySection
+} from '../../components/expoverse/ExpoverseGlobalProgrammesSection';
 import { ExpoverseExhibitorPortal } from './ExpoverseExhibitorPortal';
 import type {
   BoothMeetingBooking,
@@ -36,6 +40,7 @@ import type {
   ExhibitionCity,
   ExhibitionEvent,
   ExpoversePublicOverview,
+  GlobalExhibitionProgramme,
   VisitorEnquiry
 } from '../../types/expoverse';
 
@@ -43,6 +48,7 @@ interface ExpoverseUniversePageProps {
   initialTab?: ExpoverseTab;
   initialCitySlug?: string;
   initialBoothSlug?: string;
+  initialProgrammeSlug?: string;
   onNavigateEcosystem: (page: string) => void;
 }
 
@@ -67,10 +73,11 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
   initialTab = 'entrance',
   initialCitySlug,
   initialBoothSlug,
+  initialProgrammeSlug,
   onNavigateEcosystem
 }) => {
   const { isAdmin } = useEcosystem();
-  const [activeTab, setActiveTab] = useState<ExpoverseTab>(initialTab);
+  const [activeTab, setActiveTab] = useState<ExpoverseTab>(initialProgrammeSlug ? 'programme-detail' : initialTab);
   const [overview, setOverview] = useState<ExpoversePublicOverview | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -81,6 +88,7 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
   const [cityCategoryFilter, setCityCategoryFilter] = useState<string>('ALL');
 
   const [selectedBooth, setSelectedBooth] = useState<ExhibitionBooth | null>(null);
+  const [selectedProgramme, setSelectedProgramme] = useState<GlobalExhibitionProgramme | null>(null);
 
   // Exhibitor session token kept strictly in React memory
   const [exhibitorToken, setExhibitorToken] = useState<string | null>(null);
@@ -198,13 +206,30 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
     [exhibitorToken, overview?.cities]
   );
 
+  const openProgramme = useCallback(async (slug: string, syncHash = true) => {
+    const resp = await fetch(`/api/expoverse/programmes/${encodeURIComponent(slug)}`);
+    if (resp.ok) {
+      const data = await resp.json();
+      setSelectedProgramme(data.programme);
+      setActiveTab('programme-detail');
+      if (syncHash) {
+        window.location.hash = `expoverse-programmes/${slug}`;
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
   useEffect(() => {
-    if (initialCitySlug) {
+    if (initialProgrammeSlug) {
+      openProgramme(initialProgrammeSlug, false);
+    } else if (initialCitySlug) {
       openCity(initialCitySlug);
     } else if (initialBoothSlug) {
       openBooth(initialBoothSlug);
+    } else {
+      setActiveTab(initialTab);
     }
-  }, [initialCitySlug, initialBoothSlug, openCity, openBooth]);
+  }, [initialProgrammeSlug, initialCitySlug, initialBoothSlug, initialTab, openProgramme, openCity, openBooth]);
 
   const handleAskAmbassador = async (e: React.FormEvent, boothId?: string) => {
     e.preventDefault();
@@ -423,12 +448,16 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
         activeTab={activeTab}
         onSelectTab={(t) => {
           setActiveTab(t);
+          if (t === 'programmes') {
+            window.location.hash = 'expoverse-programmes';
+          }
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         isAdmin={isAdmin}
         onOpenOwnerCommand={() => onNavigateEcosystem('expoverse-owner')}
         onBackHome={() => onNavigateEcosystem('home')}
         selectedCityName={selectedCity?.name}
+        selectedProgrammeTitle={selectedProgramme?.title}
       />
 
       {/* ================================================================= */}
@@ -441,7 +470,7 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-6 space-y-5">
                 <div className="text-xs font-mono uppercase tracking-wider text-[#FFD700]">
-                  BAA EXPOVERSE · 12 Permanent Exhibition Cities
+                  BAA EXPOVERSE · 12 Cities &amp; {overview.stats.programmesCount} Global Summits
                 </div>
 
                 <h1
@@ -452,29 +481,42 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
                 </h1>
 
                 <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
-                  Explore permanent technology exhibition cities, attend multilingual demonstrations, submit booth enquiries, build your virtual exhibition booth with BOOTH FORGE, and connect across the Billionaires AI Academy &amp; Africa Blockchain University ecosystem.
+                  Explore permanent technology exhibition cities, browse 24 international exhibition &amp; world innovation summit programmes, build virtual booths with BOOTH FORGE, and connect across Billionaires AI Academy &amp; Africa Blockchain University.
                 </p>
 
                 <div className="flex flex-wrap gap-3 pt-1">
                   <button
                     type="button"
-                    onClick={() => setActiveTab('cities')}
+                    onClick={() => setActiveTab('programmes')}
                     className="px-6 py-3 rounded-xl bg-[#FFD700] hover:bg-[#F3C200] text-[#07090F] font-heading font-bold text-sm flex items-center gap-2 cursor-pointer transition"
                   >
-                    <span>Explore 12 Exhibition Cities</span>
+                    <span>Explore {overview.stats.programmesCount} Global Summits</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => setActiveTab('exhibitor')}
+                    onClick={() => setActiveTab('cities')}
                     className="px-5 py-3 rounded-xl bg-[#0E131F] border border-[#243047] hover:border-[#38BDF8] text-white font-semibold text-sm cursor-pointer transition"
+                  >
+                    12 Exhibition Cities
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('exhibitor')}
+                    className="px-5 py-3 rounded-xl bg-[#0E131F] border border-[#243047] hover:border-[#FFD700] text-slate-200 font-semibold text-sm cursor-pointer transition"
                   >
                     Become an Exhibitor
                   </button>
                 </div>
 
                 {/* Live DB-backed summary strip (zero fabricated metrics) */}
-                <div className="pt-4 border-t border-[#1A2233] grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                <div className="pt-4 border-t border-[#1A2233] grid grid-cols-2 sm:grid-cols-5 gap-4 text-xs">
+                  <div>
+                    <div className="text-slate-400">Global Summits</div>
+                    <div className="text-lg font-mono font-bold text-[#FFD700] tabular-nums">
+                      {overview.stats.programmesCount}
+                    </div>
+                  </div>
                   <div>
                     <div className="text-slate-400">Permanent Cities</div>
                     <div className="text-lg font-mono font-bold text-white tabular-nums">
@@ -483,13 +525,13 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
                   </div>
                   <div>
                     <div className="text-slate-400">Published Booths</div>
-                    <div className="text-lg font-mono font-bold text-[#FFD700] tabular-nums">
+                    <div className="text-lg font-mono font-bold text-[#38BDF8] tabular-nums">
                       {overview.stats.publishedBoothsCount}
                     </div>
                   </div>
                   <div>
                     <div className="text-slate-400">Scheduled Events</div>
-                    <div className="text-lg font-mono font-bold text-[#38BDF8] tabular-nums">
+                    <div className="text-lg font-mono font-bold text-white tabular-nums">
                       {overview.stats.upcomingEventsCount}
                     </div>
                   </div>
@@ -596,6 +638,21 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
               </div>
             </div>
           </section>
+
+          {/* BAA GLOBAL EXHIBITIONS & WORLD INNOVATION SUMMITS (24 PROGRAMMES PREVIEW) */}
+          {(overview.globalProgrammes || []).length > 0 && (
+            <GlobalProgrammesDirectorySection
+              programmes={overview.globalProgrammes}
+              cities={cities}
+              onOpenProgramme={(slug) => openProgramme(slug)}
+              compactPreview={true}
+              onViewAllDirectory={() => {
+                setActiveTab('programmes');
+                window.location.hash = 'expoverse-programmes';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          )}
 
           {/* 12 PERMANENT EXHIBITION CITIES GATEWAY GRID */}
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
@@ -862,6 +919,40 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
       )}
 
       {/* ================================================================= */}
+      {/* TAB: 24+ GLOBAL EXHIBITION & WORLD INNOVATION SUMMIT PROGRAMMES   */}
+      {/* ================================================================= */}
+      {activeTab === 'programmes' && overview && (
+        <GlobalProgrammesDirectorySection
+          programmes={overview.globalProgrammes || []}
+          cities={cities}
+          onOpenProgramme={(slug) => openProgramme(slug)}
+          compactPreview={false}
+        />
+      )}
+
+      {/* ================================================================= */}
+      {/* TAB: DEDICATED PROGRAMME LANDING VIEW                             */}
+      {/* ================================================================= */}
+      {activeTab === 'programme-detail' && selectedProgramme && (
+        <GlobalProgrammeLandingView
+          programme={selectedProgramme}
+          cities={cities}
+          commsConfigured={Boolean(overview?.commsConfigured)}
+          onBackToDirectory={() => {
+            setActiveTab('programmes');
+            window.location.hash = 'expoverse-programmes';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenCity={(citySlug) => openCity(citySlug)}
+          onNavigateEcosystem={onNavigateEcosystem}
+          onInterestSubmitted={() => {
+            openProgramme(selectedProgramme.slug, false);
+            fetchOverview();
+          }}
+        />
+      )}
+
+      {/* ================================================================= */}
       {/* TAB: CITY DETAIL VIEW                                             */}
       {/* ================================================================= */}
       {activeTab === 'city-detail' && selectedCity && (
@@ -1093,6 +1184,46 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+          {/* Global Exhibition & Summit Programmes Linked to This City */}
+          {(overview?.globalProgrammes || []).some((p) => p.connectedCityIds.includes(selectedCity.id)) && (
+            <div className="space-y-4 pt-2 border-t border-[#1E273B]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-mono text-[#FFD700] uppercase">Global Summits Cross-Link</p>
+                  <h2 className="text-xl font-heading font-bold text-white">
+                    Global Exhibition Programmes Connected to {selectedCity.name}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('programmes')}
+                  className="text-xs font-semibold text-[#38BDF8] hover:underline cursor-pointer"
+                >
+                  View All {overview?.globalProgrammes?.length || 24} Programmes →
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {(overview?.globalProgrammes || [])
+                  .filter((p) => p.connectedCityIds.includes(selectedCity.id))
+                  .map((prog) => (
+                    <button
+                      key={prog.id}
+                      type="button"
+                      onClick={() => openProgramme(prog.slug)}
+                      className="text-left p-4 rounded-xl bg-[#0E131F] border border-[#1E273B] hover:border-[#FFD700] space-y-2 cursor-pointer transition"
+                    >
+                      <div className="flex items-center justify-between text-[11px] font-mono">
+                        <span className="text-slate-400">PROGRAMME {String(prog.programmeNumber).padStart(2, '0')}</span>
+                        <span className="text-[#FFD700] font-bold">{prog.status.replace(/_/g, ' ').toUpperCase()}</span>
+                      </div>
+                      <h3 className="text-sm font-heading font-bold text-white">{prog.title}</h3>
+                      <p className="text-xs text-slate-300 line-clamp-2">{prog.shortDescription}</p>
+                    </button>
+                  ))}
               </div>
             </div>
           )}

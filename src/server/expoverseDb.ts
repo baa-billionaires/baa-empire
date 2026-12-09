@@ -10,6 +10,10 @@ import {
   INITIAL_LEGIONS_SEED,
   OFFICIAL_BAA_SEED_BOOTHS
 } from '../data/expoverseCatalog';
+import {
+  INITIAL_GLOBAL_PROGRAMMES_SEED,
+  PROGRAMME_STATUS_META
+} from '../data/expoverseGlobalProgrammesCatalog';
 import type {
   BoothAmbassadorConfig,
   BoothMediaItem,
@@ -28,8 +32,15 @@ import type {
   ExhibitorVerificationStatus,
   ExpoverseAuditLog,
   ExpoversePaymentRecord,
+  GlobalExhibitionProgramme,
+  GlobalProgrammeStatus,
   LegionId,
   LegionTaskRecord,
+  ProgrammeBannerStatus,
+  ProgrammeCommercialPathway,
+  ProgrammeInterestSubmission,
+  ProgrammeInterestType,
+  ProgrammePreviewZone,
   SponsorshipProposal,
   SponsorshipTier,
   VisitorEnquiry
@@ -83,11 +94,48 @@ export function resetExpoverseDbForTests(): void {
   }
 }
 
+export function createExpoverseDbBackup(label = 'manual'): { ok: boolean; backupPath?: string } {
+  try {
+    const dbPath = getExpoverseDbPath();
+    if (!fs.existsSync(dbPath) || fs.statSync(dbPath).size === 0) {
+      return { ok: false };
+    }
+    const backupDir = path.join(path.dirname(dbPath), 'backups');
+    if (!fs.existsSync(backupDir)) {
+      fs.mkdirSync(backupDir, { recursive: true });
+    }
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const safeLabel = label.replace(/[^a-zA-Z0-9_-]/g, '');
+    const backupPath = path.join(backupDir, `expoverse_${safeLabel}_${stamp}.db`);
+    fs.copyFileSync(dbPath, backupPath);
+    return { ok: true, backupPath };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export function restoreExpoverseDbFromBackup(backupPath: string): { ok: boolean; error?: string } {
+  try {
+    const dbPath = getExpoverseDbPath();
+    const expectedDir = path.resolve(path.dirname(dbPath), 'backups');
+    const resolvedBackup = path.resolve(backupPath);
+    if (!resolvedBackup.startsWith(expectedDir + path.sep) || !fs.existsSync(resolvedBackup)) {
+      return { ok: false, error: 'Backup path not found inside authorized backup vault.' };
+    }
+    resetExpoverseDbForTests();
+    fs.copyFileSync(resolvedBackup, dbPath);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Restore failed.' };
+  }
+}
+
 function getDb(): DatabaseSync {
   const targetPath = getExpoverseDbPath();
   if (activeDb && activeDbPath === targetPath) {
     return activeDb;
   }
+  const dbExistsBeforeOpen = fs.existsSync(targetPath) && fs.statSync(targetPath).size > 0;
   const db = new DatabaseSync(targetPath);
   db.exec(`
     PRAGMA journal_mode = WAL;
@@ -95,6 +143,17 @@ function getDb(): DatabaseSync {
     PRAGMA foreign_keys = ON;
     PRAGMA busy_timeout = 5000;
   `);
+
+  // Safe pre-migration backup when upgrading an existing database without the global programmes table
+  if (dbExistsBeforeOpen) {
+    const hasProgTable = db
+      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='expoverse_global_programmes'")
+      .get();
+    if (!hasProgTable) {
+      createExpoverseDbBackup('pre_global_programmes_migration');
+    }
+  }
+
   initSchemaAndSeed(db);
   activeDb = db;
   return db;
@@ -355,6 +414,57 @@ function initSchemaAndSeed(db: DatabaseSync): void {
       saved_at TEXT NOT NULL,
       PRIMARY KEY (visitor_email, booth_id)
     );
+
+    CREATE TABLE IF NOT EXISTS expoverse_global_programmes (
+      id TEXT PRIMARY KEY,
+      programme_number INTEGER NOT NULL,
+      slug TEXT NOT NULL UNIQUE,
+      title TEXT NOT NULL,
+      short_description TEXT NOT NULL,
+      full_description TEXT NOT NULL,
+      category TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'coming_soon',
+      banner_url TEXT NOT NULL DEFAULT '',
+      banner_asset_status TEXT NOT NULL DEFAULT 'architectural_preview_pending_render',
+      svg_scene_id TEXT NOT NULL,
+      connected_cities_json TEXT NOT NULL DEFAULT '[]',
+      baa_academy_routes_json TEXT NOT NULL DEFAULT '[]',
+      deal_room_focus TEXT NOT NULL DEFAULT '',
+      preview_zones_json TEXT NOT NULL DEFAULT '[]',
+      commercial_opportunities_json TEXT NOT NULL DEFAULT '[]',
+      commercial_activation_enabled INTEGER NOT NULL DEFAULT 0,
+      assigned_legions_json TEXT NOT NULL DEFAULT '[]',
+      official_notice TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_expo_prog_slug ON expoverse_global_programmes(slug);
+    CREATE INDEX IF NOT EXISTS idx_expo_prog_status ON expoverse_global_programmes(status);
+
+    CREATE TABLE IF NOT EXISTS expoverse_programme_interest (
+      id TEXT PRIMARY KEY,
+      programme_id TEXT NOT NULL,
+      programme_slug TEXT NOT NULL,
+      programme_title TEXT NOT NULL,
+      interest_type TEXT NOT NULL,
+      full_name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      organization TEXT NOT NULL DEFAULT '',
+      country TEXT NOT NULL DEFAULT '',
+      role_title TEXT NOT NULL DEFAULT '',
+      proposal_title TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'recorded',
+      confirmation_sent INTEGER NOT NULL DEFAULT 0,
+      confirmation_provider_note TEXT NOT NULL DEFAULT '',
+      reviewed_by TEXT DEFAULT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (programme_id) REFERENCES expoverse_global_programmes(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_expo_prog_int_prog ON expoverse_programme_interest(programme_id);
+    CREATE INDEX IF NOT EXISTS idx_expo_prog_int_email ON expoverse_programme_interest(email);
+    CREATE INDEX IF NOT EXISTS idx_expo_prog_int_type ON expoverse_programme_interest(interest_type);
   `);
 
   const now = new Date().toISOString();
@@ -564,6 +674,42 @@ function initSchemaAndSeed(db: DatabaseSync): void {
       0,
       null,
       0
+    );
+  }
+
+  // Seed all 24 International Exhibition & Summit Programmes (idempotent INSERT OR IGNORE)
+  const insertProgramme = db.prepare(`
+    INSERT OR IGNORE INTO expoverse_global_programmes (
+      id, programme_number, slug, title, short_description, full_description,
+      category, status, banner_url, banner_asset_status, svg_scene_id,
+      connected_cities_json, baa_academy_routes_json, deal_room_focus,
+      preview_zones_json, commercial_opportunities_json, commercial_activation_enabled,
+      assigned_legions_json, official_notice, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const gp of INITIAL_GLOBAL_PROGRAMMES_SEED) {
+    insertProgramme.run(
+      gp.id,
+      gp.programmeNumber,
+      gp.slug,
+      gp.title,
+      gp.shortDescription,
+      gp.fullDescription,
+      gp.category,
+      gp.status,
+      gp.bannerUrl,
+      gp.bannerAssetStatus,
+      gp.svgSceneId,
+      JSON.stringify(gp.connectedCityIds),
+      JSON.stringify(gp.baaAcademyRoutes),
+      gp.dealRoomFocus,
+      JSON.stringify(gp.previewZones),
+      JSON.stringify(gp.commercialOpportunities),
+      gp.commercialActivationEnabled ? 1 : 0,
+      JSON.stringify(gp.assignedLegions),
+      gp.officialNotice,
+      now,
+      now
     );
   }
 }
@@ -865,6 +1011,7 @@ export function listVerifiedPublicStats(): {
   upcomingEventsCount: number;
   legionsCount: number;
   activeLegionsCount: number;
+  programmesCount: number;
 } {
   const db = getDb();
   const publishedBoothsCount = Number(
@@ -884,6 +1031,9 @@ export function listVerifiedPublicStats(): {
   const upcomingEventsCount = Number(
     (db.prepare(`SELECT COUNT(*) as c FROM expoverse_events`).get() as { c: number }).c
   );
+  const programmesCount = Number(
+    (db.prepare(`SELECT COUNT(*) as c FROM expoverse_global_programmes`).get() as { c: number }).c
+  );
   const legions = listLegions();
   return {
     citiesCount: EXHIBITION_CITIES.length,
@@ -891,7 +1041,8 @@ export function listVerifiedPublicStats(): {
     verifiedExhibitorsCount,
     upcomingEventsCount,
     legionsCount: legions.length,
-    activeLegionsCount: legions.filter((l) => !l.paused).length
+    activeLegionsCount: legions.filter((l) => !l.paused).length,
+    programmesCount
   };
 }
 
@@ -2192,6 +2343,8 @@ export function getOwnerOverviewSnapshot() {
     legionTasks,
     payments,
     auditLogs,
+    globalProgrammes: listGlobalProgrammes(true),
+    programmeInterestSubmissions: listProgrammeInterestSubmissions(),
     revenueTotals: {
       verifiedPaymentsCount: payments.filter((p) => p.status === 'verified').length,
       verifiedRevenueNgn,
@@ -2203,6 +2356,469 @@ export function getOwnerOverviewSnapshot() {
       totalEventRegistrations
     }
   };
+}
+
+// ============================================================================
+// 24+ GLOBAL EXHIBITION & SUMMIT PROGRAMMES QUERIES & MUTATIONS
+// ============================================================================
+function parseJsonSafe<T>(raw: unknown, fallback: T): T {
+  try {
+    return JSON.parse(String(raw || '')) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function mapGlobalProgrammeRow(
+  row: Record<string, unknown>,
+  counts?: GlobalExhibitionProgramme['interestCounts']
+): GlobalExhibitionProgramme {
+  return {
+    id: String(row.id),
+    programmeNumber: Number(row.programme_number || 0),
+    slug: String(row.slug),
+    title: String(row.title),
+    shortDescription: String(row.short_description),
+    fullDescription: String(row.full_description),
+    category: String(row.category),
+    status: (String(row.status || 'coming_soon') as GlobalProgrammeStatus),
+    bannerUrl: String(row.banner_url || ''),
+    bannerAssetStatus: String(row.banner_asset_status || 'architectural_preview_pending_render') as ProgrammeBannerStatus,
+    svgSceneId: String(row.svg_scene_id),
+    connectedCityIds: parseJsonSafe<CityCategoryId[]>(row.connected_cities_json, []),
+    baaAcademyRoutes: parseJsonSafe<Array<{ label: string; route: string }>>(row.baa_academy_routes_json, []),
+    dealRoomFocus: String(row.deal_room_focus || ''),
+    previewZones: parseJsonSafe<ProgrammePreviewZone[]>(row.preview_zones_json, []),
+    commercialOpportunities: parseJsonSafe<ProgrammeCommercialPathway[]>(row.commercial_opportunities_json, []),
+    commercialActivationEnabled: Number(row.commercial_activation_enabled || 0) === 1,
+    assignedLegions: parseJsonSafe<LegionId[]>(row.assigned_legions_json, []),
+    officialNotice: String(row.official_notice || ''),
+    interestCounts: counts,
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at)
+  };
+}
+
+function mapInterestSubmissionRow(row: Record<string, unknown>): ProgrammeInterestSubmission {
+  return {
+    id: String(row.id),
+    programmeId: String(row.programme_id),
+    programmeSlug: String(row.programme_slug),
+    programmeTitle: String(row.programme_title),
+    interestType: String(row.interest_type) as ProgrammeInterestType,
+    fullName: String(row.full_name),
+    email: String(row.email),
+    organization: String(row.organization || ''),
+    country: String(row.country || ''),
+    roleTitle: String(row.role_title || ''),
+    proposalTitle: String(row.proposal_title || ''),
+    notes: String(row.notes || ''),
+    status: String(row.status || 'recorded') as ProgrammeInterestSubmission['status'],
+    confirmationSent: Number(row.confirmation_sent || 0) === 1,
+    confirmationProviderNote: String(row.confirmation_provider_note || ''),
+    reviewedBy: row.reviewed_by ? String(row.reviewed_by) : undefined,
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at)
+  };
+}
+
+function buildProgrammeCountsMap(db: DatabaseSync): Map<string, NonNullable<GlobalExhibitionProgramme['interestCounts']>> {
+  const rows = db
+    .prepare(
+      `SELECT programme_id,
+              COUNT(*) as total,
+              SUM(CASE WHEN interest_type = 'notify_registration' THEN 1 ELSE 0 END) as notify_c,
+              SUM(CASE WHEN interest_type = 'exhibitor_application' THEN 1 ELSE 0 END) as exhib_c,
+              SUM(CASE WHEN interest_type = 'sponsor_interest' THEN 1 ELSE 0 END) as spon_c,
+              SUM(CASE WHEN interest_type = 'institutional_interest' THEN 1 ELSE 0 END) as inst_c,
+              SUM(CASE WHEN interest_type = 'speaker_demo_proposal' THEN 1 ELSE 0 END) as spk_c,
+              SUM(CASE WHEN interest_type = 'partnership_request' THEN 1 ELSE 0 END) as part_c,
+              SUM(CASE WHEN interest_type = 'topic_submission' THEN 1 ELSE 0 END) as top_c,
+              SUM(CASE WHEN status = 'recorded' OR status = 'under_review' THEN 1 ELSE 0 END) as pend_c
+       FROM expoverse_programme_interest
+       GROUP BY programme_id`
+    )
+    .all() as Array<Record<string, unknown>>;
+
+  const map = new Map<string, NonNullable<GlobalExhibitionProgramme['interestCounts']>>();
+  for (const r of rows) {
+    map.set(String(r.programme_id), {
+      total: Number(r.total || 0),
+      notifyCount: Number(r.notify_c || 0),
+      exhibitorCount: Number(r.exhib_c || 0),
+      sponsorCount: Number(r.spon_c || 0),
+      institutionalCount: Number(r.inst_c || 0),
+      speakerDemoCount: Number(r.spk_c || 0),
+      partnershipCount: Number(r.part_c || 0),
+      topicCount: Number(r.top_c || 0),
+      pendingApprovalCount: Number(r.pend_c || 0)
+    });
+  }
+  return map;
+}
+
+export function listGlobalProgrammes(includeInterestCounts = false): GlobalExhibitionProgramme[] {
+  const db = getDb();
+  const countsMap = includeInterestCounts ? buildProgrammeCountsMap(db) : null;
+  const rows = db
+    .prepare('SELECT * FROM expoverse_global_programmes ORDER BY programme_number ASC, created_at ASC')
+    .all() as Array<Record<string, unknown>>;
+  return rows.map((r) => {
+    const emptyCounts: NonNullable<GlobalExhibitionProgramme['interestCounts']> = {
+      total: 0,
+      notifyCount: 0,
+      exhibitorCount: 0,
+      sponsorCount: 0,
+      institutionalCount: 0,
+      speakerDemoCount: 0,
+      partnershipCount: 0,
+      topicCount: 0,
+      pendingApprovalCount: 0
+    };
+    return mapGlobalProgrammeRow(
+      r,
+      includeInterestCounts ? countsMap?.get(String(r.id)) || emptyCounts : undefined
+    );
+  });
+}
+
+export function getGlobalProgrammeBySlugOrId(
+  slugOrId: string,
+  includeInterestCounts = false
+): GlobalExhibitionProgramme | null {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT * FROM expoverse_global_programmes WHERE slug = ? OR id = ?')
+    .get(slugOrId, slugOrId) as Record<string, unknown> | undefined;
+  if (!row) return null;
+  if (!includeInterestCounts) return mapGlobalProgrammeRow(row);
+  const countsMap = buildProgrammeCountsMap(db);
+  return mapGlobalProgrammeRow(
+    row,
+    countsMap.get(String(row.id)) || {
+      total: 0,
+      notifyCount: 0,
+      exhibitorCount: 0,
+      sponsorCount: 0,
+      institutionalCount: 0,
+      speakerDemoCount: 0,
+      partnershipCount: 0,
+      topicCount: 0,
+      pendingApprovalCount: 0
+    }
+  );
+}
+
+export function submitProgrammeInterest(input: {
+  programmeSlugOrId: string;
+  interestType: ProgrammeInterestType;
+  fullName: string;
+  email: string;
+  organization?: string;
+  country?: string;
+  roleTitle?: string;
+  proposalTitle?: string;
+  notes?: string;
+}): { ok: boolean; error?: string; submission?: ProgrammeInterestSubmission } {
+  const db = getDb();
+  const prog = getGlobalProgrammeBySlugOrId(input.programmeSlugOrId, false);
+  if (!prog) {
+    return { ok: false, error: 'Exhibition programme not found.' };
+  }
+
+  const normalizedEmail = input.email.trim().toLowerCase();
+  const existingDup = db
+    .prepare(
+      `SELECT id FROM expoverse_programme_interest
+       WHERE programme_id = ? AND email = ? AND interest_type = ?`
+    )
+    .get(prog.id, normalizedEmail, input.interestType);
+  if (existingDup) {
+    return {
+      ok: false,
+      error: 'An identical registration for this email and interest category is already recorded for this programme.'
+    };
+  }
+
+  const id = `pint-${crypto.randomUUID().slice(0, 12)}`;
+  const now = new Date().toISOString();
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.prepare(`
+      INSERT INTO expoverse_programme_interest (
+        id, programme_id, programme_slug, programme_title, interest_type,
+        full_name, email, organization, country, role_title, proposal_title,
+        notes, status, confirmation_sent, confirmation_provider_note, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'recorded', 0, 'Pending communication delivery check', ?, ?)
+    `).run(
+      id,
+      prog.id,
+      prog.slug,
+      prog.title,
+      input.interestType,
+      input.fullName.trim(),
+      normalizedEmail,
+      (input.organization || '').trim(),
+      (input.country || '').trim(),
+      (input.roleTitle || '').trim(),
+      (input.proposalTitle || '').trim(),
+      (input.notes || '').trim(),
+      now,
+      now
+    );
+
+    appendAuditLogInternal(
+      db,
+      normalizedEmail,
+      'programme.interest_submitted',
+      'global_programme',
+      prog.id,
+      `${input.interestType} recorded for ${prog.title}`
+    );
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  const row = db.prepare('SELECT * FROM expoverse_programme_interest WHERE id = ?').get(id) as Record<string, unknown>;
+  return { ok: true, submission: mapInterestSubmissionRow(row) };
+}
+
+export function updateProgrammeInterestConfirmation(
+  submissionId: string,
+  sent: boolean,
+  providerNote: string
+): ProgrammeInterestSubmission | null {
+  const db = getDb();
+  const now = new Date().toISOString();
+  db.prepare(
+    `UPDATE expoverse_programme_interest
+     SET confirmation_sent = ?, confirmation_provider_note = ?, updated_at = ?
+     WHERE id = ?`
+  ).run(sent ? 1 : 0, providerNote.slice(0, 240), now, submissionId);
+  const row = db
+    .prepare('SELECT * FROM expoverse_programme_interest WHERE id = ?')
+    .get(submissionId) as Record<string, unknown> | undefined;
+  return row ? mapInterestSubmissionRow(row) : null;
+}
+
+export function listProgrammeInterestSubmissions(programmeId?: string): ProgrammeInterestSubmission[] {
+  const db = getDb();
+  const rows = programmeId
+    ? (db
+        .prepare('SELECT * FROM expoverse_programme_interest WHERE programme_id = ? ORDER BY created_at DESC LIMIT 250')
+        .all(programmeId) as Array<Record<string, unknown>>)
+    : (db
+        .prepare('SELECT * FROM expoverse_programme_interest ORDER BY created_at DESC LIMIT 400')
+        .all() as Array<Record<string, unknown>>);
+  return rows.map(mapInterestSubmissionRow);
+}
+
+export function decideProgrammeInterestSubmission(
+  submissionId: string,
+  status: 'under_review' | 'approved' | 'declined',
+  actor: string
+): ProgrammeInterestSubmission | null {
+  const db = getDb();
+  const existing = db.prepare('SELECT * FROM expoverse_programme_interest WHERE id = ?').get(submissionId);
+  if (!existing) return null;
+  const now = new Date().toISOString();
+  db.prepare(
+    `UPDATE expoverse_programme_interest
+     SET status = ?, reviewed_by = ?, updated_at = ?
+     WHERE id = ?`
+  ).run(status, actor, now, submissionId);
+  appendAuditLogInternal(db, actor, `programme.interest_${status}`, 'programme_interest', submissionId, `Status=${status}`);
+  const row = db.prepare('SELECT * FROM expoverse_programme_interest WHERE id = ?').get(submissionId) as Record<string, unknown>;
+  return mapInterestSubmissionRow(row);
+}
+
+export function updateGlobalProgrammeByOwner(
+  idOrSlug: string,
+  patch: {
+    status?: GlobalProgrammeStatus;
+    shortDescription?: string;
+    fullDescription?: string;
+    bannerUrl?: string;
+    bannerAssetStatus?: ProgrammeBannerStatus;
+    officialNotice?: string;
+    commercialActivationEnabled?: boolean;
+  },
+  actor: string
+): { ok: boolean; error?: string; programme?: GlobalExhibitionProgramme } {
+  const db = getDb();
+  const current = getGlobalProgrammeBySlugOrId(idOrSlug, true);
+  if (!current) {
+    return { ok: false, error: 'Exhibition programme not found.' };
+  }
+
+  const nextStatus = patch.status && PROGRAMME_STATUS_META[patch.status] ? patch.status : current.status;
+  let nextCommercial =
+    typeof patch.commercialActivationEnabled === 'boolean'
+      ? patch.commercialActivationEnabled
+      : current.commercialActivationEnabled;
+
+  // Enforce strict commercial gate: never activate billing while Coming Soon / Postponed / Cancelled / Completed
+  const allowCommercialStatuses = new Set<GlobalProgrammeStatus>([
+    'registration_open',
+    'exhibitor_applications_open',
+    'scheduled',
+    'live'
+  ]);
+  if (patch.commercialActivationEnabled === true && !allowCommercialStatuses.has(nextStatus)) {
+    return {
+      ok: false,
+      error:
+        'Commercial activation requires status to be Registration Open, Exhibitor Applications Open, Scheduled, or Live.'
+    };
+  }
+  if (!allowCommercialStatuses.has(nextStatus)) {
+    nextCommercial = false;
+  }
+
+  const nextOpportunities = current.commercialOpportunities.map((item) => ({
+    ...item,
+    activationState: nextCommercial ? ('ready_upon_owner_pricing' as const) : ('locked_coming_soon' as const)
+  }));
+
+  const nextNotice =
+    patch.officialNotice !== undefined
+      ? patch.officialNotice.trim()
+      : patch.status && patch.status !== current.status
+      ? `Official Status: ${PROGRAMME_STATUS_META[nextStatus].label}. Updated by Platform Owner.`
+      : current.officialNotice;
+
+  const now = new Date().toISOString();
+  db.prepare(`
+    UPDATE expoverse_global_programmes
+    SET status = ?,
+        short_description = ?,
+        full_description = ?,
+        banner_url = ?,
+        banner_asset_status = ?,
+        official_notice = ?,
+        commercial_activation_enabled = ?,
+        commercial_opportunities_json = ?,
+        updated_at = ?
+    WHERE id = ?
+  `).run(
+    nextStatus,
+    patch.shortDescription !== undefined ? patch.shortDescription.trim() : current.shortDescription,
+    patch.fullDescription !== undefined ? patch.fullDescription.trim() : current.fullDescription,
+    patch.bannerUrl !== undefined ? patch.bannerUrl.trim() : current.bannerUrl,
+    patch.bannerAssetStatus || current.bannerAssetStatus,
+    nextNotice,
+    nextCommercial ? 1 : 0,
+    JSON.stringify(nextOpportunities),
+    now,
+    current.id
+  );
+
+  appendAuditLogInternal(
+    db,
+    actor,
+    'programme.owner_updated',
+    'global_programme',
+    current.id,
+    `Updated ${current.title} (status=${nextStatus}, commercial=${nextCommercial})`
+  );
+
+  return { ok: true, programme: getGlobalProgrammeBySlugOrId(current.id, true)! };
+}
+
+export function createGlobalProgrammeByOwner(
+  input: {
+    title: string;
+    category: string;
+    shortDescription: string;
+    fullDescription: string;
+    connectedCityIds: CityCategoryId[];
+    bannerUrl?: string;
+    dealRoomFocus?: string;
+  },
+  actor: string
+): GlobalExhibitionProgramme {
+  const db = getDb();
+  const maxNumRow = db.prepare('SELECT MAX(programme_number) as m FROM expoverse_global_programmes').get() as {
+    m: number | null;
+  };
+  const nextNumber = Number(maxNumRow?.m || 24) + 1;
+  const baseSlug = input.title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+    .slice(0, 64);
+  const slug = `${baseSlug || 'global-programme'}-${crypto.randomBytes(2).toString('hex')}`;
+  const id = `prog-${nextNumber}-${crypto.randomBytes(3).toString('hex')}`;
+  const now = new Date().toISOString();
+  const bannerUrl = (input.bannerUrl || '').trim();
+  const bannerAssetStatus: ProgrammeBannerStatus = bannerUrl
+    ? 'custom_uploaded'
+    : 'architectural_preview_pending_render';
+
+  const opportunities: ProgrammeCommercialPathway[] = [
+    {
+      title: 'Exhibitor Booth Packages',
+      description: 'Tiered digital and hybrid pavilions activated only after official schedule confirmation and Owner pricing approval.',
+      activationState: 'locked_coming_soon'
+    },
+    {
+      title: 'Sponsorship Packages',
+      description: 'Programme underwriting queued strictly for manual Owner approval.',
+      activationState: 'locked_coming_soon'
+    }
+  ];
+
+  const previewZones: ProgrammePreviewZone[] = [
+    { title: 'Primary Keynote & Exhibition Hall', focus: input.category },
+    { title: 'Technical Demonstration Concourse', focus: input.shortDescription.slice(0, 110) }
+  ];
+
+  db.prepare(`
+    INSERT INTO expoverse_global_programmes (
+      id, programme_number, slug, title, short_description, full_description,
+      category, status, banner_url, banner_asset_status, svg_scene_id,
+      connected_cities_json, baa_academy_routes_json, deal_room_focus,
+      preview_zones_json, commercial_opportunities_json, commercial_activation_enabled,
+      assigned_legions_json, official_notice, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'coming_soon', ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
+  `).run(
+    id,
+    nextNumber,
+    slug,
+    input.title.trim().toUpperCase(),
+    input.shortDescription.trim(),
+    input.fullDescription.trim(),
+    input.category.trim(),
+    bannerUrl,
+    bannerAssetStatus,
+    'prog-custom-global',
+    JSON.stringify(input.connectedCityIds.length ? input.connectedCityIds : ['global-enterprise']),
+    JSON.stringify([
+      { label: 'BAA Future Tech Academy', route: 'future-academy' },
+      { label: 'Global Deal Room', route: 'deal-room' }
+    ]),
+    (input.dealRoomFocus || 'Institutional showcases and venture collaborations').trim(),
+    JSON.stringify(previewZones),
+    JSON.stringify(opportunities),
+    JSON.stringify(['expo-sovereign', 'exhibitor-hunter', 'sponsor-magnet']),
+    'Official Status: Coming Soon. Confirmed dates, venues, speakers, and pricing await Platform Owner activation.',
+    now,
+    now
+  );
+
+  appendAuditLogInternal(
+    db,
+    actor,
+    'programme.created',
+    'global_programme',
+    id,
+    `Created programme #${nextNumber}: ${input.title.trim()} (initial status: coming_soon)`
+  );
+
+  return getGlobalProgrammeBySlugOrId(id, true)!;
 }
 
 export function getDbHealthInfo(): { ok: boolean; path: string; sizeBytes: number } {

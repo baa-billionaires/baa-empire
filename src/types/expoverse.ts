@@ -308,6 +308,98 @@ export interface ExpoverseAuditLog {
   createdAt: string;
 }
 
+export type GlobalProgrammeStatus =
+  | 'coming_soon'
+  | 'registration_opening_soon'
+  | 'registration_open'
+  | 'exhibitor_applications_open'
+  | 'scheduled'
+  | 'live'
+  | 'completed'
+  | 'postponed'
+  | 'cancelled';
+
+export type ProgrammeBannerStatus =
+  | 'generated'
+  | 'architectural_preview_pending_render'
+  | 'custom_uploaded';
+
+export type ProgrammeInterestType =
+  | 'notify_registration'
+  | 'exhibitor_application'
+  | 'sponsor_interest'
+  | 'institutional_interest'
+  | 'speaker_demo_proposal'
+  | 'partnership_request'
+  | 'topic_submission';
+
+export interface ProgrammePreviewZone {
+  title: string;
+  focus: string;
+}
+
+export interface ProgrammeCommercialPathway {
+  title: string;
+  description: string;
+  activationState: 'locked_coming_soon' | 'ready_upon_owner_pricing';
+}
+
+export interface GlobalExhibitionProgramme {
+  id: string;
+  programmeNumber: number;
+  slug: string;
+  title: string;
+  shortDescription: string;
+  fullDescription: string;
+  category: string;
+  status: GlobalProgrammeStatus;
+  bannerUrl: string;
+  bannerAssetStatus: ProgrammeBannerStatus;
+  svgSceneId: string;
+  connectedCityIds: CityCategoryId[];
+  baaAcademyRoutes: Array<{ label: string; route: string }>;
+  dealRoomFocus: string;
+  previewZones: ProgrammePreviewZone[];
+  commercialOpportunities: ProgrammeCommercialPathway[];
+  commercialActivationEnabled: boolean;
+  assignedLegions: LegionId[];
+  officialNotice: string;
+  interestCounts?: {
+    total: number;
+    notifyCount: number;
+    exhibitorCount: number;
+    sponsorCount: number;
+    institutionalCount: number;
+    speakerDemoCount: number;
+    partnershipCount: number;
+    topicCount: number;
+    pendingApprovalCount: number;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProgrammeInterestSubmission {
+  id: string;
+  programmeId: string;
+  programmeSlug: string;
+  programmeTitle: string;
+  interestType: ProgrammeInterestType;
+  fullName: string;
+  email: string;
+  organization: string;
+  country: string;
+  roleTitle: string;
+  proposalTitle: string;
+  notes: string;
+  status: 'recorded' | 'under_review' | 'approved' | 'declined';
+  confirmationSent: boolean;
+  confirmationProviderNote: string;
+  reviewedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ExpoversePublicOverview {
   cities: ExhibitionCity[];
   packages: ExhibitorPackage[];
@@ -316,6 +408,7 @@ export interface ExpoversePublicOverview {
   sponsorships: SponsorshipTier[];
   legions: ExhibitionLegion[];
   visualStories: ExpoverseVisualStory[];
+  globalProgrammes: GlobalExhibitionProgramme[];
   stats: {
     citiesCount: number;
     publishedBoothsCount: number;
@@ -323,7 +416,9 @@ export interface ExpoversePublicOverview {
     upcomingEventsCount: number;
     legionsCount: number;
     activeLegionsCount: number;
+    programmesCount: number;
   };
   paystackConfigured: boolean;
   geminiConfigured: boolean;
+  commsConfigured: boolean;
 }

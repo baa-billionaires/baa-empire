@@ -44,6 +44,62 @@ export const ALL_PAGES: PageMetadata[] = [
     iconName: 'GraduationCap'
   },
   {
+    id: 'future-academy',
+    title: 'BAA Future Technologies & Professional Certification Academy',
+    shortTitle: 'Future Tech Academy',
+    category: 'core',
+    categoryLabel: 'Academic Ecosystem',
+    description: '6 Academic Schools, 30 Flagship Certifications, UADC Engineering Academy, Verification Registry & Owner Command.',
+    iconName: 'GraduationCap',
+    badge: '6 SCHOOLS · 30 CERTS'
+  },
+  {
+    id: 'expoverse',
+    title: 'BAA EXPOVERSE — Global Exhibition & Innovation Universe',
+    shortTitle: 'EXPOVERSE',
+    category: 'ai_autonomous',
+    categoryLabel: 'Global Exhibition Universe',
+    description: '12 Permanent Exhibition Cities, Interactive Virtual Booths, BOOTH FORGE, 15 Autonomous AI Legions & Global Events.',
+    iconName: 'Globe',
+    badge: '12 CITIES'
+  },
+  {
+    id: 'expoverse-cities',
+    title: 'BAA EXPOVERSE — 12 Permanent Exhibition Cities',
+    shortTitle: '12 Expo Cities',
+    category: 'ai_autonomous',
+    categoryLabel: 'Global Exhibition Universe',
+    description: 'Browse all twelve technology and innovation exhibition cities across education, AI, Web3, mining, robotics & green tech.',
+    iconName: 'Globe'
+  },
+  {
+    id: 'expoverse-exhibitor',
+    title: 'BAA EXPOVERSE — Exhibitor Portal & BOOTH FORGE',
+    shortTitle: 'Exhibitor Portal',
+    category: 'ai_autonomous',
+    categoryLabel: 'Global Exhibition Universe',
+    description: 'Register as a global exhibitor, select packages, generate draft booths with BOOTH FORGE, and manage leads.',
+    iconName: 'Building2'
+  },
+  {
+    id: 'expoverse-events',
+    title: 'BAA EXPOVERSE — Global Events & Broadcasts',
+    shortTitle: 'Expo Events',
+    category: 'media',
+    categoryLabel: 'Global Exhibition Universe',
+    description: 'Global summits, keynotes, startup demos, and AI clinics across timezones.',
+    iconName: 'Tv'
+  },
+  {
+    id: 'expoverse-sponsors',
+    title: 'BAA EXPOVERSE — Sponsorships & Institutional Partners',
+    shortTitle: 'Expo Sponsors',
+    category: 'web3_finance',
+    categoryLabel: 'Global Exhibition Universe',
+    description: 'Configurable Global Title and City Pavilion sponsorship packages with Owner governance.',
+    iconName: 'Handshake'
+  },
+  {
     id: 'nyaie',
     title: 'NYAIE — Nigeria & Global Youth AI Engineering Flagship',
     shortTitle: 'NYAIE Youth AI',
@@ -533,6 +589,17 @@ export const ALL_PAGES: PageMetadata[] = [
     badge: 'VAULT'
   },
   {
+    id: 'expoverse-owner',
+    title: 'BAA EXPOVERSE Owner Command Centre',
+    shortTitle: 'EXPOVERSE Owner',
+    category: 'admin_command',
+    categoryLabel: 'Admin & Governance',
+    description: 'Restricted Platform Owner control over exhibition moderation, pricing, 15 AI Legions & Paystack ledger.',
+    iconName: 'Shield',
+    adminOnly: true,
+    badge: 'OWNER'
+  },
+  {
     id: 'banner-spotlight-admin',
     title: 'Homepage Banners & AI News Editorial Studio',
     shortTitle: 'Banner & News Studio',
@@ -726,6 +793,8 @@ export const NavigationProvider: React.FC<{
     if (page === 'africa-youth' || page === 'africa-youth-ai') targetPage = 'africa-youth-ai';
     if (page === 'international-youth-ai' || page === 'intl-youth-ai') targetPage = 'intl-youth-ai';
     if (page === 'children-discovery' || page === 'kids-ai' || page === 'children-ai') targetPage = 'children-ai';
+    if (page === 'future-tech-academy' || page === 'certification-academy' || page === 'future-academy') targetPage = 'future-academy';
+    if (page === 'expo' || page === 'expoverse-universe' || page === 'expoverse') targetPage = 'expoverse';
     if (targetPage === currentPage) return;
 
     setCurrentPage(targetPage);

@@ -12,6 +12,7 @@ import {
   CeComputeJob,
   ClientOpportunity
 } from '../types/codeVein';
+import { requireAdminAuth } from './adminAuthHelper';
 
 const DATA_DIR = '/data';
 const CODE_VEIN_FILE = path.join(DATA_DIR, 'code_vein.json');
@@ -126,7 +127,7 @@ export function registerCodeVeinRoutes(app: Express): void {
   });
 
   // 2. POST Scan Repository (Colony 1 & 2)
-  app.post('/api/code-vein/repos/scan', (req: Request, res: Response) => {
+  app.post('/api/code-vein/repos/scan', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { repoUrl, isPrivate, customName } = req.body;
       if (!repoUrl) {
@@ -219,7 +220,7 @@ export function registerCodeVeinRoutes(app: Express): void {
   });
 
   // 3. POST Generate Micro-API (Colony 3)
-  app.post('/api/code-vein/micro-apis/generate', (req: Request, res: Response) => {
+  app.post('/api/code-vein/micro-apis/generate', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { name, framework, category, description, pricingPerCallUsd } = req.body;
       if (!name) {
@@ -305,7 +306,7 @@ export function registerCodeVeinRoutes(app: Express): void {
   });
 
   // 4. POST Update Micro-API Lifecycle Status
-  app.post('/api/code-vein/micro-apis/:id/lifecycle', (req: Request, res: Response) => {
+  app.post('/api/code-vein/micro-apis/:id/lifecycle', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { id } = req.params;
       const { targetStatus } = req.body;
@@ -335,7 +336,7 @@ export function registerCodeVeinRoutes(app: Express): void {
   });
 
   // 5. POST Generate Bounty Patch (Colony 5)
-  app.post('/api/code-vein/bounties/patch', (req: Request, res: Response) => {
+  app.post('/api/code-vein/bounties/patch', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { bountyId } = req.body;
       const state = loadCodeVeinState();
@@ -380,7 +381,7 @@ export function registerCodeVeinRoutes(app: Express): void {
   });
 
   // 6. POST Resolve Approval (Human in the Loop)
-  app.post('/api/code-vein/approvals/:id/resolve', (req: Request, res: Response) => {
+  app.post('/api/code-vein/approvals/:id/resolve', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { id } = req.params;
       const { action } = req.body;
@@ -449,7 +450,7 @@ export function registerCodeVeinRoutes(app: Express): void {
   });
 
   // 7. POST Paystack Withdrawal Payout (70% Developer Net)
-  app.post('/api/code-vein/payout', (req: Request, res: Response) => {
+  app.post('/api/code-vein/payout', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { amountUsd, bankCode, accountNumber, accountName } = req.body;
       const amount = Number(amountUsd);
@@ -499,7 +500,7 @@ export function registerCodeVeinRoutes(app: Express): void {
   });
 
   // 8. POST Simulate Product / License Purchase
-  app.post('/api/code-vein/products/purchase', (req: Request, res: Response) => {
+  app.post('/api/code-vein/products/purchase', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { productId, buyerEmail, testCardNumber } = req.body;
       const state = loadCodeVeinState();
@@ -555,7 +556,7 @@ export function registerCodeVeinRoutes(app: Express): void {
   });
 
   // 9. POST CE Colony Compute Bridge Task Dispatch (Colony 13)
-  app.post('/api/code-vein/ce-bridge/dispatch', (req: Request, res: Response) => {
+  app.post('/api/code-vein/ce-bridge/dispatch', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { jobTitle, targetColony, hardwareSpecs } = req.body;
       const state = loadCodeVeinState();
@@ -587,7 +588,7 @@ export function registerCodeVeinRoutes(app: Express): void {
   });
 
   // 10. POST B2B Client Proposal Generator (Colony 12)
-  app.post('/api/code-vein/clients/generate-proposal', (req: Request, res: Response) => {
+  app.post('/api/code-vein/clients/generate-proposal', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { companyName, contactPerson, industry, painPoint, estimatedDealValueUsd } = req.body;
       if (!companyName) {

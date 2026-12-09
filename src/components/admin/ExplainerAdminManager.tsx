@@ -170,6 +170,7 @@ export const ExplainerAdminManager: React.FC<ExplainerAdminManagerProps> = ({
   };
 
   if (!isAdminAuthenticated) {
+    const serverReady = authStatus.envConfigured || authStatus.hasClaimedCredential || authStatus.needsSetup;
     return (
       <div className={embedded ? '' : 'max-w-xl mx-auto py-14 px-4'}>
         <div className="p-6 rounded-xl bg-[#0B101B] border border-slate-700 space-y-4">
@@ -177,10 +178,12 @@ export const ExplainerAdminManager: React.FC<ExplainerAdminManagerProps> = ({
             <Lock className="w-5 h-5 text-[#FFD700]" />
             <div>
               <h3 className="text-base font-bold text-white">
-                {authStatus.needsSetup ? 'Claim Owner Passkey · Explainer Studio Admin' : 'Owner Sign-In · Explainer Studio Admin'}
+                Owner Sign-In · Explainer Studio Admin
               </h3>
               <p className="text-xs text-slate-400">
-                Uses unified institutional owner passkey (shared with Banner &amp; News Studio).
+                {!serverReady
+                  ? 'Locked until ADMIN_ACCESS_KEY and SESSION_SECRET are configured in server environment secrets.'
+                  : 'Uses server-verified institutional owner credentials (shared across BAA Studios).'}
               </p>
             </div>
           </div>
@@ -190,7 +193,7 @@ export const ExplainerAdminManager: React.FC<ExplainerAdminManagerProps> = ({
               type="password"
               value={passkeyInput}
               onChange={(e) => setPasskeyInput(e.target.value)}
-              placeholder={authStatus.needsSetup ? 'Create 8+ character owner passkey' : 'Enter administrator passkey'}
+              placeholder="Enter server ADMIN_ACCESS_KEY"
               className="w-full px-3.5 py-2.5 rounded-lg bg-[#07090F] border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400"
             />
             {authError && (
@@ -200,7 +203,7 @@ export const ExplainerAdminManager: React.FC<ExplainerAdminManagerProps> = ({
               type="submit"
               className="w-full py-2.5 rounded-lg bg-[#FFD700] hover:bg-yellow-400 text-black font-bold text-xs transition"
             >
-              {authStatus.needsSetup ? 'Claim Passkey & Unlock Studio' : 'Unlock Explainer Admin'}
+              Unlock Explainer Admin
             </button>
           </form>
         </div>

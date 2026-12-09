@@ -74,6 +74,8 @@ export const LabsAndWorkforceSection: React.FC<LabsAndWorkforceSectionProps> = (
   const [submissionTitle, setSubmissionTitle] = useState(activeLab.assignmentTitle);
   const [programmeId, setProgrammeId] = useState<FlagshipProgrammeId>('nyaie');
   const [guardianCode, setGuardianCode] = useState('');
+  const [applicantTrackingCode, setApplicantTrackingCode] = useState('');
+  const [applicantEmail, setApplicantEmail] = useState('');
   const [sandboxOutput, setSandboxOutput] = useState<string | null>(null);
   const [previewDoc, setPreviewDoc] = useState<string | null>(null);
   const [submitFeedback, setSubmitFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -157,7 +159,9 @@ export const LabsAndWorkforceSection: React.FC<LabsAndWorkforceSectionProps> = (
           authorName,
           title: submissionTitle,
           artifactText: labCode,
-          guardianAccessCode: guardianCode
+          guardianAccessCode: guardianCode,
+          trackingCode: applicantTrackingCode.trim() || undefined,
+          applicantEmail: applicantEmail.trim() || undefined
         })
       });
       const data = await res.json();
@@ -226,7 +230,9 @@ export const LabsAndWorkforceSection: React.FC<LabsAndWorkforceSectionProps> = (
           targetUsers: projUsers,
           technicalArchitecture: projArch,
           teamMembers: projTeam,
-          readinessStage: projStage
+          readinessStage: projStage,
+          trackingCode: applicantTrackingCode.trim() || undefined,
+          applicantEmail: applicantEmail.trim() || undefined
         })
       });
       const data = await res.json();
@@ -263,7 +269,9 @@ export const LabsAndWorkforceSection: React.FC<LabsAndWorkforceSectionProps> = (
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           versionTag: milestoneVersion,
-          summary: milestoneSummary
+          summary: milestoneSummary,
+          trackingCode: applicantTrackingCode.trim() || undefined,
+          applicantEmail: applicantEmail.trim() || undefined
         })
       });
       const data = await res.json();
@@ -483,6 +491,24 @@ export const LabsAndWorkforceSection: React.FC<LabsAndWorkforceSectionProps> = (
                   )}
                 </div>
 
+                {activeLab.id !== 'lab-14-children-safe' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      value={applicantTrackingCode}
+                      onChange={(e) => setApplicantTrackingCode(e.target.value)}
+                      placeholder="NYAIE Tracking Code (NYAIE-...) or sign in as coordinator"
+                      className="rounded-xl bg-[#0D111A] border border-[#243047] px-3 py-2 text-xs font-mono text-white outline-none focus:border-[#38BDF8]"
+                    />
+                    <input
+                      type="email"
+                      value={applicantEmail}
+                      onChange={(e) => setApplicantEmail(e.target.value)}
+                      placeholder="Registered Applicant Email"
+                      className="rounded-xl bg-[#0D111A] border border-[#243047] px-3 py-2 text-xs text-white outline-none focus:border-[#38BDF8]"
+                    />
+                  </div>
+                )}
+
                 {submitFeedback && (
                   <div
                     className={`p-3 rounded-xl text-xs border ${
@@ -653,6 +679,21 @@ export const LabsAndWorkforceSection: React.FC<LabsAndWorkforceSectionProps> = (
               <option value="tested_prototype">Stage: Tested Prototype</option>
               <option value="pilot_ready">Stage: Supervised Pilot Candidate</option>
             </select>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input
+              value={applicantTrackingCode}
+              onChange={(e) => setApplicantTrackingCode(e.target.value)}
+              placeholder="NYAIE Tracking Code (NYAIE-...)"
+              className="rounded-xl bg-[#080B12] border border-[#243047] px-3 py-2 text-xs font-mono text-white outline-none focus:border-[#FFD700]"
+            />
+            <input
+              type="email"
+              value={applicantEmail}
+              onChange={(e) => setApplicantEmail(e.target.value)}
+              placeholder="Registered Applicant Email"
+              className="rounded-xl bg-[#080B12] border border-[#243047] px-3 py-2 text-xs text-white outline-none focus:border-[#FFD700]"
+            />
           </div>
           <button
             type="submit"

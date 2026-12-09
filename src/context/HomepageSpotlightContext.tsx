@@ -1,4 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import {
+  getInMemoryAdminToken,
+  setInMemoryAdminToken,
+  subscribeAdminTokenSync
+} from '../lib/adminSession';
 import type {
   AdminHomepagePayload,
   EditorialAuditLogEntry,
@@ -161,14 +166,24 @@ export const HomepageSpotlightProvider: React.FC<{ children: React.ReactNode }> 
   const [loadingPublic, setLoadingPublic] = useState<boolean>(true);
   const [selectedNewsArticleId, setSelectedNewsArticleId] = useState<string | null>(null);
 
-  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminToken, setAdminToken] = useState<string | null>(() => getInMemoryAdminToken());
   const [authStatus, setAuthStatus] = useState<HomepageAuthStatus>({
     envConfigured: false,
     hasClaimedCredential: false,
-    needsSetup: true,
-    authenticated: false,
+    needsSetup: false,
+    authenticated: Boolean(getInMemoryAdminToken()),
     loading: true
   });
+
+  useEffect(() => {
+    return subscribeAdminTokenSync((syncedToken) => {
+      setAdminToken(syncedToken);
+      setAuthStatus((prev) => ({
+        ...prev,
+        authenticated: Boolean(syncedToken)
+      }));
+    });
+  }, []);
   const [adminBanners, setAdminBanners] = useState<HeroBannerSlide[]>([]);
   const [adminNewsStories, setAdminNewsStories] = useState<SpotlightNewsStory[]>([]);
   const [adminAuditLogs, setAdminAuditLogs] = useState<EditorialAuditLogEntry[]>([]);
@@ -276,6 +291,7 @@ export const HomepageSpotlightProvider: React.FC<{ children: React.ReactNode }> 
         if (!res.ok || !data.token) {
           return { success: false, error: data.error || 'Could not configure admin passkey.' };
         }
+        setInMemoryAdminToken(data.token);
         setAdminToken(data.token);
         setAuthStatus((prev) => ({
           ...prev,
@@ -304,6 +320,7 @@ export const HomepageSpotlightProvider: React.FC<{ children: React.ReactNode }> 
         if (!res.ok || !data.token) {
           return { success: false, error: data.error || 'Authentication failed.' };
         }
+        setInMemoryAdminToken(data.token);
         setAdminToken(data.token);
         setAuthStatus((prev) => ({ ...prev, authenticated: true }));
         await refreshAdminState(data.token);
@@ -316,6 +333,7 @@ export const HomepageSpotlightProvider: React.FC<{ children: React.ReactNode }> 
   );
 
   const logoutAdminPasskey = useCallback(() => {
+    setInMemoryAdminToken(null);
     setAdminToken(null);
     setAdminBanners([]);
     setAdminNewsStories([]);

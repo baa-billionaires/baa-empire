@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useEcosystem } from '../context/EcosystemContext';
-import { Shield, KeyRound, AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { Shield, KeyRound, AlertCircle, X } from 'lucide-react';
 
 interface AdminLoginModalProps {
   isOpen: boolean;
@@ -10,34 +10,27 @@ interface AdminLoginModalProps {
 
 export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClose, onSuccess }) => {
   const { adminLogin } = useEcosystem();
-  const [email, setEmail] = useState('naijaukmusicalfusion@gmail.com');
-  const [password, setPassword] = useState('RichConnectVault2026!Secure');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
 
-    setTimeout(() => {
-      const ok = adminLogin(email, password);
-      setLoading(false);
-      if (ok) {
-        onSuccess();
-        onClose();
-      } else {
-        setError('Invalid administrative vault credentials. Verify email & master passkey.');
-      }
-    }, 400);
-  };
-
-  const handleFillDemo = () => {
-    setEmail('naijaukmusicalfusion@gmail.com');
-    setPassword('RichConnectVault2026!Secure');
-    setError(null);
+    const res = await adminLogin(email, password);
+    setLoading(false);
+    if (res.success) {
+      setPassword('');
+      onSuccess();
+      onClose();
+    } else {
+      setError(res.error || 'Invalid administrative vault credentials. Verify owner email & server access key.');
+    }
   };
 
   return (
@@ -56,10 +49,10 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClos
             <Shield className="w-7 h-7 text-[#FFD700]" />
           </div>
           <h3 className="text-xl font-heading font-black text-white tracking-tight">
-            RICHCONNECT VAULT ACCESS
+            BAA OWNER VAULT ACCESS
           </h3>
           <p className="text-xs text-zinc-400 mt-1">
-            Autonomous Command, AI Scout Engine &amp; 60/40 Revenue Control
+            Server-Verified Owner Session · Operations, Deal Room &amp; Governance Control
           </p>
         </div>
 
@@ -73,12 +66,14 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClos
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-              Admin Email
+              Owner Email
             </label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter platform owner email"
+              autoComplete="username"
               required
               className="w-full bg-zinc-900 border border-zinc-700 focus:border-[#FFD700] focus:ring-1 focus:ring-[#FFD700] rounded-xl px-4 py-2.5 text-sm text-white font-mono placeholder-zinc-500 transition outline-none"
             />
@@ -86,12 +81,14 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClos
 
           <div>
             <label className="block text-xs font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-              Master Vault Passkey
+              Server Admin Access Key
             </label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter server-configured access key"
+              autoComplete="current-password"
               required
               className="w-full bg-zinc-900 border border-zinc-700 focus:border-[#FFD700] focus:ring-1 focus:ring-[#FFD700] rounded-xl px-4 py-2.5 text-sm text-white font-mono placeholder-zinc-500 transition outline-none"
             />
@@ -104,21 +101,13 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ isOpen, onClos
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#FFD700] to-[#E5A800] text-black font-heading font-black text-xs uppercase tracking-widest hover:brightness-110 active:scale-98 transition shadow-lg shadow-[#FFD700]/20 flex items-center justify-center gap-2"
             >
               <KeyRound className="w-4 h-4" />
-              <span>{loading ? 'Authenticating Vault...' : 'Unlock Admin Vault'}</span>
+              <span>{loading ? 'Verifying Server Session...' : 'Unlock Owner Vault'}</span>
             </button>
           </div>
         </form>
 
-        {/* Demo Quick-Fill Helper */}
-        <div className="mt-4 pt-4 border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-400 font-mono">
-          <span>Auth: naijaukmusicalfusion</span>
-          <button
-            type="button"
-            onClick={handleFillDemo}
-            className="text-[#00D4FF] hover:underline flex items-center gap-1"
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" /> Auto-fill Preset
-          </button>
+        <div className="mt-4 pt-4 border-t border-zinc-800/80 text-[11px] text-zinc-400 font-mono text-center">
+          Protected by server ADMIN_ACCESS_KEY &amp; signed in-memory Bearer tokens
         </div>
       </div>
     </div>

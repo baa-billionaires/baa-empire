@@ -4,6 +4,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { MindHiveV22State, KcxKnowledgeAsset, KcxOffer, GkaKnowledgeGap, HavcCollaborativeProject, HavcContributionDnaRecord, HavcSharedValueDistribution } from '../types/mindHiveV22';
 import { INITIAL_MIND_HIVE_V22_STATE } from '../data/mindHiveV22InitialState';
+import { requireAdminAuth } from './adminAuthHelper';
 
 const DATA_DIR_PRIMARY = '/data';
 const DATA_DIR_FALLBACK = path.join(process.cwd(), 'data');
@@ -82,7 +83,7 @@ export function registerMindHiveV22Routes(app: Express) {
   });
 
   // 2. POST AI Asset Valuation Engine
-  app.post('/api/mindhive-v22/kcx/valuation', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v22/kcx/valuation', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const {
         title,
@@ -158,7 +159,7 @@ export function registerMindHiveV22Routes(app: Express) {
   });
 
   // 3. POST Register Knowledge Asset in KCX
-  app.post('/api/mindhive-v22/kcx/asset/register', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v22/kcx/asset/register', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const {
         title,
@@ -245,7 +246,7 @@ export function registerMindHiveV22Routes(app: Express) {
   });
 
   // 4. POST Submit Buyer Offer in KCX
-  app.post('/api/mindhive-v22/kcx/offer/submit', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v22/kcx/offer/submit', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const {
         assetId,
@@ -302,7 +303,7 @@ export function registerMindHiveV22Routes(app: Express) {
   });
 
   // 5. POST Advance Offer Stage (Negotiation -> Escrow -> Settlement)
-  app.post('/api/mindhive-v22/kcx/offer/advance', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v22/kcx/offer/advance', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { offerId, nextStage } = req.body;
       if (!offerId || !nextStage) {
@@ -364,7 +365,7 @@ export function registerMindHiveV22Routes(app: Express) {
   });
 
   // 6. POST Propose Knowledge Gap in GKA
-  app.post('/api/mindhive-v22/gka/gap/discover', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v22/gka/gap/discover', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const {
         territoryId,
@@ -424,7 +425,7 @@ export function registerMindHiveV22Routes(app: Express) {
   });
 
   // 7. POST Create HAVC Collaborative Project
-  app.post('/api/mindhive-v22/havc/project/create', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v22/havc/project/create', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const {
         title,
@@ -481,7 +482,7 @@ export function registerMindHiveV22Routes(app: Express) {
   });
 
   // 8. POST Record Contribution DNA in HAVC
-  app.post('/api/mindhive-v22/havc/contribution/add', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v22/havc/contribution/add', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const {
         assetOrProjectId,
@@ -531,7 +532,7 @@ export function registerMindHiveV22Routes(app: Express) {
   });
 
   // 9. POST Settle Shared Value Distribution (Paystack)
-  app.post('/api/mindhive-v22/havc/distribute', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v22/havc/distribute', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const {
         sourceProductTitle,
@@ -613,7 +614,7 @@ export function registerMindHiveV22Routes(app: Express) {
   });
 
   // 10. POST File Cooperative Dispute
-  app.post('/api/mindhive-v22/havc/dispute/create', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v22/havc/dispute/create', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const {
         title,

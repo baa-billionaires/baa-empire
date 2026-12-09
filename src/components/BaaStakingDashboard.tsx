@@ -184,7 +184,15 @@ export const BaaStakingDashboard: React.FC = () => {
       });
 
       const data = await response.json().catch(() => null);
-      const generatedTxHash = data?.txHash || `0x${Array.from({ length: 40 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`;
+      if (!response.ok || !data?.txHash) {
+        setStakeSuccessMsg(
+          data?.error || 'Staking lock requires verified owner/administrator authorization.'
+        );
+        setTimeout(() => setStakeSuccessMsg(null), 5000);
+        return;
+      }
+
+      const generatedTxHash = String(data.txHash);
 
       // Call context stake in pool
       stakeInPool(selectedPool.id, stakeAmount);
@@ -222,11 +230,8 @@ export const BaaStakingDashboard: React.FC = () => {
       setUserStakes((prev) => [newPosition, ...prev]);
       setStakeSuccessMsg(`Success! Locked ${stakeAmount.toLocaleString()} BaaCoin into ${selectedPool.name} at ${effectiveApy}% APY.`);
       setTimeout(() => setStakeSuccessMsg(null), 5000);
-    } catch (err) {
-      console.error('Staking error:', err);
-      // Fallback local update
-      stakeInPool(selectedPool.id, stakeAmount);
-      setStakeSuccessMsg(`Success! Locked ${stakeAmount.toLocaleString()} BaaCoin at ${effectiveApy}% APY.`);
+    } catch {
+      setStakeSuccessMsg('Network error while confirming stake lock with server.');
       setTimeout(() => setStakeSuccessMsg(null), 4000);
     } finally {
       setIsSubmitting(false);

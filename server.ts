@@ -20,6 +20,21 @@ import { registerExplainerVideoRoutes } from './src/server/explainerVideoRoutes'
 import { registerMediaRegistryRoutes } from './src/server/mediaRegistryRoutes';
 import { registerDealRoomRoutes } from './src/server/dealRoomRoutes';
 import { registerNyaieRoutes } from './src/server/nyaieRoutes';
+import { registerFutureTechAcademyRoutes } from './src/server/futureTechAcademyRoutes';
+import { registerExpoverseRoutes } from './src/server/expoverseRoutes';
+import {
+  isPaystackConfigured,
+  requireAdminAuth,
+  verifyPaystackTransactionServer
+} from './src/server/adminAuthHelper';
+import {
+  aegisSentinelMiddleware,
+  aegisTitanMiddleware,
+  recordFinancialIntegritySignal,
+  registerPhantomDecoys,
+  startAegisWatchdog
+} from './src/server/aegisNexusEngine';
+import { registerAegisNexusRoutes } from './src/server/aegisNexusRoutes';
 
 dotenv.config();
 
@@ -30,13 +45,113 @@ const app = express();
 const port = parseInt(process.env.PORT || '3000', 10);
 const isProd = process.env.NODE_ENV === 'production';
 
-app.use(express.json({ limit: '35mb' }));
+app.use(
+  express.json({
+    limit: '35mb',
+    verify: (req, _res, buf) => {
+      (req as Request & { rawBody?: Buffer }).rawBody = buf;
+    }
+  })
+);
 app.use('/assets/uploads', express.static(path.join(__dirname, 'public', 'assets', 'uploads')));
 app.use('/assets/videos', express.static(path.join(__dirname, 'public', 'assets', 'videos')));
 
 // Health check endpoint for Cloud Run
 app.get('/api/health', (_req: Request, res: Response) => {
   res.status(200).json({ status: 'healthy', timestamp: new Date().toISOString() });
+});
+
+// BAA AEGIS NEXUS — Global Autonomous Surveillance (SENTINEL), Containment (TITAN), Deception (PHANTOM) & Owner Command
+app.use(aegisTitanMiddleware);
+app.use(aegisSentinelMiddleware);
+registerPhantomDecoys(app);
+registerAegisNexusRoutes(app);
+
+// Server-side Paystack capability status & verification endpoints (fail closed when secret is unset)
+app.get('/api/payments/status', (_req: Request, res: Response) => {
+  res.status(200).json({
+    paystackConfigured: isPaystackConfigured(),
+    mode: isPaystackConfigured() ? 'server_verified' : 'locked_unconfigured'
+  });
+});
+
+app.post('/api/payments/initialize', async (req: Request, res: Response) => {
+  if (!isPaystackConfigured()) {
+    return res.status(503).json({
+      error: 'Paystack live checkout is disabled until PAYSTACK_SECRET_KEY is configured on the server.'
+    });
+  }
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const amountUsd = Number(req.body?.amount || 0);
+  const metadata = typeof req.body?.metadata === 'object' && req.body.metadata ? req.body.metadata : {};
+  if (!email || !email.includes('@') || !Number.isFinite(amountUsd) || amountUsd <= 0) {
+    return res.status(400).json({ error: 'Valid payer email and positive amount are required.' });
+  }
+  const reference = `BAA_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+  try {
+    const response = await fetch('https://api.paystack.co/transaction/initialize', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY!.trim()}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        email,
+        amount: Math.round(amountUsd * 100),
+        reference,
+        metadata: {
+          ...metadata,
+          ecosystem: 'Billionaires AI Academy'
+        }
+      })
+    });
+    const data = (await response.json()) as {
+      status?: boolean;
+      message?: string;
+      data?: { reference: string; authorization_url: string; access_code: string };
+    };
+    if (!response.ok || !data?.status || !data.data) {
+      return res.status(502).json({ error: data?.message || 'Failed to initialize Paystack checkout.' });
+    }
+    return res.status(200).json({
+      success: true,
+      reference: data.data.reference,
+      authorization_url: data.data.authorization_url,
+      access_code: data.data.access_code
+    });
+  } catch {
+    return res.status(502).json({ error: 'Unable to reach Paystack initialization endpoint.' });
+  }
+});
+
+app.post('/api/payments/verify', async (req: Request, res: Response) => {
+  const reference = typeof req.body?.reference === 'string' ? req.body.reference.trim() : '';
+  const expectedAmountUsd = Math.max(0, Number(req.body?.expectedAmountUsd || 0));
+  const purpose = typeof req.body?.purpose === 'string' ? req.body.purpose.slice(0, 80) : 'payment';
+  const targetId = typeof req.body?.targetId === 'string' ? req.body.targetId.slice(0, 80) : 'general';
+  const result = await verifyPaystackTransactionServer({
+    reference,
+    expectedAmountUsd,
+    purpose,
+    targetId
+  });
+  if (!result.verified) {
+    recordFinancialIntegritySignal({
+      req,
+      endpoint: '/api/payments/verify',
+      reason: `payment_verify_failed:${result.httpStatus}`,
+      severity: result.httpStatus === 400 ? 'medium' : 'low'
+    });
+    return res.status(result.httpStatus).json({ success: false, error: result.error });
+  }
+  return res.status(200).json({
+    success: true,
+    verified: true,
+    reference,
+    payerEmail: result.payerEmail,
+    currency: result.currency,
+    amountMajor: result.amountMajor
+  });
 });
 
 // XML Sitemap endpoint for Search Engines (Googlebot, Bingbot)
@@ -70,8 +185,8 @@ const STAKING_RECORDS: Array<{
   timestamp: string;
 }> = [];
 
-// Staking lock endpoint
-app.post('/api/staking/lock', (req: Request, res: Response) => {
+// Staking lock endpoint (Admin / Owner protected)
+app.post('/api/staking/lock', requireAdminAuth, (req: Request, res: Response) => {
   const { poolId, poolName, amount, lockupDays, apyPercent, userEmail } = req.body;
   if (!poolId || !amount || amount <= 0) {
     return res.status(400).json({ error: 'Valid poolId and positive amount required' });
@@ -283,8 +398,8 @@ app.get('/api/mining/events', (_req: Request, res: Response) => {
   });
 });
 
-// Endpoint to simulate or record a user mining event
-app.post('/api/mining/record', (req: Request, res: Response) => {
+// Endpoint to record a verified mining event (Admin / Owner protected)
+app.post('/api/mining/record', requireAdminAuth, (req: Request, res: Response) => {
   const { minerName, nodeType, deviceModel, country, flag, city, amount, workload, hashrate } = req.body;
   GLOBAL_BLOCK_HEIGHT += 1;
   const newEvent: MiningTelemetryEvent = {
@@ -764,8 +879,8 @@ app.get('/api/udwn/state', (_req: Request, res: Response) => {
   });
 });
 
-// POST Register New Device
-app.post('/api/udwn/register-device', (req: Request, res: Response) => {
+// POST Register New Device (Admin / Owner protected)
+app.post('/api/udwn/register-device', requireAdminAuth, (req: Request, res: Response) => {
   const { name, category, hardwareType, specs, limits, permittedWorkloads, smartTvMode } = req.body;
   if (!name || !hardwareType) {
     return res.status(400).json({ error: 'Device name and hardwareType are required' });
@@ -843,8 +958,8 @@ app.post('/api/udwn/register-device', (req: Request, res: Response) => {
   });
 });
 
-// POST Run Benchmark for Device
-app.post('/api/udwn/benchmark', (req: Request, res: Response) => {
+// POST Run Benchmark for Device (Admin / Owner protected)
+app.post('/api/udwn/benchmark', requireAdminAuth, (req: Request, res: Response) => {
   const { deviceId, flopsGiga, score } = req.body;
   const devIndex = UDWN_REGISTERED_DEVICES.findIndex(d => d.id === deviceId);
   if (devIndex === -1) {
@@ -868,8 +983,8 @@ app.post('/api/udwn/benchmark', (req: Request, res: Response) => {
   });
 });
 
-// PATCH Update Device Settings / Limits / Pause
-app.patch('/api/udwn/device/:id', (req: Request, res: Response) => {
+// PATCH Update Device Settings / Limits / Pause (Admin / Owner protected)
+app.patch('/api/udwn/device/:id', requireAdminAuth, (req: Request, res: Response) => {
   const { id } = req.params;
   const { limits, permittedWorkloads, status, smartTvMode, name } = req.body;
 
@@ -892,8 +1007,8 @@ app.patch('/api/udwn/device/:id', (req: Request, res: Response) => {
   });
 });
 
-// DELETE Disconnect / Revoke Device
-app.delete('/api/udwn/device/:id', (req: Request, res: Response) => {
+// DELETE Disconnect / Revoke Device (Admin / Owner protected)
+app.delete('/api/udwn/device/:id', requireAdminAuth, (req: Request, res: Response) => {
   const { id } = req.params;
   const dev = UDWN_REGISTERED_DEVICES.find(d => d.id === id);
   if (!dev) {
@@ -907,8 +1022,8 @@ app.delete('/api/udwn/device/:id', (req: Request, res: Response) => {
   });
 });
 
-// POST Execute Workload Job (Work-to-Verification-to-Payment pipeline)
-app.post('/api/udwn/jobs/execute', (req: Request, res: Response) => {
+// POST Execute Workload Job (Admin / Owner protected)
+app.post('/api/udwn/jobs/execute', requireAdminAuth, (req: Request, res: Response) => {
   const { jobId, deviceId } = req.body;
   const job = UDWN_PAID_WORKLOADS.find(j => j.id === jobId);
   const device = UDWN_REGISTERED_DEVICES.find(d => d.id === deviceId);
@@ -952,8 +1067,8 @@ app.post('/api/udwn/jobs/execute', (req: Request, res: Response) => {
   });
 });
 
-// POST Request Payout (Paystack Bank or BAA Coin)
-app.post('/api/udwn/payout/request', (req: Request, res: Response) => {
+// POST Request Payout (Admin / Owner protected)
+app.post('/api/udwn/payout/request', requireAdminAuth, (req: Request, res: Response) => {
   const { amountUsd, method, accountDetails } = req.body;
   const amount = Number(amountUsd);
 
@@ -1042,8 +1157,14 @@ registerDealRoomRoutes(app);
 // Register BAA Flagship Global Youth AI Engineering, NYAIE & Protected Children Discovery Routes
 registerNyaieRoutes(app);
 
-// AI-powered course thumbnail generator endpoint using Gemini API
-app.post('/api/generate-thumbnail', async (req: Request, res: Response) => {
+// Register BAA Future Technologies & Professional Certification Academy Routes
+registerFutureTechAcademyRoutes(app);
+
+// Register BAA EXPOVERSE Global Exhibition Ecosystem Routes
+registerExpoverseRoutes(app);
+
+// AI-powered course thumbnail generator endpoint (Admin / Owner protected)
+app.post('/api/generate-thumbnail', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const { topic, category, style, customPrompt } = req.body;
     if (!topic || typeof topic !== 'string' || !topic.trim()) {
@@ -1283,13 +1404,26 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(path.join(__dirname, 'dist')));
+    app.use(
+      express.static(path.join(__dirname, 'dist'), {
+        maxAge: '1h',
+        setHeaders: (res, filePath) => {
+          if (filePath.includes(`${path.sep}assets${path.sep}`) && /\.[a-f0-9]{8,}\./i.test(filePath)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        }
+      })
+    );
     app.get('*', (_req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(__dirname, 'dist', 'index.html'));
     });
   }
 
   app.listen(port, '0.0.0.0', () => {
+    startAegisWatchdog();
     console.log(`Billionaires AI Academy server listening on port ${port} (${isProd ? 'production' : 'development'})`);
   });
 }

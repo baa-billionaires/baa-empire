@@ -4,9 +4,11 @@ import fs from 'fs';
 import path from 'path';
 import { GoogleGenAI } from '@google/genai';
 import {
+  extractVerifiedAdmin,
   isGeminiConfigured,
   requireAdminAuth,
-  sanitizeAssetOrExternalUrl
+  sanitizeAssetOrExternalUrl,
+  verifyPaystackTransactionServer
 } from './adminAuthHelper';
 import type {
   AdminExplainerPayload,
@@ -2090,14 +2092,14 @@ Return JSON only: { "answer": string, "relevantTimestampSec": number, "inScope":
     res.status(200).json({ success: true, purchases, unlockedItemIds });
   });
 
-  app.post('/api/explainer/purchases', (req: Request, res: Response) => {
+  app.post('/api/explainer/purchases', async (req: Request, res: Response) => {
     const {
       viewerId = 'guest',
       itemId,
       itemType,
       title,
-      priceUsd,
-      currency = 'USD'
+      currency = 'USD',
+      paymentReference
     } = req.body as {
       viewerId?: string;
       itemId?: string;
@@ -2105,14 +2107,43 @@ Return JSON only: { "answer": string, "relevantTimestampSec": number, "inScope":
       title?: string;
       priceUsd?: number;
       currency?: SupportedCurrency;
+      paymentReference?: string;
     };
 
     if (!itemId || !itemType || !title) {
       return res.status(400).json({ error: 'itemId, itemType, and title are required.' });
     }
 
+    const state = loadState();
+    const catalogVideo = state.videos.find((v) => v.id === String(itemId));
+    const adminActor = extractVerifiedAdmin(req);
+
+    // Determine authoritative server-side price
+    const usdAmount = catalogVideo && catalogVideo.isPaid
+      ? Math.max(1, Number(catalogVideo.priceUsd || 19))
+      : 19;
+
+    if (catalogVideo && !catalogVideo.isPaid && !adminActor) {
+      return res.status(400).json({ error: 'Item is already free to access.' });
+    }
+
+    if (!adminActor) {
+      const payCheck = await verifyPaystackTransactionServer({
+        reference: String(paymentReference || ''),
+        expectedAmountUsd: usdAmount,
+        purpose: `explainer_${itemType}`,
+        targetId: String(itemId)
+      });
+      if (!payCheck.verified) {
+        return res.status(payCheck.httpStatus || 402).json({
+          error:
+            payCheck.error ||
+            'Payment verification failed. Paid media & books require server-verified checkout settlement.'
+        });
+      }
+    }
+
     const safeCurrency: SupportedCurrency = CURRENCY_PER_USD[currency] ? currency : 'USD';
-    const usdAmount = Math.max(1, Number(priceUsd) || 19);
     const rate = CURRENCY_PER_USD[safeCurrency];
     const paidAmount =
       safeCurrency === 'BTC' || safeCurrency === 'ETH'
@@ -2120,7 +2151,6 @@ Return JSON only: { "answer": string, "relevantTimestampSec": number, "inScope":
         : Number((usdAmount * rate).toFixed(2));
 
     const cleanViewer = String(viewerId).trim().slice(0, 80) || 'guest';
-    const state = loadState();
     const engagement = getViewerEngagement(state, cleanViewer);
 
     const receipt: PurchaseReceipt = {
@@ -2128,11 +2158,11 @@ Return JSON only: { "answer": string, "relevantTimestampSec": number, "inScope":
       viewerId: cleanViewer,
       itemId: String(itemId),
       itemType,
-      title: String(title).slice(0, 140),
+      title: String(catalogVideo?.title || title).slice(0, 140),
       currency: safeCurrency,
       amountPaid: paidAmount,
       usdEquivalent: usdAmount,
-      txReference: `BAA-${safeCurrency}-${Date.now().toString(36).toUpperCase()}`,
+      txReference: String(paymentReference || `ADMIN-${Date.now().toString(36).toUpperCase()}`),
       status: 'settled',
       createdAt: new Date().toISOString()
     };
@@ -2142,7 +2172,7 @@ Return JSON only: { "answer": string, "relevantTimestampSec": number, "inScope":
       engagement.unlockedItemIds.push(String(itemId));
     }
     appendAudit(state, {
-      actor: cleanViewer,
+      actor: adminActor ? adminActor.sub : cleanViewer,
       action: 'completed_checkout_purchase',
       targetId: String(itemId),
       summary: `Unlocked ${itemType} "${receipt.title}" for ${receipt.amountPaid} ${safeCurrency} ($${usdAmount} USD).`

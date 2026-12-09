@@ -382,6 +382,8 @@ export const ExecutiveAdminSignInModal: React.FC<{ onClose: () => void; onSucces
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const serverReady = authStatus.envConfigured || authStatus.hasClaimedCredential || authStatus.needsSetup;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -412,9 +414,9 @@ export const ExecutiveAdminSignInModal: React.FC<{ onClose: () => void; onSucces
         </div>
 
         <p className="text-xs text-slate-400">
-          {authStatus.needsSetup
-            ? 'Configure your Owner Passkey to unlock Executive Approvals, Verified Deal Values, and Settings.'
-            : 'Enter your Owner Passkey to authorize approvals, external dispatches, and settings.'}
+          {!serverReady
+            ? 'Executive login is locked until ADMIN_ACCESS_KEY and SESSION_SECRET are configured in server environment secrets.'
+            : 'Enter your server-configured Owner Access Key to authorize approvals, external dispatches, and settings.'}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-3">
@@ -423,7 +425,7 @@ export const ExecutiveAdminSignInModal: React.FC<{ onClose: () => void; onSucces
             required
             value={passkey}
             onChange={(e) => setPasskey(e.target.value)}
-            placeholder="Owner passkey"
+            placeholder="Enter server ADMIN_ACCESS_KEY"
             className="w-full px-3 py-2 rounded-lg bg-[#0D1628] border border-slate-700 text-xs text-white"
           />
           {errorMsg && <div className="text-xs text-red-400">{errorMsg}</div>}
@@ -432,7 +434,7 @@ export const ExecutiveAdminSignInModal: React.FC<{ onClose: () => void; onSucces
             disabled={loading}
             className="w-full py-2 rounded-lg bg-[#D4AF37] text-black text-xs font-bold"
           >
-            {loading ? 'Verifying...' : authStatus.needsSetup ? 'Set Owner Passkey' : 'Unlock Executive Mode'}
+            {loading ? 'Verifying...' : 'Unlock Executive Mode'}
           </button>
         </form>
       </div>

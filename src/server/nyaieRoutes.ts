@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { GoogleGenAI } from '@google/genai';
 import {
+  getSessionSecret,
   isGeminiConfigured,
   requireAdminAuth,
   verifyAdminToken
@@ -43,10 +44,7 @@ import {
 const PRIMARY_DATA_DIR = '/data';
 const FALLBACK_DATA_DIR = path.resolve(process.cwd(), 'data');
 
-const COORD_TOKEN_SECRET =
-  process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 16
-    ? `${process.env.SESSION_SECRET.trim()}:nyaie-coord`
-    : crypto.randomBytes(32).toString('hex');
+const getCoordTokenSecret = () => getSessionSecret('nyaie-coord');
 
 interface StoredNyaieAdultState {
   applications: ProgrammeApplication[];
@@ -222,7 +220,7 @@ function signCoordinatorToken(coord: CoordinatorMember): string {
   };
   const payloadB64 = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const sigB64 = crypto
-    .createHmac('sha256', COORD_TOKEN_SECRET)
+    .createHmac('sha256', getCoordTokenSecret())
     .update(payloadB64)
     .digest('base64url');
   return `${payloadB64}.${sigB64}`;
@@ -239,7 +237,7 @@ function verifyCoordinatorToken(token: string): {
   if (parts.length !== 2) return null;
   const [payloadB64, sigB64] = parts;
   const expectedSig = crypto
-    .createHmac('sha256', COORD_TOKEN_SECRET)
+    .createHmac('sha256', getCoordTokenSecret())
     .update(payloadB64)
     .digest('base64url');
   const sigBuf = Buffer.from(sigB64);
@@ -291,6 +289,29 @@ function requireGovernanceAuth(req: AuthActorRequest, res: Response, next: NextF
     }
   }
   res.status(401).json({ error: 'Session expired or invalid governance authorization token.' });
+}
+
+function hasGovernanceOrApplicantAccess(req: Request, adult: StoredNyaieAdultState): boolean {
+  const authHeader = req.headers.authorization || '';
+  if (authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    if (verifyAdminToken(token)) return true;
+    const coord = verifyCoordinatorToken(token);
+    if (coord && adult.coordinators.some((c) => c.id === coord.coordId && c.status === 'active')) {
+      return true;
+    }
+  }
+  const trackingCode = cleanText(req.body?.trackingCode, 60).toUpperCase();
+  const applicantEmail = cleanText(req.body?.applicantEmail, 160).toLowerCase();
+  if (trackingCode && applicantEmail) {
+    return adult.applications.some(
+      (a) =>
+        a.trackingCode.toUpperCase() === trackingCode &&
+        a.email.toLowerCase() === applicantEmail &&
+        a.status !== 'declined'
+    );
+  }
+  return false;
 }
 
 function computeMetrics(
@@ -487,18 +508,18 @@ export function registerNyaieRoutes(app: Express): void {
     });
   });
 
-  // 3. Public Application Status Tracker (non-PII response)
+  // 3. Public Application Status Tracker (requires exact tracking code; minimal status only)
   app.get('/api/nyaie/applications/track/:query', (req: Request, res: Response) => {
     const q = cleanText(req.params.query, 160).toLowerCase();
     if (!q) {
-      return res.status(400).json({ error: 'Tracking code or email is required.' });
+      return res.status(400).json({ error: 'Application tracking code is required.' });
     }
     const adult = loadAdultState();
     const matches = adult.applications.filter(
-      (a) => a.trackingCode.toLowerCase() === q || a.email.toLowerCase() === q
+      (a) => a.trackingCode.toLowerCase() === q
     );
     if (matches.length === 0) {
-      return res.status(404).json({ error: 'No matching application found for that tracking code or email.' });
+      return res.status(404).json({ error: 'No matching application found for that tracking code.' });
     }
     return res.status(200).json({
       success: true,
@@ -507,12 +528,10 @@ export function registerNyaieRoutes(app: Express): void {
         trackingCode: m.trackingCode,
         programmeId: m.programmeId,
         trackId: m.trackId,
-        fullName: m.fullName,
         country: m.country,
         stateOrRegion: m.stateOrRegion,
         status: m.status,
         assignedCohortId: m.assignedCohortId,
-        reviewNotes: m.reviewNotes,
         updatedAt: m.updatedAt
       }))
     });
@@ -932,6 +951,11 @@ export function registerNyaieRoutes(app: Express): void {
     }
 
     const adult = loadAdultState();
+    if (!hasGovernanceOrApplicantAccess(req, adult)) {
+      return res.status(401).json({
+        error: 'Verified applicant (trackingCode + applicantEmail) or Governance authorization required to submit adult lab artifacts.'
+      });
+    }
     const submission: LabSubmission = {
       id: `labsub-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
       labId,
@@ -973,6 +997,11 @@ export function registerNyaieRoutes(app: Express): void {
     }
 
     const adult = loadAdultState();
+    if (!hasGovernanceOrApplicantAccess(req, adult)) {
+      return res.status(401).json({
+        error: 'Verified applicant (trackingCode + applicantEmail) or Governance authorization required to register a student project.'
+      });
+    }
     const now = new Date().toISOString();
     const project: StudentProjectRecord = {
       id: `prj-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
@@ -1051,6 +1080,11 @@ export function registerNyaieRoutes(app: Express): void {
     }
 
     const adult = loadAdultState();
+    if (!hasGovernanceOrApplicantAccess(req, adult)) {
+      return res.status(401).json({
+        error: 'Verified applicant (trackingCode + applicantEmail) or Governance authorization required to log project milestones.'
+      });
+    }
     const project = adult.projects.find((p) => p.id === projectId);
     if (!project) {
       return res.status(404).json({ error: 'Parent student project not found.' });
@@ -1423,7 +1457,23 @@ export function registerNyaieRoutes(app: Express): void {
   });
 
   // 19. Server-Side Gemini AI Tutor & Specialized Programme Intelligence Agents
+  const nyaieAiRateWindowMs = 15 * 60 * 1000;
+  const nyaieAiRateMax = 25;
+  const nyaieAiHits = new Map<string, number[]>();
+
   app.post('/api/nyaie/ai/assist', async (req: Request, res: Response) => {
+    const clientIp = String(req.ip || req.socket?.remoteAddress || 'unknown');
+    const nowTs = Date.now();
+    const recentHits = (nyaieAiHits.get(clientIp) || []).filter((ts) => nowTs - ts < nyaieAiRateWindowMs);
+    if (recentHits.length >= nyaieAiRateMax) {
+      nyaieAiHits.set(clientIp, recentHits);
+      return res.status(429).json({
+        error: 'Rate limit reached for AI Tutor requests. Please wait a few minutes before retrying.'
+      });
+    }
+    recentHits.push(nowTs);
+    nyaieAiHits.set(clientIp, recentHits);
+
     const mode = cleanText(req.body?.mode, 40) || 'lab_tutor';
     const agentId = cleanText(req.body?.agentId, 40) || 'agent-03';
     const promptInput = cleanText(req.body?.prompt, 2500);

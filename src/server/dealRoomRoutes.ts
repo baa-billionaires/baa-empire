@@ -273,7 +273,7 @@ export function registerDealRoomRoutes(app: Express): void {
   });
 
   // Create Deal (with optional new organization linking)
-  app.post('/api/deal-room/deals', (req: Request, res: Response) => {
+  app.post('/api/deal-room/deals', requireAdminAuth, (req: Request, res: Response) => {
     const body = req.body as Partial<ExecutiveDeal> & {
       actorName?: string;
       actorId?: string;
@@ -349,7 +349,7 @@ export function registerDealRoomRoutes(app: Express): void {
   });
 
   // Update Deal metadata / tasks / financials
-  app.put('/api/deal-room/deals/:id', (req: Request, res: Response) => {
+  app.put('/api/deal-room/deals/:id', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadOrInitState();
     const deal = state.deals.find((d) => d.id === req.params.id);
     if (!deal) {
@@ -417,7 +417,7 @@ export function registerDealRoomRoutes(app: Express): void {
   });
 
   // 10-Stage Transition Endpoint with RBAC Enforcement
-  app.post('/api/deal-room/deals/:id/stage', (req: Request, res: Response) => {
+  app.post('/api/deal-room/deals/:id/stage', requireAdminAuth, (req: Request, res: Response) => {
     const { targetStage, rationale, actorName } = req.body as {
       targetStage?: ExecutiveDealStage;
       rationale?: string;
@@ -468,7 +468,7 @@ export function registerDealRoomRoutes(app: Express): void {
   });
 
   // Organizations CRUD
-  app.post('/api/deal-room/organizations', (req: Request, res: Response) => {
+  app.post('/api/deal-room/organizations', requireAdminAuth, (req: Request, res: Response) => {
     const body = req.body as Partial<DealRoomOrganization>;
     const name = String(body.name || '').trim();
     if (!name) {
@@ -506,7 +506,7 @@ export function registerDealRoomRoutes(app: Express): void {
   });
 
   // Secure Document Upload (base64 encoded JSON payload stored safely under DEAL_DOCS_DIR)
-  app.post('/api/deal-room/deals/:id/documents', (req: Request, res: Response) => {
+  app.post('/api/deal-room/deals/:id/documents', requireAdminAuth, (req: Request, res: Response) => {
     const { title, category, fileName, dataBase64, mimeType, versionNotes, isSharedExternally, uploadedBy } =
       req.body as {
         title?: string;
@@ -600,6 +600,10 @@ export function registerDealRoomRoutes(app: Express): void {
       res.status(404).json({ error: 'Document not found.' });
       return;
     }
+    if (!doc.isSharedExternally && !getAuthenticatedAdmin(req)) {
+      res.status(401).json({ error: 'Authentication required to access internal deal room document.' });
+      return;
+    }
     const resolved = path.resolve(DEAL_DOCS_DIR, path.basename(doc.fileName));
     if (!resolved.startsWith(DEAL_DOCS_DIR + path.sep) || !fs.existsSync(resolved)) {
       res.status(404).json({ error: 'Document file missing on disk.' });
@@ -632,8 +636,8 @@ export function registerDealRoomRoutes(app: Express): void {
     res.status(200).json({ success: true, document: doc, state: buildPayload(state) });
   });
 
-  // Attach / detach Media Registry Video Presentations to Deal
-  app.post('/api/deal-room/deals/:id/videos', (req: Request, res: Response) => {
+  // Attach / detach Media Registry Video Presentations to Deal (Admin RBAC)
+  app.post('/api/deal-room/deals/:id/videos', requireAdminAuth, (req: Request, res: Response) => {
     const { mediaId, presentationRole, notes, addedBy } = req.body as {
       mediaId?: string;
       presentationRole?: DealVideoAttachment['presentationRole'];
@@ -657,15 +661,15 @@ export function registerDealRoomRoutes(app: Express): void {
       mediaId: mediaId.trim(),
       presentationRole: presentationRole || 'pitch',
       notes: String(notes || '').slice(0, 400),
-      addedBy: adminActor || String(addedBy || 'Deal Room Member').slice(0, 80),
+      addedBy: adminActor || String(addedBy || 'Deal Room Admin').slice(0, 80),
       createdAt: new Date().toISOString()
     };
     state.videoAttachments.unshift(attachment);
     appendAudit(state, {
       dealId: deal.id,
-      actorId: adminActor || 'member',
+      actorId: adminActor || 'admin',
       actorName: attachment.addedBy,
-      actorRole: adminActor ? 'admin' : 'member',
+      actorRole: 'admin',
       actionType: 'video_presentation_linked',
       details: `Attached media "${attachment.mediaId}" (${attachment.presentationRole}) to ${deal.dealCode}.`
     });
@@ -673,7 +677,7 @@ export function registerDealRoomRoutes(app: Express): void {
     res.status(201).json({ success: true, attachment, state: buildPayload(state) });
   });
 
-  app.delete('/api/deal-room/deals/:id/videos/:attachmentId', (req: Request, res: Response) => {
+  app.delete('/api/deal-room/deals/:id/videos/:attachmentId', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadOrInitState();
     const before = state.videoAttachments.length;
     state.videoAttachments = state.videoAttachments.filter(
@@ -687,8 +691,8 @@ export function registerDealRoomRoutes(app: Express): void {
     res.status(200).json({ success: true, state: buildPayload(state) });
   });
 
-  // Communications & Outreach Logs
-  app.post('/api/deal-room/deals/:id/communications', (req: Request, res: Response) => {
+  // Communications & Outreach Logs (Admin RBAC)
+  app.post('/api/deal-room/deals/:id/communications', requireAdminAuth, (req: Request, res: Response) => {
     const body = req.body as Partial<DealCommunicationRecord>;
     const state = loadOrInitState();
     const deal = state.deals.find((d) => d.id === req.params.id);
@@ -763,7 +767,7 @@ export function registerDealRoomRoutes(app: Express): void {
   });
 
   // Request Executive Approval
-  app.post('/api/deal-room/approvals/request', (req: Request, res: Response) => {
+  app.post('/api/deal-room/approvals/request', requireAdminAuth, (req: Request, res: Response) => {
     const { dealId, requestType, requestedTargetStage, title, summary, requestedBy } = req.body as {
       dealId?: string;
       requestType?: DealApprovalRequest['requestType'];
@@ -874,7 +878,7 @@ export function registerDealRoomRoutes(app: Express): void {
   });
 
   // Contextual Deal Room AI Assistant (Verified Facts vs AI Recommendations)
-  app.post('/api/deal-room/ai/assist', async (req: Request, res: Response) => {
+  app.post('/api/deal-room/ai/assist', requireAdminAuth, async (req: Request, res: Response) => {
     const { prompt, dealId, mode } = req.body as {
       prompt?: string;
       dealId?: string;

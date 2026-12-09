@@ -1,5 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import {
+  getInMemoryAdminToken,
+  setInMemoryAdminToken,
+  subscribeAdminTokenSync
+} from '../lib/adminSession';
+import {
   Profile,
   Course,
   Enrollment,
@@ -69,7 +74,7 @@ interface EcosystemContextType {
   // Profile & Auth
   profile: Profile;
   isAdmin: boolean;
-  adminLogin: (email: string, pass: string) => boolean;
+  adminLogin: (email: string, pass: string) => Promise<{ success: boolean; error?: string }>;
   adminLogout: () => void;
   updateProfile: (updates: Partial<Profile>) => void;
 
@@ -308,9 +313,18 @@ function saveToStorage<T>(key: string, value: T): void {
 export const EcosystemProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   // Profiles & State
   const [profile, setProfile] = useState<Profile>(() => loadFromStorage('profile', DEFAULT_PROFILE));
-  const [isAdmin, setIsAdmin] = useState<boolean>(() => {
-    return !!localStorage.getItem('richconnect_admin');
-  });
+  const [isAdmin, setIsAdmin] = useState<boolean>(() => Boolean(getInMemoryAdminToken()));
+
+  useEffect(() => {
+    try {
+      localStorage.removeItem('richconnect_admin');
+    } catch {
+      // ignore storage cleanup errors
+    }
+    return subscribeAdminTokenSync((token) => {
+      setIsAdmin(Boolean(token));
+    });
+  }, []);
   const [customLogoUrl, setCustomLogoUrlState] = useState<string | null>(() => {
     return localStorage.getItem('richconnect_custom_logo') || null;
   });
@@ -483,18 +497,40 @@ export const EcosystemProvider: React.FC<{ children: ReactNode }> = ({ children 
     }
   };
 
-  // Admin login check
-  const adminLogin = (email: string, pass: string): boolean => {
-    if (email === 'naijaukmusicalfusion@gmail.com' && pass === 'RichConnectVault2026!Secure') {
-      localStorage.setItem('richconnect_admin', 'token_vault_2026_super_admin');
+  // Server-verified admin login (Bearer token kept strictly in JS memory)
+  const adminLogin = async (
+    email: string,
+    pass: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const res = await fetch('/api/auth/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          password: pass
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.token) {
+        return {
+          success: false,
+          error: data?.error || 'Invalid administrative vault credentials.'
+        };
+      }
+      setInMemoryAdminToken(data.token);
       setIsAdmin(true);
-      return true;
+      return { success: true };
+    } catch {
+      return {
+        success: false,
+        error: 'Unable to reach server authentication endpoint.'
+      };
     }
-    return false;
   };
 
   const adminLogout = () => {
-    localStorage.removeItem('richconnect_admin');
+    setInMemoryAdminToken(null);
     setIsAdmin(false);
   };
 

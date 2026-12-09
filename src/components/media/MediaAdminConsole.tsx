@@ -56,13 +56,18 @@ export const MediaAdminConsole: React.FC = () => {
   };
 
   if (!adminToken) {
+    const serverReady = authStatus.envConfigured || authStatus.hasClaimedCredential || authStatus.needsSetup;
     return (
       <div className="max-w-md mx-auto p-6 rounded-xl bg-[#0A1120] border border-slate-700 space-y-4">
         <div className="flex items-center gap-2.5">
           <Lock className="w-5 h-5 text-[#D4AF37]" />
           <div>
             <h3 className="text-sm font-bold text-white">Owner Sign-In · Media Management Centre</h3>
-            <p className="text-xs text-slate-400">Sign in to manage uploads, approvals, stream health, and storage.</p>
+            <p className="text-xs text-slate-400">
+              {!serverReady
+                ? 'Locked until ADMIN_ACCESS_KEY and SESSION_SECRET are configured in server environment secrets.'
+                : 'Sign in with server ADMIN_ACCESS_KEY to manage uploads, approvals, stream health, and storage.'}
+            </p>
           </div>
         </div>
         <form onSubmit={handleAuth} className="space-y-3 text-xs">
@@ -71,12 +76,12 @@ export const MediaAdminConsole: React.FC = () => {
             required
             value={passkey}
             onChange={(e) => setPasskey(e.target.value)}
-            placeholder={authStatus.needsSetup ? 'Set owner passkey (min 6 chars)' : 'Enter owner passkey'}
+            placeholder="Enter server ADMIN_ACCESS_KEY"
             className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white outline-none focus:border-[#D4AF37]"
           />
           {authError && <p className="text-red-400">{authError}</p>}
           <button type="submit" className="w-full py-2 rounded-lg bg-[#D4AF37] text-slate-950 font-bold">
-            {authStatus.needsSetup ? 'Claim Owner Access' : 'Unlock Media Management'}
+            Unlock Media Management
           </button>
         </form>
       </div>

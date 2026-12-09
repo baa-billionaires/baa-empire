@@ -15,6 +15,36 @@ export default defineConfig(() => {
     optimizeDeps: {
       include: ['react', 'react-dom'],
     },
+    build: {
+      target: 'es2020',
+      chunkSizeWarningLimit: 1000,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) {
+                return 'vendor-react';
+              }
+              if (id.includes('/three/')) {
+                return 'vendor-three';
+              }
+              if (id.includes('/recharts/') || id.includes('/d3-')) {
+                return 'vendor-charts';
+              }
+              if (id.includes('/framer-motion/') || id.includes('/motion/')) {
+                return 'vendor-motion';
+              }
+              if (id.includes('/lucide-react/')) {
+                return 'vendor-icons';
+              }
+            }
+            if (id.includes('src/lib/seed.ts') || id.includes('src/data/futureTechCatalogue.ts')) {
+              return 'catalog-data';
+            }
+          },
+        },
+      },
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.

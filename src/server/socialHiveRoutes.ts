@@ -11,6 +11,7 @@ import {
   SocialContentType
 } from '../types/socialHive';
 import { INITIAL_SOCIAL_HIVE_STATE } from '../data/socialHiveInitialState';
+import { requireAdminAuth } from './adminAuthHelper';
 
 const DATA_DIR = '/data';
 const SOCIAL_HIVE_FILE = path.join(DATA_DIR, 'social_hive_v21.json');
@@ -115,7 +116,7 @@ export function registerSocialHiveRoutes(app: Express): void {
   });
 
   // 2. POST Universal Social Link Intake
-  app.post('/api/social-hive/intake', (req: Request, res: Response) => {
+  app.post('/api/social-hive/intake', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { url, customTitle, creatorName, creatorHandle, topic, category, isAuthorizedOwner } = req.body;
       if (!url || typeof url !== 'string' || !url.trim()) {
@@ -195,7 +196,7 @@ export function registerSocialHiveRoutes(app: Express): void {
   });
 
   // 3. POST Multiply Social Asset into Commercial Derivatives
-  app.post('/api/social-hive/multiply', (req: Request, res: Response) => {
+  app.post('/api/social-hive/multiply', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { assetId, derivativeFormat, customTitle } = req.body;
       const state = loadSocialHiveState();
@@ -276,7 +277,7 @@ export function registerSocialHiveRoutes(app: Express): void {
   });
 
   // 4. POST Create Social-to-Enterprise Knowledge Product
-  app.post('/api/social-hive/enterprise/create', (req: Request, res: Response) => {
+  app.post('/api/social-hive/enterprise/create', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { domain, title, description, productType, licensePriceAnnualUsd } = req.body;
       if (!title) return res.status(400).json({ error: 'Title is required' });
@@ -316,7 +317,7 @@ export function registerSocialHiveRoutes(app: Express): void {
   });
 
   // 5. POST Advance Buyer Deal Stage
-  app.post('/api/social-hive/buyers/advance', (req: Request, res: Response) => {
+  app.post('/api/social-hive/buyers/advance', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { opportunityId, nextStage } = req.body;
       const state = loadSocialHiveState();
@@ -350,7 +351,7 @@ export function registerSocialHiveRoutes(app: Express): void {
   });
 
   // 6. POST Connect Social Account (OAuth Simulator)
-  app.post('/api/social-hive/accounts/connect', (req: Request, res: Response) => {
+  app.post('/api/social-hive/accounts/connect', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { platform, handle, accountName } = req.body;
       const state = loadSocialHiveState();
@@ -389,7 +390,7 @@ export function registerSocialHiveRoutes(app: Express): void {
   });
 
   // 7. POST Paystack Payout
-  app.post('/api/social-hive/payout', (req: Request, res: Response) => {
+  app.post('/api/social-hive/payout', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { amountNgn, accountNumber, bankName, creatorName } = req.body;
       const amount = Number(amountNgn) || 120000;

@@ -317,16 +317,14 @@ export const BannerSpotlightManager: React.FC<BannerSpotlightManagerProps> = ({
             </div>
             <div>
               <h2 className="text-xl font-heading font-bold text-white">
-                {authStatus.needsSetup
-                  ? 'Initialize Owner Editorial Passkey'
-                  : 'Banner & Spotlight Studio Sign-In'}
+                Banner &amp; Spotlight Studio Sign-In
               </h2>
               <p className="text-xs text-slate-400">
                 {authStatus.envConfigured
                   ? 'Protected by server ADMIN_ACCESS_KEY verification.'
                   : authStatus.needsSetup
-                  ? 'First-run setup: set your private owner passkey (stored hashed with scrypt on server).'
-                  : 'Enter your administrator passkey to edit banners and moderate AI Spotlight news.'}
+                  ? 'Authorized first-run setup: configure your private owner passkey.'
+                  : 'Admin login requires ADMIN_ACCESS_KEY and SESSION_SECRET configured in server environment secrets.'}
               </p>
             </div>
           </div>
@@ -334,7 +332,7 @@ export const BannerSpotlightManager: React.FC<BannerSpotlightManagerProps> = ({
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                {authStatus.needsSetup ? 'Create Owner Passkey (min 8 chars)' : 'Owner Passkey'}
+                {authStatus.needsSetup ? 'Create Owner Passkey (min 8 chars)' : 'Server Owner Access Key'}
               </label>
               <div className="relative">
                 <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -344,7 +342,7 @@ export const BannerSpotlightManager: React.FC<BannerSpotlightManagerProps> = ({
                   minLength={authStatus.needsSetup ? 8 : 1}
                   value={passkeyInput}
                   onChange={(e) => setPasskeyInput(e.target.value)}
-                  placeholder="Enter passkey..."
+                  placeholder="Enter server ADMIN_ACCESS_KEY..."
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#07090F] border border-[#243047] focus:border-[#FFD700] text-sm text-white outline-none"
                 />
               </div>
@@ -365,8 +363,6 @@ export const BannerSpotlightManager: React.FC<BannerSpotlightManagerProps> = ({
               >
                 {authSubmitting
                   ? 'Verifying...'
-                  : authStatus.needsSetup
-                  ? 'Save Passkey & Open Studio'
                   : 'Unlock Studio'}
               </button>
 

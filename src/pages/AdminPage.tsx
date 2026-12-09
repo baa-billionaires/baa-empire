@@ -448,7 +448,7 @@ create policy "Allow all uadc_twins" on uadc_twins for all using (true) with che
               </span>
             </div>
             <p className="text-xs text-zinc-400 font-mono mt-1">
-              Auth: naijaukmusicalfusion@gmail.com • Token: richconnect_admin
+              Auth: Server-Verified Owner Session (In-Memory Bearer Auth)
             </p>
           </div>
         </div>
@@ -631,6 +631,33 @@ create policy "Allow all uadc_twins" on uadc_twins for all using (true) with che
                     className="mt-4 w-full py-2.5 px-4 rounded-xl bg-[#00FF88] hover:brightness-110 text-black font-heading font-black text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-950 cursor-pointer"
                   >
                     <span>Open M2M ORE Command</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* 0A. RESTRICTED OWNER SECURITY: BAA AEGIS NEXUS */}
+                <div className="p-5 rounded-2xl bg-gradient-to-br from-[#07090F] via-red-950/25 to-zinc-900 border-2 border-red-500/60 hover:border-red-400 transition flex flex-col justify-between group shadow-xl shadow-red-950/30">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="p-2 rounded-xl bg-red-500/20 text-red-400 border border-red-500/40">
+                        <Shield className="w-5 h-5 text-red-400" />
+                      </span>
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/50">
+                        RESTRICTED · 7 LEGIONS
+                      </span>
+                    </div>
+                    <h3 className="text-base font-heading font-black text-white group-hover:text-red-300 transition">
+                      AEGIS NEXUS — Cyber Defence Command
+                    </h3>
+                    <p className="text-xs text-zinc-300">
+                      Autonomous cyber defence: SENTINEL surveillance, ORACLE intelligence, PHANTOM decoys, TITAN containment, TRACE forensics, EVOLVE staging &amp; Owner Approval Centre.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => onNavigate && onNavigate('aegis-nexus')}
+                    className="mt-4 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-red-600 to-amber-500 hover:brightness-110 text-white font-heading font-black text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+                  >
+                    <span>Open AEGIS NEXUS Command</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </button>
                 </div>

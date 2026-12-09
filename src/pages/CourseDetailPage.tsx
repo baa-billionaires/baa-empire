@@ -35,7 +35,9 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
   const isEnrolled = enrollments.some((e) => e.course_id === course.id);
 
   const handleEnrollAndStart = () => {
-    enrollInCourse(course.id);
+    if (!isEnrolled && course.price <= 0) {
+      enrollInCourse(course.id);
+    }
     onStartLearning(course.id);
   };
 
@@ -209,6 +211,15 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
                 <Zap className="w-4 h-4 fill-black" />
                 <span>Open Learn-to-Mine Portal</span>
               </button>
+            ) : course.price <= 0 ? (
+              <button
+                type="button"
+                onClick={handleEnrollAndStart}
+                className="w-full py-4 rounded-xl bg-gradient-to-r from-[#FFD700] to-amber-500 text-black font-heading font-black text-xs uppercase tracking-widest hover:brightness-110 transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Zap className="w-4 h-4 fill-black" />
+                <span>Enroll Free &amp; Open Portal</span>
+              </button>
             ) : (
               <div className="space-y-3">
                 <PaystackButton
@@ -217,20 +228,11 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
                   type="course_enroll"
                   courseId={course.id}
                   courseTitle={course.title}
-                  label={`Pay $${course.price} with Paystack • Unlock ${course.baacoin_value} BaaCoin`}
+                  label={`Pay $${course.price} with Paystack • Verified Enrollment`}
                   onSuccess={() => {
-                    handleEnrollAndStart();
+                    onStartLearning(course.id);
                   }}
                 />
-
-                <button
-                  type="button"
-                  onClick={handleEnrollAndStart}
-                  className="w-full py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800 font-mono text-[11px] transition flex items-center justify-center gap-1.5"
-                >
-                  <Coins className="w-3.5 h-3.5 text-[#FFD700]" />
-                  <span>Instant Demo Enroll (10x Networth Simulator)</span>
-                </button>
               </div>
             )}
 

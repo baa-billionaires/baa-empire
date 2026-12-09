@@ -4,13 +4,25 @@ import fs from 'fs';
 import path from 'path';
 import { GoogleGenAI } from '@google/genai';
 import {
+  computeUaFingerprint,
+  getOwnerEmail,
+  isAdminAccessKeyConfigured,
+  isAdminSetupTokenConfigured,
   isGeminiConfigured,
+  isPaystackConfigured,
+  isSessionSecretConfigured,
   requireAdminAuth,
   sanitizeAssetOrExternalUrl,
   signAdminToken,
   verifyAdminToken,
   verifySecretString
 } from './adminAuthHelper';
+import {
+  issueAuditedOwnerSession,
+  recordAuthFailureSignal,
+  verifyStrictOwnerRequest
+} from './aegisNexusEngine';
+import { getSecretRotationEpoch } from './aegisNexusDb';
 import type {
   EditorialAuditLogEntry,
   HeroAccentTheme,
@@ -632,11 +644,12 @@ export function registerHomepageSpotlightRoutes(app: Express): void {
     });
   });
 
-  // AUTH STATUS: Check whether ADMIN_ACCESS_KEY or claimed password is configured, or first-run setup is needed
-  app.get('/api/homepage/admin/auth/status', (req: Request, res: Response) => {
+  // AUTH STATUS: Check whether ADMIN_ACCESS_KEY is configured (public first-run setup is locked unless ADMIN_SETUP_TOKEN is provisioned)
+  const handleAuthStatus = (req: Request, res: Response) => {
     const state = loadState();
-    const envConfigured = Boolean(process.env.ADMIN_ACCESS_KEY && process.env.ADMIN_ACCESS_KEY.trim());
+    const envConfigured = isAdminAccessKeyConfigured();
     const hasClaimedCredential = Boolean(state.adminCredential?.hash);
+    const setupAllowed = isAdminSetupTokenConfigured() && !envConfigured && !hasClaimedCredential;
     const authHeader = req.headers.authorization || '';
     const tokenValid = authHeader.startsWith('Bearer ')
       ? Boolean(verifyAdminToken(authHeader.slice(7).trim()))
@@ -645,17 +658,39 @@ export function registerHomepageSpotlightRoutes(app: Express): void {
     res.status(200).json({
       envConfigured,
       hasClaimedCredential,
-      needsSetup: !envConfigured && !hasClaimedCredential,
+      needsSetup: setupAllowed,
+      sessionSecretConfigured: isSessionSecretConfigured(),
+      paystackConfigured: isPaystackConfigured(),
       authenticated: tokenValid
     });
-  });
+  };
 
-  // FIRST-RUN BOOTSTRAP: Claim initial admin passkey when ADMIN_ACCESS_KEY is unset and none claimed yet
+  app.get('/api/homepage/admin/auth/status', handleAuthStatus);
+  app.get('/api/auth/admin/status', handleAuthStatus);
+
+  // FIRST-RUN BOOTSTRAP: Strictly locked unless server ADMIN_SETUP_TOKEN is explicitly configured and verified
   app.post('/api/homepage/admin/auth/setup', (req: Request, res: Response) => {
-    const envConfigured = Boolean(process.env.ADMIN_ACCESS_KEY && process.env.ADMIN_ACCESS_KEY.trim());
-    if (envConfigured) {
+    if (isAdminAccessKeyConfigured()) {
       return res.status(409).json({
         error: 'An environment ADMIN_ACCESS_KEY is already active. Please sign in with that key.'
+      });
+    }
+
+    if (!isAdminSetupTokenConfigured()) {
+      return res.status(403).json({
+        error:
+          'Public first-run administrator setup is disabled. Configure ADMIN_ACCESS_KEY and SESSION_SECRET in your hosting environment secrets to enable Owner sign-in.'
+      });
+    }
+
+    const { password, setupToken } = req.body as { password?: unknown; setupToken?: unknown };
+    if (
+      typeof setupToken !== 'string' ||
+      !setupToken.trim() ||
+      !verifySecretString(setupToken.trim(), process.env.ADMIN_SETUP_TOKEN!.trim())
+    ) {
+      return res.status(403).json({
+        error: 'Valid server-provisioned ADMIN_SETUP_TOKEN is required to claim initial administrator credentials.'
       });
     }
 
@@ -666,10 +701,9 @@ export function registerHomepageSpotlightRoutes(app: Express): void {
       });
     }
 
-    const { password } = req.body as { password?: unknown };
-    if (typeof password !== 'string' || password.trim().length < 8) {
+    if (typeof password !== 'string' || password.trim().length < 12) {
       return res.status(400).json({
-        error: 'Please choose an admin passkey of at least 8 characters.'
+        error: 'Please choose an administrator passkey of at least 12 characters.'
       });
     }
 
@@ -681,26 +715,40 @@ export function registerHomepageSpotlightRoutes(app: Express): void {
       createdAt: new Date().toISOString()
     };
     appendAudit(state, {
-      actor: 'Owner',
+      actor: getOwnerEmail(),
       action: 'claimed_admin_passkey',
       targetType: 'auth',
       targetId: 'admin_vault',
-      summary: 'Owner configured initial Banner & Spotlight Manager passkey.'
+      summary: 'Platform Owner configured administrator passkey via verified setup token.'
     });
     saveState(state);
 
-    const token = signAdminToken('Owner');
+    const token = signAdminToken(getOwnerEmail());
     res.status(200).json({
       success: true,
       token
     });
   });
 
-  // ADMIN LOGIN: Verify against ADMIN_ACCESS_KEY (priority) or saved scrypt hash
-  app.post('/api/homepage/admin/auth/login', (req: Request, res: Response) => {
-    const { password } = req.body as { password?: unknown };
+  // UNIFIED ADMIN LOGIN: Verify Owner email (if provided) + ADMIN_ACCESS_KEY or setup-token-authorized hash
+  const handleAdminLogin = (req: Request, res: Response) => {
+    const { email, password } = req.body as { email?: unknown; password?: unknown };
     if (typeof password !== 'string' || !password.trim()) {
       return res.status(400).json({ error: 'Administrator passkey is required.' });
+    }
+
+    const ownerEmail = getOwnerEmail();
+    if (typeof email === 'string' && email.trim()) {
+      const submittedEmail = email.trim().toLowerCase();
+      if (!verifySecretString(submittedEmail, ownerEmail)) {
+        recordAuthFailureSignal({
+          req,
+          endpoint: req.path,
+          identifierHint: submittedEmail,
+          reason: 'owner_email_mismatch'
+        });
+        return res.status(401).json({ error: 'Invalid administrator credentials.' });
+      }
     }
 
     const submitted = password.trim();
@@ -708,7 +756,7 @@ export function registerHomepageSpotlightRoutes(app: Express): void {
     const state = loadState();
 
     let isValid = false;
-    if (envKey) {
+    if (isAdminAccessKeyConfigured()) {
       isValid = verifySecretString(submitted, envKey);
     } else if (state.adminCredential?.hash && state.adminCredential?.salt) {
       const candidateHash = crypto.scryptSync(submitted, state.adminCredential.salt, 64);
@@ -717,19 +765,49 @@ export function registerHomepageSpotlightRoutes(app: Express): void {
         candidateHash.length === storedHash.length &&
         crypto.timingSafeEqual(candidateHash, storedHash);
     } else {
-      return res.status(409).json({
-        error: 'No administrator passkey configured yet. Complete first-run setup.'
+      return res.status(503).json({
+        error:
+          'Administrator authentication is locked until ADMIN_ACCESS_KEY is configured in your hosting environment secrets.'
       });
     }
 
     if (!isValid) {
-      return res.status(401).json({ error: 'Invalid administrator passkey.' });
+      recordAuthFailureSignal({
+        req,
+        endpoint: req.path,
+        identifierHint: typeof email === 'string' ? email.trim().toLowerCase() : ownerEmail,
+        reason: 'invalid_admin_passkey'
+      });
+      return res.status(401).json({ error: 'Invalid administrator credentials.' });
     }
 
-    const token = signAdminToken('Owner');
+    const epoch = getSecretRotationEpoch();
+    const fp = computeUaFingerprint(req);
+    const token = signAdminToken(ownerEmail, { epoch, fp });
+    const audited = issueAuditedOwnerSession({ req, ownerEmail, token });
     res.status(200).json({
       success: true,
-      token
+      token: audited.token,
+      refreshToken: audited.refreshToken,
+      jti: audited.jti,
+      expiresAtUtc: audited.expiresAtUtc,
+      actor: ownerEmail
+    });
+  };
+
+  app.post('/api/homepage/admin/auth/login', handleAdminLogin);
+  app.post('/api/auth/admin/login', handleAdminLogin);
+
+  app.get('/api/auth/admin/verify', requireAdminAuth, (req: Request, res: Response) => {
+    const strict = verifyStrictOwnerRequest(req);
+    if (!strict.valid) {
+      return res.status(401).json({ authenticated: false, reason: strict.reason });
+    }
+    res.status(200).json({
+      authenticated: true,
+      actor: strict.claims?.sub || getOwnerEmail(),
+      jti: strict.claims?.jti,
+      epoch: strict.claims?.epoch
     });
   });
 

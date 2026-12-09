@@ -119,6 +119,17 @@ export const UniversityPage: React.FC<{ onNavigateToAcademy: () => void }> = ({ 
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <button
                 type="button"
+                onClick={() => {
+                  window.location.hash = 'future-academy';
+                }}
+                className="px-4 py-2.5 rounded-xl bg-[#0D111A] border border-[#38BDF8]/60 hover:border-[#38BDF8] text-[#38BDF8] font-heading font-bold text-xs uppercase tracking-wider transition flex items-center gap-2 whitespace-nowrap cursor-pointer"
+              >
+                <GraduationCap className="w-4 h-4" />
+                <span>6 Schools · 30 Certifications</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={onNavigateToAcademy}
                 className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#FFD700] via-[#F3C200] to-[#E5A800] text-black font-heading font-black text-xs uppercase tracking-wider hover:brightness-110 active:scale-95 transition shadow-lg shadow-[#FFD700]/20 flex items-center gap-2 whitespace-nowrap cursor-pointer"
               >

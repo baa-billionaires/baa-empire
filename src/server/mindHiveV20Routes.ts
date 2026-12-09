@@ -13,6 +13,7 @@ import {
   RoyaltyLedgerTransaction
 } from '../types/mindHiveV20';
 import { INITIAL_MIND_HIVE_V20_STATE } from '../data/mindHiveV20InitialState';
+import { requireAdminAuth } from './adminAuthHelper';
 
 const DATA_DIR = '/data';
 const V20_FILE = path.join(DATA_DIR, 'mind_hive_v20.json');
@@ -83,7 +84,7 @@ export function registerMindHiveV20Routes(app: Express): void {
   });
 
   // 2. POST Register Content Asset in Content Genome
-  app.post('/api/mindhive-v20/assets/register', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v20/assets/register', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const {
         title,
@@ -169,7 +170,7 @@ export function registerMindHiveV20Routes(app: Express): void {
   });
 
   // 3. POST Multiply Content (Derivative Generation)
-  app.post('/api/mindhive-v20/multiply', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v20/multiply', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { assetId, derivativeType, customTitle } = req.body;
       const state = loadMindHiveV20State();
@@ -256,7 +257,7 @@ export function registerMindHiveV20Routes(app: Express): void {
   });
 
   // 4. POST Mine Knowledge (Extract Q&A, Instruction Sets & JSONL)
-  app.post('/api/mindhive-v20/mine', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v20/mine', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { assetId } = req.body;
       const state = loadMindHiveV20State();
@@ -307,7 +308,7 @@ export function registerMindHiveV20Routes(app: Express): void {
   });
 
   // 5. POST Distribute to Global AI Training Engine
-  app.post('/api/mindhive-v20/distribute-training', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v20/distribute-training', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { assetId, licenseFeeUsd } = req.body;
       const state = loadMindHiveV20State();
@@ -370,7 +371,7 @@ export function registerMindHiveV20Routes(app: Express): void {
   });
 
   // 6. POST Create Model Forge Project
-  app.post('/api/mindhive-v20/model-forge/create', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v20/model-forge/create', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { name, targetLevel, baseFoundationModel, trainingDatasetId, description } = req.body;
       if (!name) {
@@ -421,7 +422,7 @@ export function registerMindHiveV20Routes(app: Express): void {
   });
 
   // 7. POST Advance Buyer Hunting Legion Deal
-  app.post('/api/mindhive-v20/buyers/advance', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v20/buyers/advance', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { leadId, nextStage } = req.body;
       const state = loadMindHiveV20State();
@@ -478,7 +479,7 @@ export function registerMindHiveV20Routes(app: Express): void {
   });
 
   // 8. POST Paystack Creator Bank Payout
-  app.post('/api/mindhive-v20/payout', (req: Request, res: Response) => {
+  app.post('/api/mindhive-v20/payout', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { amountNgn, bankCode, accountNumber, accountName } = req.body;
       const amount = Number(amountNgn) || 150000;

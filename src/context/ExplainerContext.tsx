@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { getAdminAuthHeaders } from '../lib/adminSession';
 import { useEcosystem } from './EcosystemContext';
 import { useHomepageSpotlight } from './HomepageSpotlightContext';
 import type {
@@ -55,7 +56,8 @@ interface ExplainerContextValue {
   closeCheckoutModal: () => void;
   completePurchase: (
     item: CheckoutItemRequest,
-    currency: SupportedCurrency
+    currency: SupportedCurrency,
+    paymentReference?: string
   ) => Promise<{ success: boolean; receipt?: PurchaseReceipt; error?: string }>;
   hasAccess: (itemId: string, isPaid?: boolean) => boolean;
 
@@ -268,13 +270,13 @@ export const ExplainerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 
   const completePurchase = useCallback(
-    async (item: CheckoutItemRequest, currency: SupportedCurrency) => {
+    async (item: CheckoutItemRequest, currency: SupportedCurrency, paymentReference?: string) => {
       if (currency === 'BAA') {
         const spendable = profile?.baacoin_balance ?? 0;
         if (spendable < item.priceUsd) {
           return {
             success: false,
-            error: `Insufficient spendable BAA balance (${spendable.toFixed(2)} BAA available, ${item.priceUsd} BAA required). Choose USD, NGN, GBP, EUR, BTC, ETH, or USDT instead.`
+            error: `Insufficient spendable BAA balance (${spendable.toFixed(2)} BAA available, ${item.priceUsd} BAA required).`
           };
         }
       }
@@ -282,19 +284,20 @@ export const ExplainerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       try {
         const res = await fetch('/api/explainer/purchases', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
             viewerId,
             itemId: item.itemId,
             itemType: item.itemType,
             title: item.title,
             priceUsd: item.priceUsd,
-            currency
+            currency,
+            paymentReference: paymentReference?.trim() || undefined
           })
         });
         const data = await res.json();
         if (!res.ok || !data.receipt) {
-          return { success: false, error: data.error || 'Checkout failed.' };
+          return { success: false, error: data.error || 'Checkout failed verification.' };
         }
 
         if (currency === 'BAA' && profile) {
@@ -314,8 +317,12 @@ export const ExplainerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         // Sync unlock to Central Media Registry
         void fetch('/api/media/unlock', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ viewerId, mediaId: item.itemId })
+          headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            viewerId,
+            mediaId: item.itemId,
+            paymentReference: paymentReference?.trim() || undefined
+          })
         }).catch(() => {});
 
         if (item.onUnlocked) {

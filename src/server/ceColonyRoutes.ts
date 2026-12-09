@@ -2,6 +2,11 @@ import { Express, Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
 import { CeColonyState, EngineerNode, CeLedgerEntry } from '../types/ceColony';
+import {
+  isPaystackConfigured,
+  requireAdminAuth,
+  verifyPaystackSignature
+} from './adminAuthHelper';
 
 const DATA_DIR = '/data';
 const CE_DATA_FILE = path.join(DATA_DIR, 'ce_colony.json');
@@ -106,7 +111,7 @@ export function registerCeColonyRoutes(app: Express): void {
   });
 
   // 2. POST Register Engineer Node
-  app.post('/api/ce-colony/nodes/register', (req: Request, res: Response) => {
+  app.post('/api/ce-colony/nodes/register', requireAdminAuth, (req: Request, res: Response) => {
     const {
       shopName,
       engineerName,
@@ -165,7 +170,7 @@ export function registerCeColonyRoutes(app: Express): void {
   });
 
   // 3. POST Execute / Complete Paid Colony Job
-  app.post('/api/ce-colony/jobs/execute', (req: Request, res: Response) => {
+  app.post('/api/ce-colony/jobs/execute', requireAdminAuth, (req: Request, res: Response) => {
     const { colonyId, title, customer, grossPaymentUsd, nodeId } = req.body;
     const gross = Number(grossPaymentUsd) || 35.0;
 
@@ -218,7 +223,7 @@ export function registerCeColonyRoutes(app: Express): void {
   });
 
   // 4. POST Run AI Motherboard / Hardware Diagnostic
-  app.post('/api/ce-colony/repair-intelligence/diagnose', (req: Request, res: Response) => {
+  app.post('/api/ce-colony/repair-intelligence/diagnose', requireAdminAuth, (req: Request, res: Response) => {
     const { deviceType, brandModel, symptom, errorCodes } = req.body;
 
     const symptomsLower = (symptom || '').toLowerCase();
@@ -276,7 +281,7 @@ export function registerCeColonyRoutes(app: Express): void {
   });
 
   // 5. POST Data Refinery OCR & Document Processing
-  app.post('/api/ce-colony/data-refinery/extract', (req: Request, res: Response) => {
+  app.post('/api/ce-colony/data-refinery/extract', requireAdminAuth, (req: Request, res: Response) => {
     const { documentName, docType, rawTextSnippet } = req.body;
 
     const sanitizedSnippet = (rawTextSnippet || 'Invoice #84910 - Spare parts procurement and RAM upgrade.')
@@ -314,7 +319,7 @@ export function registerCeColonyRoutes(app: Express): void {
   });
 
   // 6. POST Autonomous Orchestrator Cycle
-  app.post('/api/ce-colony/orchestrator/optimize', (_req: Request, res: Response) => {
+  app.post('/api/ce-colony/orchestrator/optimize', requireAdminAuth, (_req: Request, res: Response) => {
     const state = loadCeColonyState();
     state.orchestrator.lastOptimizationCycle = new Date().toISOString();
     state.orchestrator.dispatchedJobsLast24h += Math.floor(3 + Math.random() * 5);
@@ -337,7 +342,7 @@ export function registerCeColonyRoutes(app: Express): void {
   });
 
   // 7. POST Payout Request (Paystack / Bank / BaaCoin)
-  app.post('/api/ce-colony/payout', (req: Request, res: Response) => {
+  app.post('/api/ce-colony/payout', requireAdminAuth, (req: Request, res: Response) => {
     const { amountUsd, payoutMethod, destinationAccount } = req.body;
     const amount = Number(amountUsd);
 
@@ -382,17 +387,33 @@ export function registerCeColonyRoutes(app: Express): void {
     });
   });
 
-  // 8. Paystack Webhook Handler (Rule: must return 200 OK)
+  // 8. Paystack Webhook Handler (Strict HMAC-SHA512 Verification — fail closed)
   app.post('/api/webhooks/paystack', (req: Request, res: Response) => {
+    if (!isPaystackConfigured()) {
+      res.status(503).json({
+        status: false,
+        error: 'Paystack webhook verification is unavailable until PAYSTACK_SECRET_KEY is configured.'
+      });
+      return;
+    }
+
+    const rawBody = (req as Request & { rawBody?: Buffer }).rawBody;
+    const signature = req.headers['x-paystack-signature'] as string | undefined;
+    if (!verifyPaystackSignature(rawBody, signature)) {
+      res.status(401).json({
+        status: false,
+        error: 'Invalid or missing x-paystack-signature header.'
+      });
+      return;
+    }
+
     const payload = req.body || {};
     const event = payload.event || 'charge.success';
+    console.log(`[Paystack Webhook Verified] event: ${event}, ref: ${payload.data?.reference || 'N/A'}`);
 
-    console.log(`[Paystack Webhook Received] event: ${event}, ref: ${payload.data?.reference || 'N/A'}`);
-
-    // Return HTTP 200 OK as strictly required by Paystack
     res.status(200).json({
       status: true,
-      message: 'Paystack webhook verified and acknowledged',
+      message: 'Paystack webhook signature verified and acknowledged',
       event,
       timestamp: new Date().toISOString()
     });

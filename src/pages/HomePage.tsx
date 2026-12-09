@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -11,8 +11,8 @@ import {
   Coins,
   Compass,
   Cpu,
-  Flame,
   Film,
+  Flame,
   Globe2,
   GraduationCap,
   Layers,
@@ -36,12 +36,17 @@ import { useAmbience } from '../context/AmbienceContext';
 import { useHomepageSpotlight } from '../context/HomepageSpotlightContext';
 import { useExplainer } from '../context/ExplainerContext';
 import { HeroBannerCarousel } from '../components/HeroBannerCarousel';
-import { Baa4DEcosystemHero } from '../components/Baa4DEcosystemHero';
-import { CourseBannerEditModal } from '../components/CourseBannerEditModal';
 import { BaaFaqAccordion } from '../components/BaaFaqAccordion';
 import { PROGRAMME_BANNER_MAP } from '../components/nyaie/YouthHeroAndPrograms';
 import { FLAGSHIP_PROGRAMMES } from '../types/nyaie';
 import { Course } from '../types';
+
+const Baa4DEcosystemHero = lazy(() =>
+  import('../components/Baa4DEcosystemHero').then((m) => ({ default: m.Baa4DEcosystemHero }))
+);
+const CourseBannerEditModal = lazy(() =>
+  import('../components/CourseBannerEditModal').then((m) => ({ default: m.CourseBannerEditModal }))
+);
 
 interface HomePageProps {
   setCurrentPage: (page: string) => void;
@@ -66,6 +71,20 @@ interface PlatformDestination {
 }
 
 const PLATFORM_DESTINATIONS: PlatformDestination[] = [
+  {
+    id: 'future-academy',
+    title: 'Future Technologies & Certification Academy',
+    group: 'learning',
+    groupLabel: 'Learning & Credentials',
+    summary: 'Six interconnected academic schools, 30 flagship certifications, sandboxed UADC labs, verified assessor grading & credential verification.',
+    icon: GraduationCap,
+    actionLabel: 'Open 6 Schools',
+    bannerSrc: '/assets/classroom/pan_africa_hubs.jpg',
+    bannerAlt: 'BAA Future Technologies & Professional Certification Academy across six schools',
+    bannerFit: 'cover',
+    accentColor: '#38BDF8',
+    storyFlow: ['6 Schools', '30 Certs', 'Verified ID']
+  },
   {
     id: 'nyaie',
     title: 'NYAIE & Global Youth AI Flagship',
@@ -235,6 +254,20 @@ const PLATFORM_DESTINATIONS: PlatformDestination[] = [
     storyFlow: ['Agent Swarm', 'Escrow Lock', 'Clearinghouse']
   },
   {
+    id: 'expoverse',
+    title: 'BAA EXPOVERSE (12 Cities)',
+    group: 'commerce',
+    groupLabel: 'AI Workforces & Commerce',
+    summary: 'Permanent 12-city global exhibition universe with AI Ambassadors, BOOTH FORGE, live events & verified exhibitors.',
+    icon: Globe2,
+    actionLabel: 'Enter EXPOVERSE',
+    bannerSrc: '/assets/expoverse/expoverse_global_universe.jpg',
+    bannerAlt: 'BAA EXPOVERSE twelve permanent exhibition cities aerial architectural campus',
+    bannerFit: 'cover',
+    accentColor: '#FFD700',
+    storyFlow: ['12 Expo Cities', 'Booth Forge', '15 AI Legions']
+  },
+  {
     id: 'marketplace',
     title: '60/40 Prompt Marketplace',
     group: 'commerce',
@@ -373,6 +406,7 @@ const Hub4DStoryBanner: React.FC<Hub4DStoryBannerProps> = ({ dest }) => {
             src={dest.bannerSrc}
             alt={dest.bannerAlt}
             loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setImgError(true)}
             className={`relative z-10 w-full h-full transition-transform duration-500 ease-out group-hover:[transform:scale(1.035)_rotateX(3deg)] ${
@@ -495,7 +529,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectCour
   };
 
   return (
-    <div className="relative z-10 min-h-screen bg-[#07090F] text-slate-100">
+    <div className="relative z-10 min-h-screen bg-[#07090F] text-slate-100 overflow-x-hidden">
       {/* SECTION 3: FULL-WIDTH ROTATING HERO BANNERS + KEY FACTS STRIP */}
       <HeroBannerCarousel onNavigate={setCurrentPage} showManageShortcut={isAdmin} />
 
@@ -532,7 +566,7 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectCour
             <p className="text-xs sm:text-sm font-mono font-bold tracking-wider uppercase text-[#38BDF8]">
               🌍 THE FUTURE IS NOT WAITING. NEITHER SHOULD YOU.
             </p>
-            <h2 className="text-3xl sm:text-5xl font-heading font-black text-white tracking-tight leading-tight">
+            <h2 className="text-2xl sm:text-5xl font-heading font-black text-white tracking-tight leading-tight">
               BILLIONAIRES AI ACADEMY &amp; AFRICA BLOCKCHAIN UNIVERSITY
             </h2>
             <p className="text-lg sm:text-xl font-heading font-semibold text-[#FFD700]">
@@ -557,6 +591,8 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectCour
               <img
                 src="/assets/aistudio/founder_BAA_TITOWISE_deb791b4.png"
                 alt="Ambassador Emmanuel Bassey Joe aka Titowise (DEORBITMAN) — Tech Host & Founder, Billionaires AI Academy & Africa Blockchain University"
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-contain"
               />
@@ -1547,10 +1583,18 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectCour
 
             {overviewTab === 'orbital' && (
               <div className="rounded-2xl border border-[#1E273B] overflow-hidden bg-[#07090F]">
-                <Baa4DEcosystemHero
-                  onNavigate={setCurrentPage}
-                  onSelectCourse={onSelectCourse}
-                />
+                <Suspense
+                  fallback={
+                    <div className="h-[420px] flex items-center justify-center text-xs font-mono text-slate-400">
+                      Loading 4D Ecosystem Map...
+                    </div>
+                  }
+                >
+                  <Baa4DEcosystemHero
+                    onNavigate={setCurrentPage}
+                    onSelectCourse={onSelectCourse}
+                  />
+                </Suspense>
               </div>
             )}
           </div>
@@ -1898,12 +1942,16 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectCour
         </div>
       </section>
 
-      <CourseBannerEditModal
-        course={editingCourse}
-        isOpen={!!editingCourse}
-        onClose={() => setEditingCourse(null)}
-        onSaveBanner={updateCourseBanner}
-      />
+      {editingCourse && (
+        <Suspense fallback={null}>
+          <CourseBannerEditModal
+            course={editingCourse}
+            isOpen={!!editingCourse}
+            onClose={() => setEditingCourse(null)}
+            onSaveBanner={updateCourseBanner}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

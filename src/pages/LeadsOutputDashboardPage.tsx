@@ -632,21 +632,22 @@ export const LeadsOutputDashboardPage: React.FC<LeadsOutputDashboardPageProps> =
 
   const applyTemplate = (templateType: 'academy' | 'investor_deck' | 'nova_v16' | 'kcx_license') => {
     if (!selectedLead) return;
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://billionairesai.academy';
     if (templateType === 'academy') {
       setComposerMessage(
-        `Hi ${selectedLead.name}! We noticed your interest via ${selectedLead.source_category} (${selectedLead.source_platform}). Join Billionaires AI Academy to unlock 10x BaaCoin Networth & 70% automated compute revenue: https://microwork-ai-2-app-production.up.railway.app/#academy?ref=${profile.referral_code}`
+        `Hi ${selectedLead.name}! We noticed your interest via ${selectedLead.source_category} (${selectedLead.source_platform}). Join Billionaires AI Academy to unlock 10x BaaCoin Networth & 70% automated compute revenue: ${baseUrl}/#academy?ref=${profile.referral_code}`
       );
     } else if (templateType === 'investor_deck') {
       setComposerMessage(
-        `Dear ${selectedLead.name} (${selectedLead.organization || 'Partner'}), following your thesis signals from ${selectedLead.source_platform}, we invite you to review our YES FINAL DECK — UA-AIDC V16 Living Internet Civilization ($500k Seed Round): https://microwork-ai-2-app-production.up.railway.app/#investor-one-pager`
+        `Dear ${selectedLead.name} (${selectedLead.organization || 'Partner'}), following your thesis signals from ${selectedLead.source_platform}, we invite you to review our YES FINAL DECK — UA-AIDC V16 Living Internet Civilization ($500k Seed Round): ${baseUrl}/#investor-one-pager`
       );
     } else if (templateType === 'nova_v16') {
       setComposerMessage(
-        `Hello ${selectedLead.name}, discover NOVA PROTOCOL V16 (Module 5 of UA-AIDC): Living uncopyable apps that mutate every 60s and pay Origin DNA royalties on every pixel: https://microwork-ai-2-app-production.up.railway.app/#nova-protocol`
+        `Hello ${selectedLead.name}, discover NOVA PROTOCOL V16 (Module 5 of UA-AIDC): Living uncopyable apps that mutate every 60s and pay Origin DNA royalties on every pixel: ${baseUrl}/#nova-protocol`
       );
     } else {
       setComposerMessage(
-        `Dear ${selectedLead.name}, our Knowledge Capital Exchange (KCX) has verified enterprise corpora & AI training datasets matching "${selectedLead.intent_signal || 'your pipeline'}". Inspect available licensing SLAs: https://microwork-ai-2-app-production.up.railway.app/#kcx`
+        `Dear ${selectedLead.name}, our Knowledge Capital Exchange (KCX) has verified enterprise corpora & AI training datasets matching "${selectedLead.intent_signal || 'your pipeline'}". Inspect available licensing SLAs: ${baseUrl}/#kcx`
       );
     }
   };

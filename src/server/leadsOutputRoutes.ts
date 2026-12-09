@@ -5,6 +5,7 @@ import { INITIAL_MIND_HIVE_V20_STATE } from '../data/mindHiveV20InitialState';
 import { INITIAL_MIND_HIVE_V22_STATE } from '../data/mindHiveV22InitialState';
 import { INITIAL_SOLUTION_FACTORY_STATE } from '../data/solutionFactoryInitialState';
 import { CuratedLead } from '../types/solutionFactory';
+import { requireAdminAuth } from './adminAuthHelper';
 
 const DATA_DIR = '/data';
 const FALLBACK_DATA_DIR = './data';
@@ -87,7 +88,7 @@ function readJsonOrFallback<T>(filename: string, fallback: T): T {
 export function registerLeadsOutputRoutes(app: Express): void {
   console.log('[LEADS OUTPUT] Registering unified leads aggregation & outreach log routes...');
 
-  app.get('/api/leads/unified', (_req: Request, res: Response) => {
+  app.get('/api/leads/unified', requireAdminAuth, (_req: Request, res: Response) => {
     try {
       const v20State = readJsonOrFallback('mindhive_v20_state.json', INITIAL_MIND_HIVE_V20_STATE);
       const v22State = readJsonOrFallback('mindhive_v22_state.json', INITIAL_MIND_HIVE_V22_STATE);
@@ -212,7 +213,7 @@ export function registerLeadsOutputRoutes(app: Express): void {
     }
   });
 
-  app.post('/api/leads/log-message', (req: Request, res: Response) => {
+  app.post('/api/leads/log-message', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { leadId, leadName, leadSource, channel, recipientHandle, messageBody, sentBy, status } = req.body;
       if (!leadId || !messageBody) {

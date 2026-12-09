@@ -34,6 +34,7 @@ export const GlobalCheckoutModal: React.FC = () => {
   const { activeCheckoutItem, closeCheckoutModal, completePurchase } = useExplainer();
   const { profile } = useEcosystem();
   const [selectedCurrency, setSelectedCurrency] = useState<SupportedCurrency>('USD');
+  const [paymentReference, setPaymentReference] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<PurchaseReceipt | null>(null);
@@ -52,10 +53,10 @@ export const GlobalCheckoutModal: React.FC = () => {
   const handleConfirm = async () => {
     setSubmitting(true);
     setErrorMsg(null);
-    const res = await completePurchase(activeCheckoutItem, selectedCurrency);
+    const res = await completePurchase(activeCheckoutItem, selectedCurrency, paymentReference);
     setSubmitting(false);
     if (!res.success) {
-      setErrorMsg(res.error || 'Could not settle payment.');
+      setErrorMsg(res.error || 'Could not verify payment settlement.');
       return;
     }
     setReceipt(res.receipt || null);
@@ -64,6 +65,7 @@ export const GlobalCheckoutModal: React.FC = () => {
   const handleClose = () => {
     setReceipt(null);
     setErrorMsg(null);
+    setPaymentReference('');
     closeCheckoutModal();
   };
 
@@ -216,6 +218,19 @@ export const GlobalCheckoutModal: React.FC = () => {
                 </div>
               </div>
 
+              <div>
+                <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">
+                  Verified Paystack Transaction Reference
+                </label>
+                <input
+                  type="text"
+                  value={paymentReference}
+                  onChange={(e) => setPaymentReference(e.target.value)}
+                  placeholder="Enter confirmed Paystack reference (or sign in as Owner)"
+                  className="w-full px-3 py-2 rounded-lg bg-[#080C15] border border-slate-700 text-xs font-mono text-white outline-none focus:border-cyan-400"
+                />
+              </div>
+
               {errorMsg && (
                 <div className="p-3 rounded-lg bg-rose-950/40 border border-rose-700/60 text-xs text-rose-200">
                   {errorMsg}
@@ -225,7 +240,7 @@ export const GlobalCheckoutModal: React.FC = () => {
               <div className="flex items-center justify-between gap-3 pt-1">
                 <span className="flex items-center gap-1.5 text-[11px] text-slate-400">
                   <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                  Instant download & full film unlock upon settlement
+                  Server verifies payment settlement before unlocking access
                 </span>
                 <button
                   type="button"

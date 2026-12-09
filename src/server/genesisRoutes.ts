@@ -15,6 +15,7 @@ import {
   GenesisLifecycleStage
 } from '../types/mindHiveGenesis';
 import { INITIAL_GENESIS_STATE } from '../data/genesisInitialState';
+import { requireAdminAuth } from './adminAuthHelper';
 
 const DATA_DIR = '/data';
 const GENESIS_FILE = path.join(DATA_DIR, 'mind_hive_genesis.json');
@@ -98,7 +99,7 @@ export function registerGenesisRoutes(app: Express): void {
   });
 
   // 2. POST /api/genesis/ventures/create
-  app.post('/api/genesis/ventures/create', (req: Request, res: Response) => {
+  app.post('/api/genesis/ventures/create', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const {
         name,
@@ -189,7 +190,7 @@ export function registerGenesisRoutes(app: Express): void {
   });
 
   // 3. POST /api/genesis/oracle/discover (Discover Market Signal)
-  app.post('/api/genesis/oracle/discover', (req: Request, res: Response) => {
+  app.post('/api/genesis/oracle/discover', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { title, domain, sourceType, detectedProblem, estimatedValueUsd, evidenceUrl } = req.body;
       if (!title || !detectedProblem) {
@@ -223,7 +224,7 @@ export function registerGenesisRoutes(app: Express): void {
   });
 
   // 4. POST /api/genesis/mirrorverse/simulate (Execute Digital Twin Stress Test)
-  app.post('/api/genesis/mirrorverse/simulate', (req: Request, res: Response) => {
+  app.post('/api/genesis/mirrorverse/simulate', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { ventureId, simulationName, environmentType, userAgentCount } = req.body;
       const state = loadGenesisState();
@@ -270,7 +271,7 @@ export function registerGenesisRoutes(app: Express): void {
   });
 
   // 5. POST /api/genesis/tournaments/create (Launch Invention Tournament)
-  app.post('/api/genesis/tournaments/create', (req: Request, res: Response) => {
+  app.post('/api/genesis/tournaments/create', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { problemTitle, challengeBrief, targetDomain, prizePoolUsd, candidateNames } = req.body;
       if (!problemTitle || !challengeBrief) {
@@ -318,7 +319,7 @@ export function registerGenesisRoutes(app: Express): void {
   });
 
   // 6. POST /api/genesis/fusion/propose (Colony Fusion Proposal)
-  app.post('/api/genesis/fusion/propose', (req: Request, res: Response) => {
+  app.post('/api/genesis/fusion/propose', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { fusionName, description, targetMarket } = req.body;
       if (!fusionName || !description) {
@@ -372,7 +373,7 @@ export function registerGenesisRoutes(app: Express): void {
   });
 
   // 7. POST /api/genesis/resurrection/review (Evaluate Stalled Codebase)
-  app.post('/api/genesis/resurrection/review', (req: Request, res: Response) => {
+  app.post('/api/genesis/resurrection/review', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { assetName, originalCreator, stalledReason, codeLines } = req.body;
       if (!assetName) {
@@ -408,7 +409,7 @@ export function registerGenesisRoutes(app: Express): void {
   });
 
   // 8. POST /api/genesis/validation/record (Record Customer Evidence)
-  app.post('/api/genesis/validation/record', (req: Request, res: Response) => {
+  app.post('/api/genesis/validation/record', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { ventureId, prospectOrg, amountUsd, evidenceType, notes } = req.body;
       const state = loadGenesisState();
@@ -446,7 +447,7 @@ export function registerGenesisRoutes(app: Express): void {
   });
 
   // 9. POST /api/genesis/swarm/deploy-agent (Spawn Ephemeral Agent)
-  app.post('/api/genesis/swarm/deploy-agent', (req: Request, res: Response) => {
+  app.post('/api/genesis/swarm/deploy-agent', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { agentName, specialistRole, ventureId, gpuHours, spendingLimitUsd } = req.body;
       if (!agentName || !specialistRole) {
@@ -479,7 +480,7 @@ export function registerGenesisRoutes(app: Express): void {
   });
 
   // 10. POST /api/genesis/approvals/:id/resolve (Stage 7 Human Authorization Gate)
-  app.post('/api/genesis/approvals/:id/resolve', (req: Request, res: Response) => {
+  app.post('/api/genesis/approvals/:id/resolve', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { id } = req.params;
       const { decision } = req.body;
@@ -538,7 +539,7 @@ export function registerGenesisRoutes(app: Express): void {
   });
 
   // 11. POST /api/genesis/payout (Paystack Direct Bank Withdrawal)
-  app.post('/api/genesis/payout', (req: Request, res: Response) => {
+  app.post('/api/genesis/payout', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { amountUsd, bankCode, accountNumber, accountName } = req.body;
       const state = loadGenesisState();

@@ -18,7 +18,8 @@ import {
   Check,
   ChevronRight,
   TrendingUp,
-  ShieldCheck
+  ShieldCheck,
+  Lock
 } from 'lucide-react';
 
 interface LearnPageProps {
@@ -45,12 +46,12 @@ export const LearnPage: React.FC<LearnPageProps> = ({
   const course = courses.find(c => c.id === courseId) || courses[0];
   const enrollment = enrollments.find(e => e.course_id === course.id);
 
-  // Ensure enrollment exists safely in background
+  // Free-tier courses enroll explicitly; paid courses stay locked until checkout verification
   useEffect(() => {
-    if (!enrollment && course) {
+    if (!enrollment && course && course.price <= 0) {
       enrollInCourse(course.id);
     }
-  }, [course?.id, enrollment, enrollInCourse]);
+  }, [course?.id, course?.price, enrollment, enrollInCourse]);
 
   // Active module & lesson tracking
   const [activeModuleIdx, setActiveModuleIdx] = useState(0);
@@ -198,6 +199,29 @@ export const LearnPage: React.FC<LearnPageProps> = ({
 
   const progress = enrollment?.progress || 0;
   const totalMined = enrollment?.total_mined || 0;
+
+  if (!enrollment && course && course.price > 0) {
+    return (
+      <div className="min-h-screen bg-black text-slate-100 py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
+        <div className="max-w-lg w-full bg-zinc-950 border border-[#FFD700]/30 rounded-3xl p-8 text-center space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-[#FFD700]/10 border border-[#FFD700]/40 flex items-center justify-center mx-auto text-[#FFD700]">
+            <Lock className="w-7 h-7" />
+          </div>
+          <h2 className="text-2xl font-heading font-black text-white">Enrollment Required</h2>
+          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+            Access to <strong className="text-white">{course.title}</strong> is locked until course enrollment (${course.price} USD) is verified through checkout.
+          </p>
+          <button
+            type="button"
+            onClick={onBack}
+            className="w-full py-3 rounded-xl bg-[#FFD700] hover:bg-[#e6c200] text-black font-heading font-bold text-xs uppercase tracking-wider transition"
+          >
+            Return to Course &amp; Complete Enrollment
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-black text-slate-100 py-8 px-4 sm:px-6 lg:px-8">

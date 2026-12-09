@@ -6,9 +6,11 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { GoogleGenAI } from '@google/genai';
 import {
+  extractVerifiedAdmin,
   isGeminiConfigured,
   requireAdminAuth,
   verifyAdminToken,
+  verifyPaystackTransactionServer,
   sanitizeAssetOrExternalUrl
 } from './adminAuthHelper';
 import type {
@@ -1222,8 +1224,8 @@ export function registerMediaRegistryRoutes(app: Express): void {
     res.status(200).send(vtt);
   });
 
-  // Upload Pipeline Step 1: Initialize Upload Session
-  app.post('/api/media/upload/init', (req: Request, res: Response) => {
+  // Upload Pipeline Step 1: Initialize Upload Session (Admin Auth Required)
+  app.post('/api/media/upload/init', requireAdminAuth, (req: Request, res: Response) => {
     const {
       fileName,
       mimeType,
@@ -1373,9 +1375,10 @@ export function registerMediaRegistryRoutes(app: Express): void {
     });
   });
 
-  // Upload Pipeline Step 2: Receive binary chunk
+  // Upload Pipeline Step 2: Receive binary chunk (Admin Auth Required)
   app.post(
     '/api/media/upload/chunk/:uploadId',
+    requireAdminAuth,
     express.raw({ type: 'application/octet-stream', limit: '25mb' }),
     (req: Request, res: Response) => {
       const uploadId = safeId(req.params.uploadId || '');
@@ -1421,7 +1424,7 @@ export function registerMediaRegistryRoutes(app: Express): void {
   );
 
   // Upload Pipeline Step 3: Validate magic bytes, ffprobe duration/dimensions, extract poster frame & mark ready
-  app.post('/api/media/upload/:uploadId/complete', async (req: Request, res: Response) => {
+  app.post('/api/media/upload/:uploadId/complete', requireAdminAuth, async (req: Request, res: Response) => {
     const uploadId = safeId(req.params.uploadId || '');
     const state = loadOrInitState();
     const session = state.uploadSessions.find((s) => s.uploadId === uploadId);
@@ -1531,8 +1534,8 @@ export function registerMediaRegistryRoutes(app: Express): void {
     });
   });
 
-  // Register & verify external video / embed / live stream URL
-  app.post('/api/media/register-url', async (req: Request, res: Response) => {
+  // Register & verify external video / embed / live stream URL (Admin Auth Required)
+  app.post('/api/media/register-url', requireAdminAuth, async (req: Request, res: Response) => {
     const {
       url,
       title,
@@ -1868,15 +1871,62 @@ export function registerMediaRegistryRoutes(app: Express): void {
     res.status(200).json({ success: true, playlist: pl });
   });
 
-  // Unlock paid item via Media Registry sync (called after verified checkout)
-  app.post('/api/media/unlock', (req: Request, res: Response) => {
-    const { viewerId, mediaId } = req.body as { viewerId?: string; mediaId?: string };
+  // Unlock paid item via Media Registry (Fail-closed: requires verified payment, receipt, or admin auth)
+  app.post('/api/media/unlock', async (req: Request, res: Response) => {
+    const { viewerId, mediaId, paymentReference } = req.body as {
+      viewerId?: string;
+      mediaId?: string;
+      paymentReference?: string;
+    };
     if (!mediaId) {
       res.status(400).json({ error: 'mediaId is required.' });
       return;
     }
     const vId = String(viewerId || 'guest').slice(0, 80);
     const state = loadOrInitState();
+    const item = state.items.find((m) => m.id === mediaId);
+    if (!item) {
+      res.status(404).json({ error: 'Media item not found.' });
+      return;
+    }
+
+    const adminActor = extractVerifiedAdmin(req);
+    if (item.isPaid && !adminActor) {
+      let hasSettledReceipt = false;
+      try {
+        const expPath = getExplainerStateFilePath();
+        if (fs.existsSync(expPath)) {
+          const expData = JSON.parse(fs.readFileSync(expPath, 'utf-8')) as {
+            purchases?: Array<{ viewerId?: string; itemId?: string; status?: string }>;
+          };
+          hasSettledReceipt = Boolean(
+            expData.purchases?.some(
+              (p) => p.viewerId === vId && p.itemId === mediaId && p.status === 'settled'
+            )
+          );
+        }
+      } catch {
+        hasSettledReceipt = false;
+      }
+
+      if (!hasSettledReceipt) {
+        const payCheck = await verifyPaystackTransactionServer({
+          reference: String(paymentReference || ''),
+          expectedAmountUsd: Math.max(1, Number(item.priceUsd || 19)),
+          purpose: 'media_registry_unlock',
+          targetId: item.id
+        });
+        if (!payCheck.verified) {
+          res.status(payCheck.httpStatus || 402).json({
+            error:
+              payCheck.error ||
+              'Verified payment receipt is required to unlock paid media.'
+          });
+          return;
+        }
+      }
+    }
+
     const set = new Set(state.unlockedByViewer[vId] || []);
     set.add(mediaId);
     state.unlockedByViewer[vId] = Array.from(set);

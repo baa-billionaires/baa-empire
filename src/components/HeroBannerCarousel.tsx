@@ -220,6 +220,9 @@ export const HeroBannerCarousel: React.FC<HeroBannerCarouselProps> = ({
                   <img
                     src={slide.desktopImageUrl}
                     alt={slide.title}
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    fetchPriority={index === 0 ? 'high' : 'low'}
                     onError={() =>
                       setFailedImages((prev) => ({
                         ...prev,

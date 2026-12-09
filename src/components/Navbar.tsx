@@ -68,6 +68,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const navLinks = [
     { id: 'home', label: 'Home', icon: Compass },
+    { id: 'expoverse', label: 'BAA EXPOVERSE (12 Cities)', icon: Globe2, badge: 'UNIVERSE' },
+    { id: 'future-academy', label: 'Future Tech Academy (6 Schools)', icon: GraduationCap, badge: '30 CERTS' },
     { id: 'nyaie', label: 'NYAIE · Youth AI Flagship', icon: GraduationCap, badge: 'FLAGSHIP' },
     { id: 'children-ai', label: 'Children AI Safe Portal (6–17)', icon: Shield, badge: 'GUARDIAN' },
     { id: 'cyber-eco', label: 'Autonomous Hub', icon: Layers, badge: '5-PILLARS' },
@@ -106,6 +108,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const desktopPrimaryLinks = [
     { id: 'home', label: 'Home' },
+    { id: 'expoverse', label: 'EXPOVERSE' },
     { id: 'nyaie', label: 'Youth AI · NYAIE' },
     { id: 'academy', label: 'Courses' },
     { id: 'explainer-studio', label: 'Explainers' },
@@ -395,6 +398,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     <span>🏛️</span>
                     <span>Admin Vault &amp; SQL Schema</span>
+                  </button>
+                  <button
+                    onClick={() => handleNav('expoverse-owner')}
+                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-zinc-900 text-emerald-300 transition flex items-center gap-2"
+                  >
+                    <span>🌐</span>
+                    <span>EXPOVERSE Owner Command</span>
                   </button>
                   <button
                     onClick={() => handleNav('banner-spotlight-admin')}

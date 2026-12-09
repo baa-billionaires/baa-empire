@@ -98,7 +98,7 @@ export const DataCenterPage: React.FC<DataCenterPageProps> = ({ onNavigate }) =>
       `Projected IRR: 24.8% per annum\n` +
       `Tokenized Settlement: BaaCoin & On-Chain GPU compute leasing\n` +
       `Chancellor: Dr. Chukwuma Sterling\n` +
-      `Contact: naijaukmusicalfusion@gmail.com`
+      `Contact: admissions@billionairesai.academy`
     ], { type: 'text/plain' });
     element.href = URL.createObjectURL(file);
     element.download = "Universal_Autonomous_Data_Center_Pitch_Deck.txt";

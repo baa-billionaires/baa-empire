@@ -18,6 +18,7 @@ import {
   SupportedChain
 } from '../types/aurum';
 import { INITIAL_AURUM_STATE } from '../data/aurumInitialState';
+import { requireAdminAuth } from './adminAuthHelper';
 
 const DATA_DIR = '/data';
 const AURUM_FILE = path.join(DATA_DIR, 'aurum_colony.json');
@@ -102,7 +103,7 @@ export function registerAurumRoutes(app: Express): void {
   });
 
   // 2. POST /api/aurum/wallets/scan (Read-only wallet asset scan)
-  app.post('/api/aurum/wallets/scan', (req: Request, res: Response) => {
+  app.post('/api/aurum/wallets/scan', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { address, chain, label } = req.body;
       if (!address || typeof address !== 'string' || !address.trim()) {
@@ -177,7 +178,7 @@ export function registerAurumRoutes(app: Express): void {
   });
 
   // 3. POST /api/aurum/dust/plan (Generate dust consolidation plan)
-  app.post('/api/aurum/dust/plan', (req: Request, res: Response) => {
+  app.post('/api/aurum/dust/plan', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { walletAddress, chain, assetIds, targetAsset } = req.body;
       const state = loadAurumState();
@@ -233,7 +234,7 @@ export function registerAurumRoutes(app: Express): void {
   });
 
   // 4. POST /api/aurum/graveyard/audit (Slither AST static bytecode analysis)
-  app.post('/api/aurum/graveyard/audit', (req: Request, res: Response) => {
+  app.post('/api/aurum/graveyard/audit', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { name, symbol, contractAddress, chain } = req.body;
       if (!name || !contractAddress) {
@@ -284,7 +285,7 @@ export function registerAurumRoutes(app: Express): void {
   });
 
   // 5. POST /api/aurum/nft/list-rental (List NFT on ERC-4907 rental market)
-  app.post('/api/aurum/nft/list-rental', (req: Request, res: Response) => {
+  app.post('/api/aurum/nft/list-rental', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { nftAssetId, dailyPriceUsd, maxDays, collateralUsd } = req.body;
       const state = loadAurumState();
@@ -322,7 +323,7 @@ export function registerAurumRoutes(app: Express): void {
   });
 
   // 6. POST /api/aurum/foundry/create (Autonomous Token Engineering)
-  app.post('/api/aurum/foundry/create', (req: Request, res: Response) => {
+  app.post('/api/aurum/foundry/create', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { projectName, tokenName, symbol, chain, totalSupply } = req.body;
       if (!projectName || !tokenName || !symbol) {
@@ -381,7 +382,7 @@ export function registerAurumRoutes(app: Express): void {
   });
 
   // 7. POST /api/aurum/approvals/:id/resolve (Mandatory Human Approval Gate)
-  app.post('/api/aurum/approvals/:id/resolve', (req: Request, res: Response) => {
+  app.post('/api/aurum/approvals/:id/resolve', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { id } = req.params;
       const { decision } = req.body; // 'APPROVED' | 'REJECTED'
@@ -458,7 +459,7 @@ export function registerAurumRoutes(app: Express): void {
   });
 
   // 8. POST /api/aurum/payout (Paystack Direct Bank Withdrawal)
-  app.post('/api/aurum/payout', (req: Request, res: Response) => {
+  app.post('/api/aurum/payout', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { amountUsd, bankCode, accountNumber, accountName, recipientEmail } = req.body;
       const state = loadAurumState();
@@ -517,7 +518,7 @@ export function registerAurumRoutes(app: Express): void {
   });
 
   // 9. POST /api/aurum/rights/verify (Submit rights verification case)
-  app.post('/api/aurum/rights/verify', (req: Request, res: Response) => {
+  app.post('/api/aurum/rights/verify', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { assetType, assetIdentifier, claimantAddress, proofType, notes } = req.body;
       if (!assetIdentifier || !claimantAddress) {

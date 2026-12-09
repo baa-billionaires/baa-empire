@@ -26,6 +26,7 @@ import {
   DISCOVERY_DOMAINS,
   INITIAL_SOLUTION_FACTORY_STATE
 } from '../data/solutionFactoryInitialState';
+import { extractVerifiedAdmin, requireAdminAuth } from './adminAuthHelper';
 
 const PRIMARY_DATA_DIR = '/data';
 const FALLBACK_DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -126,10 +127,35 @@ function probeIntegrations(): FactoryIntegrationProbe[] {
 }
 
 export function registerSolutionFactoryRoutes(app: Express): void {
-  // GET Full State + Live Probes
-  app.get('/api/solution-factory/state', (_req: Request, res: Response) => {
+  // GET Full State + Live Probes (PII redacted unless verified Admin session is present)
+  app.get('/api/solution-factory/state', (req: Request, res: Response) => {
     const state = loadState();
     const integrations = probeIntegrations();
+    const isVerifiedAdmin = Boolean(extractVerifiedAdmin(req));
+    const maskContact = (val?: string) => {
+      if (!val || !val.includes('@')) return 'protected';
+      const [l, d] = val.split('@');
+      return `${l.slice(0, 1) || '*'}***@${d}`;
+    };
+    const publicOrAdminState = isVerifiedAdmin
+      ? state
+      : {
+          ...state,
+          prospects: state.prospects.map((p) => ({
+            ...p,
+            contactEmail: maskContact(p.contactEmail)
+          })),
+          curatedLeads: state.curatedLeads.map((l) => ({
+            ...l,
+            contactEmail: maskContact(l.contactEmail),
+            message: '[Sign in as Admin to view inbound lead message]'
+          })),
+          communications: state.communications.map((c) => ({
+            ...c,
+            recipientOrSender: c.recipientOrSender.includes('@') ? maskContact(c.recipientOrSender) : c.recipientOrSender,
+            body: '[Sign in as Admin to view enterprise message contents]'
+          }))
+        };
     const metrics = {
       totalDiscoveries: state.discoveries.length,
       verifiedDiscoveries: state.discoveries.filter((d) => d.findingClass === 'verified_finding').length,
@@ -154,14 +180,14 @@ export function registerSolutionFactoryRoutes(app: Express): void {
     };
     res.status(200).json({
       success: true,
-      state,
+      state: publicOrAdminState,
       integrations,
       metrics
     });
   });
 
   // POST Create Customer Challenge OR AI-Assisted Discovery
-  app.post('/api/solution-factory/discoveries', async (req: Request, res: Response) => {
+  app.post('/api/solution-factory/discoveries', requireAdminAuth, async (req: Request, res: Response) => {
     const state = loadState();
     const {
       mode,
@@ -312,7 +338,7 @@ export function registerSolutionFactoryRoutes(app: Express): void {
   });
 
   // POST AI-to-AI Delegation Message Between the 13 Research Agents
-  app.post('/api/solution-factory/agents/delegate', (req: Request, res: Response) => {
+  app.post('/api/solution-factory/agents/delegate', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadState();
     const { fromAgentId, toAgentId, subject, payload, relatedDiscoveryId, relatedProjectId } =
       req.body as {
@@ -365,7 +391,7 @@ export function registerSolutionFactoryRoutes(app: Express): void {
   });
 
   // PATCH Update Research Agent Permissions / Autonomy / Escalation
-  app.patch('/api/solution-factory/agents/:id', (req: Request, res: Response) => {
+  app.patch('/api/solution-factory/agents/:id', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadState();
     const agent = state.agents.find((a) => a.id === req.params.id);
     if (!agent) return res.status(404).json({ error: 'Agent not found.' });
@@ -388,7 +414,7 @@ export function registerSolutionFactoryRoutes(app: Express): void {
   });
 
   // POST Create Project from Discovery or Advance Stage (1..10)
-  app.post('/api/solution-factory/projects', (req: Request, res: Response) => {
+  app.post('/api/solution-factory/projects', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadState();
     const {
       action,
@@ -495,7 +521,7 @@ export function registerSolutionFactoryRoutes(app: Express): void {
   });
 
   // POST Authorize & Track Project Compute Allocation (Enforces Budget Cap)
-  app.post('/api/solution-factory/projects/:id/allocate-compute', (req: Request, res: Response) => {
+  app.post('/api/solution-factory/projects/:id/allocate-compute', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadState();
     const proj = state.projects.find((p) => p.id === req.params.id);
     if (!proj) return res.status(404).json({ error: 'Project not found.' });
@@ -530,7 +556,7 @@ export function registerSolutionFactoryRoutes(app: Express): void {
   });
 
   // POST AssetMINT Compose (REBUILD. MIX. MINT. FLIP. MULTIPLY.)
-  app.post('/api/solution-factory/assetmint/compose', (req: Request, res: Response) => {
+  app.post('/api/solution-factory/assetmint/compose', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadState();
     const { title, sourceAssetIds, licenseVerified, privacyChecked } = req.body;
     if (!title?.trim() || !Array.isArray(sourceAssetIds) || sourceAssetIds.length < 2) {
@@ -559,7 +585,7 @@ export function registerSolutionFactoryRoutes(app: Express): void {
   });
 
   // POST Admin Approval to Publish QA-Verified Project to Marketplace
-  app.post('/api/solution-factory/marketplace/approve', (req: Request, res: Response) => {
+  app.post('/api/solution-factory/marketplace/approve', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadState();
     const { projectId, category, pricingUsd } = req.body as {
       projectId: string;
@@ -619,7 +645,7 @@ export function registerSolutionFactoryRoutes(app: Express): void {
   });
 
   // POST Add Buyer Prospect
-  app.post('/api/solution-factory/crm/prospects', (req: Request, res: Response) => {
+  app.post('/api/solution-factory/crm/prospects', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadState();
     const { organizationName, sector, region, country, contactEmail, matchedListingId, estimatedDealUsd, notes } =
       req.body;
@@ -645,7 +671,7 @@ export function registerSolutionFactoryRoutes(app: Express): void {
   });
 
   // POST Compose Outbox Draft (Proposal / Quotation / Contract Draft)
-  app.post('/api/solution-factory/comms/compose', (req: Request, res: Response) => {
+  app.post('/api/solution-factory/comms/compose', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadState();
     const { prospectId, recipientOrSender, subject, docType, body } = req.body;
     if (!recipientOrSender?.trim() || !subject?.trim() || !body?.trim()) {
@@ -671,7 +697,7 @@ export function registerSolutionFactoryRoutes(app: Express): void {
   });
 
   // POST Human Approve & Dispatch Communication
-  app.post('/api/solution-factory/comms/:id/approve-send', (req: Request, res: Response) => {
+  app.post('/api/solution-factory/comms/:id/approve-send', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadState();
     const comm = state.communications.find((c) => c.id === req.params.id);
     if (!comm) return res.status(404).json({ error: 'Communication record not found.' });
@@ -691,7 +717,7 @@ export function registerSolutionFactoryRoutes(app: Express): void {
   });
 
   // POST Record Verified Commercial Transaction + Split Earnings Transparently
-  app.post('/api/solution-factory/transactions/record', (req: Request, res: Response) => {
+  app.post('/api/solution-factory/transactions/record', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadState();
     const { listingId, buyerOrg, revenueType, grossAmountUsd, settlementRail } = req.body;
     const listing = state.marketplaceListings.find((m) => m.id === listingId);
@@ -734,7 +760,7 @@ export function registerSolutionFactoryRoutes(app: Express): void {
   });
 
   // POST Verified Transaction Review (Strictly requires existing transaction for listingId)
-  app.post('/api/solution-factory/marketplace/reviews', (req: Request, res: Response) => {
+  app.post('/api/solution-factory/marketplace/reviews', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadState();
     const { listingId, buyerOrg, rating, comment } = req.body;
     const listing = state.marketplaceListings.find((m) => m.id === listingId);
@@ -766,7 +792,7 @@ export function registerSolutionFactoryRoutes(app: Express): void {
   });
 
   // PATCH Owner Governance Policies
-  app.patch('/api/solution-factory/governance', (req: Request, res: Response) => {
+  app.patch('/api/solution-factory/governance', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadState();
     state.governance = { ...state.governance, ...req.body };
     saveState(state);
@@ -774,7 +800,7 @@ export function registerSolutionFactoryRoutes(app: Express): void {
   });
 
   // POST Capture New Curated Lead (from Data Center GPU Portal, Discovery Intake, Marketplace, or Lead Triage)
-  app.post('/api/solution-factory/leads', (req: Request, res: Response) => {
+  app.post('/api/solution-factory/leads', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadState();
     const {
       senderName,
@@ -870,7 +896,7 @@ export function registerSolutionFactoryRoutes(app: Express): void {
   });
 
   // PATCH Update Curated Lead Triage Status, Urgency, or Queue Approval-Gated Reply
-  app.patch('/api/solution-factory/leads/:id', (req: Request, res: Response) => {
+  app.patch('/api/solution-factory/leads/:id', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadState();
     const lead = state.curatedLeads.find((l) => l.id === req.params.id);
     if (!lead) {

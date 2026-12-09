@@ -12,6 +12,7 @@ import {
   ModuleAdapterStatus
 } from '../types/m2mOre';
 import { INITIAL_M2M_ORE_STATE } from '../data/m2mOreInitialState';
+import { requireAdminAuth } from './adminAuthHelper';
 
 const DATA_DIR = '/data';
 const FALLBACK_DATA_DIR = './data';
@@ -193,7 +194,7 @@ export function registerM2MOreRoutes(app: Express): void {
   });
 
   // POST Reset Pilot Demo (explicit user action)
-  app.post('/api/m2m/pilot/reset', (_req: Request, res: Response) => {
+  app.post('/api/m2m/pilot/reset', requireAdminAuth, (_req: Request, res: Response) => {
     state = JSON.parse(JSON.stringify(INITIAL_M2M_ORE_STATE));
     state.adapters = probeLiveAdapters();
     saveState();
@@ -201,7 +202,7 @@ export function registerM2MOreRoutes(app: Express): void {
   });
 
   // 1. REGISTER MACHINE + DIGITAL PASSPORT
-  app.post('/api/m2m/machines/register', (req: Request, res: Response) => {
+  app.post('/api/m2m/machines/register', requireAdminAuth, (req: Request, res: Response) => {
     const {
       name,
       ownerEmail,
@@ -308,7 +309,7 @@ export function registerM2MOreRoutes(app: Express): void {
   });
 
   // 2. MOTHER BOT FACTORY — DEPLOY MOTHER BOT
-  app.post('/api/m2m/mother-bot/deploy', (req: Request, res: Response) => {
+  app.post('/api/m2m/mother-bot/deploy', requireAdminAuth, (req: Request, res: Response) => {
     if (state.globalKillSwitchActive) {
       return res.status(403).json({ success: false, error: 'Global Kill Switch is active. Disable emergency halt before deploying.' });
     }
@@ -426,7 +427,7 @@ export function registerM2MOreRoutes(app: Express): void {
   });
 
   // 3. EVIDENCE-BASED MACHINE BREEDING / CHILD REQUEST
-  app.post('/api/m2m/breeding/request', (req: Request, res: Response) => {
+  app.post('/api/m2m/breeding/request', requireAdminAuth, (req: Request, res: Response) => {
     if (state.globalKillSwitchActive) {
       return res.status(403).json({ success: false, error: 'Blocked: Global Kill Switch is active.' });
     }
@@ -626,7 +627,7 @@ export function registerM2MOreRoutes(app: Express): void {
   });
 
   // 4. UPDATE MACHINE STATUS (PAUSE / RESUME / RETIRE)
-  app.patch('/api/m2m/machines/:id/status', (req: Request, res: Response) => {
+  app.patch('/api/m2m/machines/:id/status', requireAdminAuth, (req: Request, res: Response) => {
     const { id } = req.params;
     const { operationalStatus, actor } = req.body;
     const machine = state.machines.find((m) => m.id === id);
@@ -644,7 +645,7 @@ export function registerM2MOreRoutes(app: Express): void {
   });
 
   // 5. CREATE JOB + CHECK FUNDS + RESERVE ESCROW
-  app.post('/api/m2m/jobs/create', (req: Request, res: Response) => {
+  app.post('/api/m2m/jobs/create', requireAdminAuth, (req: Request, res: Response) => {
     if (state.globalKillSwitchActive) {
       return res.status(403).json({ success: false, error: 'Global Kill Switch active. New job execution halted.' });
     }
@@ -792,7 +793,7 @@ export function registerM2MOreRoutes(app: Express): void {
   });
 
   // 6. INTELLIGENT MATCH & SERVICE AGREEMENT CREATION
-  app.post('/api/m2m/jobs/:id/match', (req: Request, res: Response) => {
+  app.post('/api/m2m/jobs/:id/match', requireAdminAuth, (req: Request, res: Response) => {
     if (state.globalKillSwitchActive) {
       return res.status(403).json({ success: false, error: 'Global Kill Switch active.' });
     }
@@ -874,7 +875,7 @@ export function registerM2MOreRoutes(app: Express): void {
   });
 
   // 7. SUBMIT EXECUTION RESULT
-  app.post('/api/m2m/jobs/:id/submit', (req: Request, res: Response) => {
+  app.post('/api/m2m/jobs/:id/submit', requireAdminAuth, (req: Request, res: Response) => {
     const { id } = req.params;
     const { resultSummary, executeFailureTest } = req.body;
     const job = state.jobs.find((j) => j.id === id);
@@ -911,7 +912,7 @@ export function registerM2MOreRoutes(app: Express): void {
   });
 
   // 8. INDEPENDENT VERIFICATION GATE (PASS OR REJECT / DISPUTE)
-  app.post('/api/m2m/jobs/:id/verify', (req: Request, res: Response) => {
+  app.post('/api/m2m/jobs/:id/verify', requireAdminAuth, (req: Request, res: Response) => {
     const { id } = req.params;
     const { approve, notes, verifierLabel } = req.body;
     const job = state.jobs.find((j) => j.id === id);
@@ -964,7 +965,7 @@ export function registerM2MOreRoutes(app: Express): void {
   });
 
   // 9. SETTLE VERIFIED JOB (DOUBLE-ENTRY LEDGER + ROYALTY SPLITS)
-  app.post('/api/m2m/jobs/:id/settle', (req: Request, res: Response) => {
+  app.post('/api/m2m/jobs/:id/settle', requireAdminAuth, (req: Request, res: Response) => {
     const { id } = req.params;
     const job = state.jobs.find((j) => j.id === id);
     if (!job) return res.status(404).json({ success: false, error: 'Job not found' });
@@ -1118,7 +1119,7 @@ export function registerM2MOreRoutes(app: Express): void {
   });
 
   // 10. ROBOT MINER NETWORK (CONSENT, PRIVACY & SENSOR BATCHES)
-  app.post('/api/m2m/robot-miners/register', (req: Request, res: Response) => {
+  app.post('/api/m2m/robot-miners/register', requireAdminAuth, (req: Request, res: Response) => {
     const { deviceName, deviceType, ownerEmail, authorizedSensors, consentGranted } = req.body;
     if (!deviceName || !deviceType || !ownerEmail) {
       return res.status(400).json({ success: false, error: 'deviceName, deviceType, and ownerEmail are required' });
@@ -1233,7 +1234,7 @@ export function registerM2MOreRoutes(app: Express): void {
     res.status(201).json({ success: true, miner, state });
   });
 
-  app.patch('/api/m2m/robot-miners/:id/consent', (req: Request, res: Response) => {
+  app.patch('/api/m2m/robot-miners/:id/consent', requireAdminAuth, (req: Request, res: Response) => {
     const { id } = req.params;
     const { miningPaused, locationCollectionEnabled, consentGranted } = req.body;
     const miner = state.robotMiners.find((r) => r.id === id);
@@ -1253,7 +1254,7 @@ export function registerM2MOreRoutes(app: Express): void {
     res.status(200).json({ success: true, miner, state });
   });
 
-  app.post('/api/m2m/robot-miners/:id/submit-data', (req: Request, res: Response) => {
+  app.post('/api/m2m/robot-miners/:id/submit-data', requireAdminAuth, (req: Request, res: Response) => {
     const { id } = req.params;
     const { sensorType, containsRawPii } = req.body;
     const miner = state.robotMiners.find((r) => r.id === id);
@@ -1279,7 +1280,7 @@ export function registerM2MOreRoutes(app: Express): void {
   });
 
   // 11. OWNER APPROVAL QUEUE & GLOBAL KILL SWITCH
-  app.post('/api/m2m/approvals/:id/resolve', (req: Request, res: Response) => {
+  app.post('/api/m2m/approvals/:id/resolve', requireAdminAuth, (req: Request, res: Response) => {
     const { id } = req.params;
     const { approved, resolvedBy } = req.body;
     const reqItem = state.approvalRequests.find((a) => a.id === id);
@@ -1396,7 +1397,7 @@ export function registerM2MOreRoutes(app: Express): void {
   });
 
   // CREATE SWARM COLONY
-  app.post('/api/m2m/colonies/create', (req: Request, res: Response) => {
+  app.post('/api/m2m/colonies/create', requireAdminAuth, (req: Request, res: Response) => {
     const { name, specialty, ownerEmail, motherMachineId, resourceBudgetUsd, maxSwarmSize, operatingPolicy } = req.body;
     if (!name || !specialty || !ownerEmail) {
       return res.status(400).json({ success: false, error: 'name, specialty, and ownerEmail are required' });
@@ -1428,7 +1429,7 @@ export function registerM2MOreRoutes(app: Express): void {
     res.status(201).json({ success: true, colony, state });
   });
 
-  app.post('/api/m2m/governance/kill-switch', (req: Request, res: Response) => {
+  app.post('/api/m2m/governance/kill-switch', requireAdminAuth, (req: Request, res: Response) => {
     const { active, actor, reason } = req.body;
     state.globalKillSwitchActive = Boolean(active);
 
@@ -1454,7 +1455,7 @@ export function registerM2MOreRoutes(app: Express): void {
   });
 
   // 12. ECONOMIC DIGITAL TWIN SIMULATION (STRICTLY LABELED, NEVER REAL REVENUE)
-  app.post('/api/m2m/economic-twin/simulate', (req: Request, res: Response) => {
+  app.post('/api/m2m/economic-twin/simulate', requireAdminAuth, (req: Request, res: Response) => {
     const { scenarioName, simulatedInstances, simulatedPriceUsd } = req.body;
     const instances = Math.max(1, Math.min(50, Number(simulatedInstances) || 3));
     const price = Math.max(1, Number(simulatedPriceUsd) || 35);
@@ -1498,7 +1499,7 @@ export function registerM2MOreRoutes(app: Express): void {
     });
   });
 
-  app.post('/api/m2m/discovery/register', (req: Request, res: Response) => {
+  app.post('/api/m2m/discovery/register', requireAdminAuth, (req: Request, res: Response) => {
     const apiKey = req.headers['x-m2m-api-key'];
     if (!apiKey || String(apiKey).length < 8) {
       return res.status(401).json({

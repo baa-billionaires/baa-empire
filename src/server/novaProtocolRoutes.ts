@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { NovaProtocolState, LivingApp, HeartbeatTelemetry, MutationRecord, CopyDetection, OriginPixel } from '../types/novaProtocol';
 import { INITIAL_NOVA_STATE } from '../data/novaProtocolInitialState';
+import { requireAdminAuth } from './adminAuthHelper';
 
 const DATA_DIR = '/data';
 const FALLBACK_DATA_DIR = './data';
@@ -186,7 +187,7 @@ export function registerNovaProtocolRoutes(app: Express): void {
   });
 
   // POST create living app
-  app.post('/api/nova/create_living_app', (req: Request, res: Response) => {
+  app.post('/api/nova/create_living_app', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { idea_coin_id, app_name, prompt, creator_email, creator_wallet } = req.body;
       if (!app_name || !prompt) {
@@ -336,7 +337,7 @@ export function registerNovaProtocolRoutes(app: Express): void {
   });
 
   // POST element click (triggers gasless royalty split via Origin DNA)
-  app.post('/api/nova/click', (req: Request, res: Response) => {
+  app.post('/api/nova/click', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { element_id, living_app_id } = req.body;
       const targetApp = state.living_apps.find((a) => a.id === living_app_id || a.nova_url === living_app_id);
@@ -376,7 +377,7 @@ export function registerNovaProtocolRoutes(app: Express): void {
   });
 
   // POST report suspected copy
-  app.post('/api/nova/report_copy', (req: Request, res: Response) => {
+  app.post('/api/nova/report_copy', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { suspected_copy_url, original_nova_url } = req.body;
       if (!suspected_copy_url || !original_nova_url) {
@@ -422,7 +423,7 @@ export function registerNovaProtocolRoutes(app: Express): void {
   });
 
   // POST manual mutate trigger
-  app.post('/api/nova/mutate/:appId', (req: Request, res: Response) => {
+  app.post('/api/nova/mutate/:appId', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { appId } = req.params;
       const targetApp = state.living_apps.find((a) => a.id === appId || a.nova_url === appId);
@@ -469,7 +470,7 @@ export function registerNovaProtocolRoutes(app: Express): void {
   });
 
   // POST withdraw royalties via Paystack
-  app.post('/api/nova/withdraw_royalties', (req: Request, res: Response) => {
+  app.post('/api/nova/withdraw_royalties', requireAdminAuth, (req: Request, res: Response) => {
     try {
       const { user_email, amount_usd } = req.body;
       const withdrawAmount = Number(amount_usd) || 50;

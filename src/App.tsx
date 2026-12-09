@@ -1,97 +1,112 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { EcosystemProvider, useEcosystem } from './context/EcosystemContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { AdminLoginModal } from './components/AdminLoginModal';
-import { Certificate } from './components/Certificate';
-import { BaaLiveNewsHeader } from './components/BaaLiveNewsHeader';
-import { BaaMiningLiveTicker } from './components/BaaMiningLiveTicker';
 import { AdminGate } from './components/AdminGate';
-
-// Pages
 import { HomePage } from './pages/HomePage';
-import { AcademyPage } from './pages/AcademyPage';
-import { CourseDetailPage } from './pages/CourseDetailPage';
-import { LearnPage } from './pages/LearnPage';
-import { UniversityPage } from './pages/UniversityPage';
-import { DataCenterPage } from './pages/DataCenterPage';
-import { GlobalSolutionFactoryPage } from './pages/GlobalSolutionFactoryPage';
-import { ToolsPage } from './pages/ToolsPage';
-import { EbooksPage } from './pages/EbooksPage';
-import { MarketplacePage } from './pages/MarketplacePage';
-import { TutorDetailPage } from './pages/TutorDetailPage';
-import { TutorEmbedPage } from './pages/TutorEmbedPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { AdminPage } from './pages/AdminPage';
-import { FreePage } from './pages/FreePage';
-import { TVPage } from './pages/TVPage';
-import { TVLivePage } from './pages/TVLivePage';
-import { TVStudioPage } from './pages/TVStudioPage';
-import { TVWatchPage } from './pages/TVWatchPage';
-import { BountiesPage } from './pages/BountiesPage';
-import { MarketingCommandPage } from './pages/MarketingCommandPage';
-import { SocialCommandPage } from './pages/SocialCommandPage';
-import { WhatsAppBroadcastPage } from './pages/WhatsAppBroadcastPage';
-import { WhatsAppCloserPage } from './pages/WhatsAppCloserPage';
-import { WhatsAppContactsPage } from './pages/WhatsAppContactsPage';
-import { AdminTranslationsPage } from './pages/AdminTranslationsPage';
-import { CourseStudioPage } from './pages/CourseStudioPage';
-import { BulkGenerateVideosPage } from './pages/BulkGenerateVideosPage';
-import { UADCLab } from './pages/UADCLab';
-import { CeColonyPage } from './pages/CeColonyPage';
-import { CodeVeinPage } from './pages/CodeVeinPage';
-import { AurumColonyPage } from './pages/AurumColonyPage';
-import { GenesisCommandPage } from './pages/GenesisCommandPage';
-import { MindHiveV20Page } from './pages/MindHiveV20Page';
-import { SocialHivePage } from './pages/SocialHivePage';
-import { MindHiveV22Page } from './pages/MindHiveV22Page';
-import { NovaProtocolPage } from './pages/NovaProtocolPage';
-import { M2MOrePage } from './pages/M2MOrePage';
-import { LeadsOutputDashboardPage } from './pages/LeadsOutputDashboardPage';
-import { AboutPage } from './pages/AboutPage';
-import { PartnersPage } from './pages/PartnersPage';
-import { InvestorOnePagerPage } from './pages/InvestorOnePagerPage';
-import { WalletPage } from './pages/WalletPage';
-import { AIWorkforcePage } from './pages/AIWorkforcePage';
-import { OmniAdGrowthPage } from './pages/OmniAdGrowthPage';
-import { ExchangePage } from './pages/ExchangePage';
-import { ReferralHubPage } from './pages/ReferralHubPage';
-import { ProjectsFundingPage } from './pages/ProjectsFundingPage';
-import { GeneralMarketplacePage } from './pages/GeneralMarketplacePage';
-import { AutonomousCyberEcoDashboard } from './components/AutonomousCyberEcoDashboard';
-import { AutonomousGrowthMafiaPage } from './pages/AutonomousGrowthMafiaPage';
-import { GrowthIntelligencePage } from './pages/GrowthIntelligencePage';
-import { GlobalDealRoomPage } from './pages/GlobalDealRoomPage';
-import { GlobalGovernanceInstitutePage } from './pages/GlobalGovernanceInstitutePage';
-import { GlobalPolicyObservatoryPage } from './pages/GlobalPolicyObservatoryPage';
-import { AIRecruiterPortal } from './components/AIRecruiterPortal';
 import { AmbienceProvider } from './context/AmbienceContext';
-import { AmbienceBackground } from './components/AmbienceBackground';
-import { AmbienceCustomizerModal } from './components/AmbienceCustomizerModal';
-import { GlobalLiveClassroomModal } from './components/GlobalLiveClassroomModal';
-
 import { CertificateNFT } from './types';
 import { ArrowLeft } from 'lucide-react';
 import { ViewModeProvider } from './context/ViewModeContext';
 import { DeviceViewportFrame } from './components/viewmodes/DeviceViewportFrame';
-import { ComputerSmartReadingAssistant } from './components/viewmodes/ComputerSmartReadingAssistant';
-import { ViewModeSwitcherBar } from './components/viewmodes/ViewModeSwitcherBar';
-
 import { NavigationProvider, useNavigation } from './context/NavigationContext';
 import { HomepageSpotlightProvider, useHomepageSpotlight } from './context/HomepageSpotlightContext';
 import { ExplainerProvider } from './context/ExplainerContext';
 import { MediaRegistryProvider } from './context/MediaRegistryContext';
 import { BaaSpotlightTicker } from './components/BaaSpotlightTicker';
-import { AINewsCentrePage } from './pages/AINewsCentrePage';
-import { BannerSpotlightManager } from './components/admin/BannerSpotlightManager';
-import { ExplainerStudioPage } from './pages/ExplainerStudioPage';
-import { ExplainerAdminManager } from './components/admin/ExplainerAdminManager';
-import { ExplainerTheaterModal } from './components/explainer/ExplainerTheaterModal';
-import { GlobalCheckoutModal } from './components/explainer/GlobalCheckoutModal';
-import { UniversalPageNavigator } from './components/navigation/UniversalPageNavigator';
-import { FloatingNavDock } from './components/navigation/FloatingNavDock';
-import { AllPagesDirectoryModal } from './components/navigation/AllPagesDirectoryModal';
-import { GlobalYouthFlagshipPage } from './pages/GlobalYouthFlagshipPage';
+
+// Route-split secondary pages & overlays for instant initial homepage paint
+const Certificate = lazy(() => import('./components/Certificate').then((m) => ({ default: m.Certificate })));
+const BaaLiveNewsHeader = lazy(() => import('./components/BaaLiveNewsHeader').then((m) => ({ default: m.BaaLiveNewsHeader })));
+const BaaMiningLiveTicker = lazy(() => import('./components/BaaMiningLiveTicker').then((m) => ({ default: m.BaaMiningLiveTicker })));
+const AmbienceBackground = lazy(() => import('./components/AmbienceBackground').then((m) => ({ default: m.AmbienceBackground })));
+const AmbienceCustomizerModal = lazy(() => import('./components/AmbienceCustomizerModal').then((m) => ({ default: m.AmbienceCustomizerModal })));
+const GlobalLiveClassroomModal = lazy(() => import('./components/GlobalLiveClassroomModal').then((m) => ({ default: m.GlobalLiveClassroomModal })));
+const ComputerSmartReadingAssistant = lazy(() => import('./components/viewmodes/ComputerSmartReadingAssistant').then((m) => ({ default: m.ComputerSmartReadingAssistant })));
+const ViewModeSwitcherBar = lazy(() => import('./components/viewmodes/ViewModeSwitcherBar').then((m) => ({ default: m.ViewModeSwitcherBar })));
+const UniversalPageNavigator = lazy(() => import('./components/navigation/UniversalPageNavigator').then((m) => ({ default: m.UniversalPageNavigator })));
+const FloatingNavDock = lazy(() => import('./components/navigation/FloatingNavDock').then((m) => ({ default: m.FloatingNavDock })));
+const AllPagesDirectoryModal = lazy(() => import('./components/navigation/AllPagesDirectoryModal').then((m) => ({ default: m.AllPagesDirectoryModal })));
+const BannerSpotlightManager = lazy(() => import('./components/admin/BannerSpotlightManager').then((m) => ({ default: m.BannerSpotlightManager })));
+const ExplainerAdminManager = lazy(() => import('./components/admin/ExplainerAdminManager').then((m) => ({ default: m.ExplainerAdminManager })));
+const ExplainerTheaterModal = lazy(() => import('./components/explainer/ExplainerTheaterModal').then((m) => ({ default: m.ExplainerTheaterModal })));
+const GlobalCheckoutModal = lazy(() => import('./components/explainer/GlobalCheckoutModal').then((m) => ({ default: m.GlobalCheckoutModal })));
+const AutonomousCyberEcoDashboard = lazy(() => import('./components/AutonomousCyberEcoDashboard').then((m) => ({ default: m.AutonomousCyberEcoDashboard })));
+const AIRecruiterPortal = lazy(() => import('./components/AIRecruiterPortal').then((m) => ({ default: m.AIRecruiterPortal })));
+
+const AcademyPage = lazy(() => import('./pages/AcademyPage').then((m) => ({ default: m.AcademyPage })));
+const CourseDetailPage = lazy(() => import('./pages/CourseDetailPage').then((m) => ({ default: m.CourseDetailPage })));
+const LearnPage = lazy(() => import('./pages/LearnPage').then((m) => ({ default: m.LearnPage })));
+const UniversityPage = lazy(() => import('./pages/UniversityPage').then((m) => ({ default: m.UniversityPage })));
+const DataCenterPage = lazy(() => import('./pages/DataCenterPage').then((m) => ({ default: m.DataCenterPage })));
+const GlobalSolutionFactoryPage = lazy(() => import('./pages/GlobalSolutionFactoryPage').then((m) => ({ default: m.GlobalSolutionFactoryPage })));
+const ToolsPage = lazy(() => import('./pages/ToolsPage').then((m) => ({ default: m.ToolsPage })));
+const EbooksPage = lazy(() => import('./pages/EbooksPage').then((m) => ({ default: m.EbooksPage })));
+const MarketplacePage = lazy(() => import('./pages/MarketplacePage').then((m) => ({ default: m.MarketplacePage })));
+const TutorDetailPage = lazy(() => import('./pages/TutorDetailPage').then((m) => ({ default: m.TutorDetailPage })));
+const TutorEmbedPage = lazy(() => import('./pages/TutorEmbedPage').then((m) => ({ default: m.TutorEmbedPage })));
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
+const FreePage = lazy(() => import('./pages/FreePage').then((m) => ({ default: m.FreePage })));
+const TVPage = lazy(() => import('./pages/TVPage').then((m) => ({ default: m.TVPage })));
+const TVLivePage = lazy(() => import('./pages/TVLivePage').then((m) => ({ default: m.TVLivePage })));
+const TVStudioPage = lazy(() => import('./pages/TVStudioPage').then((m) => ({ default: m.TVStudioPage })));
+const TVWatchPage = lazy(() => import('./pages/TVWatchPage').then((m) => ({ default: m.TVWatchPage })));
+const BountiesPage = lazy(() => import('./pages/BountiesPage').then((m) => ({ default: m.BountiesPage })));
+const MarketingCommandPage = lazy(() => import('./pages/MarketingCommandPage').then((m) => ({ default: m.MarketingCommandPage })));
+const SocialCommandPage = lazy(() => import('./pages/SocialCommandPage').then((m) => ({ default: m.SocialCommandPage })));
+const WhatsAppBroadcastPage = lazy(() => import('./pages/WhatsAppBroadcastPage').then((m) => ({ default: m.WhatsAppBroadcastPage })));
+const WhatsAppCloserPage = lazy(() => import('./pages/WhatsAppCloserPage').then((m) => ({ default: m.WhatsAppCloserPage })));
+const WhatsAppContactsPage = lazy(() => import('./pages/WhatsAppContactsPage').then((m) => ({ default: m.WhatsAppContactsPage })));
+const AdminTranslationsPage = lazy(() => import('./pages/AdminTranslationsPage').then((m) => ({ default: m.AdminTranslationsPage })));
+const CourseStudioPage = lazy(() => import('./pages/CourseStudioPage').then((m) => ({ default: m.CourseStudioPage })));
+const BulkGenerateVideosPage = lazy(() => import('./pages/BulkGenerateVideosPage').then((m) => ({ default: m.BulkGenerateVideosPage })));
+const UADCLab = lazy(() => import('./pages/UADCLab').then((m) => ({ default: m.UADCLab })));
+const CeColonyPage = lazy(() => import('./pages/CeColonyPage').then((m) => ({ default: m.CeColonyPage })));
+const CodeVeinPage = lazy(() => import('./pages/CodeVeinPage').then((m) => ({ default: m.CodeVeinPage })));
+const AurumColonyPage = lazy(() => import('./pages/AurumColonyPage').then((m) => ({ default: m.AurumColonyPage })));
+const GenesisCommandPage = lazy(() => import('./pages/GenesisCommandPage').then((m) => ({ default: m.GenesisCommandPage })));
+const MindHiveV20Page = lazy(() => import('./pages/MindHiveV20Page').then((m) => ({ default: m.MindHiveV20Page })));
+const SocialHivePage = lazy(() => import('./pages/SocialHivePage').then((m) => ({ default: m.SocialHivePage })));
+const MindHiveV22Page = lazy(() => import('./pages/MindHiveV22Page').then((m) => ({ default: m.MindHiveV22Page })));
+const NovaProtocolPage = lazy(() => import('./pages/NovaProtocolPage').then((m) => ({ default: m.NovaProtocolPage })));
+const M2MOrePage = lazy(() => import('./pages/M2MOrePage').then((m) => ({ default: m.M2MOrePage })));
+const LeadsOutputDashboardPage = lazy(() => import('./pages/LeadsOutputDashboardPage').then((m) => ({ default: m.LeadsOutputDashboardPage })));
+const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const PartnersPage = lazy(() => import('./pages/PartnersPage').then((m) => ({ default: m.PartnersPage })));
+const InvestorOnePagerPage = lazy(() => import('./pages/InvestorOnePagerPage').then((m) => ({ default: m.InvestorOnePagerPage })));
+const WalletPage = lazy(() => import('./pages/WalletPage').then((m) => ({ default: m.WalletPage })));
+const AIWorkforcePage = lazy(() => import('./pages/AIWorkforcePage').then((m) => ({ default: m.AIWorkforcePage })));
+const OmniAdGrowthPage = lazy(() => import('./pages/OmniAdGrowthPage').then((m) => ({ default: m.OmniAdGrowthPage })));
+const ExchangePage = lazy(() => import('./pages/ExchangePage').then((m) => ({ default: m.ExchangePage })));
+const ReferralHubPage = lazy(() => import('./pages/ReferralHubPage').then((m) => ({ default: m.ReferralHubPage })));
+const ProjectsFundingPage = lazy(() => import('./pages/ProjectsFundingPage').then((m) => ({ default: m.ProjectsFundingPage })));
+const GeneralMarketplacePage = lazy(() => import('./pages/GeneralMarketplacePage').then((m) => ({ default: m.GeneralMarketplacePage })));
+const AutonomousGrowthMafiaPage = lazy(() => import('./pages/AutonomousGrowthMafiaPage').then((m) => ({ default: m.AutonomousGrowthMafiaPage })));
+const GrowthIntelligencePage = lazy(() => import('./pages/GrowthIntelligencePage').then((m) => ({ default: m.GrowthIntelligencePage })));
+const GlobalDealRoomPage = lazy(() => import('./pages/GlobalDealRoomPage').then((m) => ({ default: m.GlobalDealRoomPage })));
+const GlobalGovernanceInstitutePage = lazy(() => import('./pages/GlobalGovernanceInstitutePage').then((m) => ({ default: m.GlobalGovernanceInstitutePage })));
+const GlobalPolicyObservatoryPage = lazy(() => import('./pages/GlobalPolicyObservatoryPage').then((m) => ({ default: m.GlobalPolicyObservatoryPage })));
+const AINewsCentrePage = lazy(() => import('./pages/AINewsCentrePage').then((m) => ({ default: m.AINewsCentrePage })));
+const ExplainerStudioPage = lazy(() => import('./pages/ExplainerStudioPage').then((m) => ({ default: m.ExplainerStudioPage })));
+const GlobalYouthFlagshipPage = lazy(() => import('./pages/GlobalYouthFlagshipPage').then((m) => ({ default: m.GlobalYouthFlagshipPage })));
+const FutureTechAcademyPage = lazy(() => import('./pages/FutureTechAcademyPage').then((m) => ({ default: m.FutureTechAcademyPage })));
+const AegisNexusCommandPage = lazy(() => import('./pages/AegisNexusCommandPage').then((m) => ({ default: m.AegisNexusCommandPage })));
+const ExpoverseUniversePage = lazy(() => import('./pages/expoverse/ExpoverseUniversePage').then((m) => ({ default: m.ExpoverseUniversePage })));
+const ExpoverseOwnerCommandPage = lazy(() => import('./pages/expoverse/ExpoverseOwnerCommandPage').then((m) => ({ default: m.ExpoverseOwnerCommandPage })));
+import { EXHIBITION_CITIES } from './data/expoverseCatalog';
+
+const PageLoadingFallback: React.FC = () => (
+  <div className="min-h-[60vh] flex items-center justify-center bg-[#07090F] px-4">
+    <div className="flex flex-col items-center gap-3 text-center">
+      <div className="w-8 h-8 rounded-full border-2 border-[#FFD700] border-t-transparent animate-spin" />
+      <p className="text-xs font-mono uppercase tracking-widest text-slate-400">
+        Loading Module...
+      </p>
+    </div>
+  </div>
+);
 
 function AppContent() {
   const { isAdmin } = useEcosystem();
@@ -276,6 +291,44 @@ function AppContent() {
         navigateTo('children-ai');
         return;
       }
+      if (
+        window.location.pathname === '/future-academy' ||
+        window.location.pathname === '/future-tech-academy' ||
+        window.location.pathname === '/certification-academy'
+      ) {
+        navigateTo('future-academy');
+        return;
+      }
+
+      if (window.location.pathname === '/aegis-nexus') {
+        navigateTo('aegis-nexus');
+        return;
+      }
+
+      if (window.location.pathname === '/expoverse' || window.location.pathname === '/expo') {
+        navigateTo('expoverse');
+        return;
+      }
+      if (window.location.pathname === '/expoverse-cities') {
+        navigateTo('expoverse-cities');
+        return;
+      }
+      if (window.location.pathname === '/expoverse-exhibitor') {
+        navigateTo('expoverse-exhibitor');
+        return;
+      }
+      if (window.location.pathname === '/expoverse-events') {
+        navigateTo('expoverse-events');
+        return;
+      }
+      if (window.location.pathname === '/expoverse-sponsors') {
+        navigateTo('expoverse-sponsors');
+        return;
+      }
+      if (window.location.pathname === '/expoverse-owner') {
+        navigateTo('expoverse-owner');
+        return;
+      }
 
       const hash = window.location.hash.replace('#', '');
       if (hash) {
@@ -293,6 +346,8 @@ function AppContent() {
           navigateTo('tv-watch');
         } else if (hash === 'admin') {
           navigateTo('admin');
+        } else if (hash === 'aegis-nexus') {
+          navigateTo('aegis-nexus');
         } else if (hash === 'deal-room' || hash === 'funding-exchange' || hash === 'deals') {
           navigateTo('deal-room');
         } else if (hash === 'observatory' || hash === 'policy-observatory' || hash === 'policy') {
@@ -328,9 +383,11 @@ function AppContent() {
           'mindhive-v20', 'social-hive', 'mindhive-v22', 'v22', 'kcx', 'gka', 'havc',
           'nova-protocol', 'nova', 'm2m-ore', 'm2m', 'leads-dashboard', 'leads', 'growth-intelligence', 'growth-os', 'solution-factory',
           'news-centre', 'banner-spotlight-admin', 'explainer-studio', 'explainer-admin',
-          'nyaie', 'youth-ai', 'africa-youth-ai', 'intl-youth-ai', 'children-ai'
+          'nyaie', 'youth-ai', 'africa-youth-ai', 'intl-youth-ai', 'children-ai',
+          'future-academy', 'future-tech-academy', 'certification-academy',
+          'expoverse', 'expo', 'expoverse-cities', 'expoverse-exhibitor', 'expoverse-events', 'expoverse-sponsors', 'expoverse-owner'
         ].includes(hash)) {
-          navigateTo(hash === 'library' ? 'ebooks' : (hash === 'mafia' ? 'growth-mafia' : (hash === 'aurum' ? 'aurum-colony' : (hash === 'mind-hive' ? 'genesis' : (hash === 'v22' ? 'mindhive-v22' : (hash === 'nova' ? 'nova-protocol' : (hash === 'm2m' ? 'm2m-ore' : (hash === 'leads' ? 'leads-dashboard' : (hash === 'growth-os' ? 'growth-intelligence' : (hash === 'youth-ai' ? 'nyaie' : hash))))))))));
+          navigateTo(hash === 'library' ? 'ebooks' : (hash === 'mafia' ? 'growth-mafia' : (hash === 'aurum' ? 'aurum-colony' : (hash === 'mind-hive' ? 'genesis' : (hash === 'v22' ? 'mindhive-v22' : (hash === 'nova' ? 'nova-protocol' : (hash === 'm2m' ? 'm2m-ore' : (hash === 'leads' ? 'leads-dashboard' : (hash === 'growth-os' ? 'growth-intelligence' : (hash === 'youth-ai' ? 'nyaie' : ((hash === 'future-tech-academy' || hash === 'certification-academy') ? 'future-academy' : (hash === 'expo' ? 'expoverse' : hash))))))))))));
         }
       }
 
@@ -388,17 +445,29 @@ function AppContent() {
 
   // If in pure iframe embed mode:
   if (currentPage === 'embed-tutor') {
-    return <TutorEmbedPage tutorId={selectedTutorId} />;
+    return (
+      <Suspense fallback={<PageLoadingFallback />}>
+        <TutorEmbedPage tutorId={selectedTutorId} />
+      </Suspense>
+    );
   }
 
   return (
     <DeviceViewportFrame>
-      <div className="min-h-screen text-slate-100 flex flex-col font-sans relative bg-[#07090F]">
+      <div className="min-h-screen text-slate-100 flex flex-col font-sans relative bg-[#07090F] overflow-x-hidden">
       {/* Dynamic Animated Canvas & Video Ambience Background (inner workspace pages) */}
-      {currentPage !== 'home' && <AmbienceBackground />}
+      {currentPage !== 'home' && (
+        <Suspense fallback={null}>
+          <AmbienceBackground />
+        </Suspense>
+      )}
 
       {/* Top Autonomous Live Breaking Video News & Headlines Header (inner pages) */}
-      {currentPage !== 'home' && <BaaLiveNewsHeader onNavigate={handleNav} />}
+      {currentPage !== 'home' && (
+        <Suspense fallback={null}>
+          <BaaLiveNewsHeader onNavigate={handleNav} />
+        </Suspense>
+      )}
 
       <Navbar
         currentPage={currentPage}
@@ -412,12 +481,21 @@ function AppContent() {
       )}
 
       {/* Universal Sub-Header Navigation Bar (inner pages) */}
-      {currentPage !== 'home' && <UniversalPageNavigator />}
+      {currentPage !== 'home' && (
+        <Suspense fallback={null}>
+          <UniversalPageNavigator />
+        </Suspense>
+      )}
 
       {/* Real-Time BaaCoin Mining Telemetry Marquee Ticker (inner pages) */}
-      {currentPage !== 'home' && <BaaMiningLiveTicker onNavigate={handleNav} />}
+      {currentPage !== 'home' && (
+        <Suspense fallback={null}>
+          <BaaMiningLiveTicker onNavigate={handleNav} />
+        </Suspense>
+      )}
 
-      <main className="flex-1">
+      <main className="flex-1 min-w-0 w-full">
+        <Suspense fallback={<PageLoadingFallback />}>
         {currentPage === 'home' && (
           <HomePage
             setCurrentPage={handleNav}
@@ -464,6 +542,49 @@ function AppContent() {
           <AcademyPage
             onSelectCourse={handleSelectCourse}
           />
+        )}
+
+        {currentPage === 'future-academy' && (
+          <FutureTechAcademyPage
+            onNavigateEcosystem={handleNav}
+            onOpenAdminLogin={() => setIsAdminModalOpen(true)}
+          />
+        )}
+
+        {(currentPage === 'expoverse' ||
+          currentPage === 'expoverse-cities' ||
+          currentPage === 'expoverse-exhibitor' ||
+          currentPage === 'expoverse-events' ||
+          currentPage === 'expoverse-sponsors') && (
+          <ExpoverseUniversePage
+            initialTab={
+              currentPage === 'expoverse-cities'
+                ? 'cities'
+                : currentPage === 'expoverse-exhibitor'
+                ? 'exhibitor'
+                : currentPage === 'expoverse-events'
+                ? 'events'
+                : currentPage === 'expoverse-sponsors'
+                ? 'sponsors'
+                : 'entrance'
+            }
+            onNavigateEcosystem={handleNav}
+          />
+        )}
+
+        {currentPage === 'expoverse-owner' && (
+          isAdmin ? (
+            <ExpoverseOwnerCommandPage
+              cities={EXHIBITION_CITIES}
+              onBack={() => handleNav('expoverse')}
+            />
+          ) : (
+            <AdminGate
+              targetFeatureName="BAA EXPOVERSE — Private Owner Command Centre"
+              onBackToPublic={() => handleNav('expoverse')}
+              onSuccess={() => handleNav('expoverse-owner')}
+            />
+          )
         )}
 
         {currentPage === 'course-detail' && (
@@ -849,6 +970,18 @@ function AppContent() {
           )
         )}
 
+        {currentPage === 'aegis-nexus' && (
+          isAdmin ? (
+            <AegisNexusCommandPage onBack={() => handleNav('admin')} />
+          ) : (
+            <AdminGate
+              targetFeatureName="AEGIS NEXUS — Restricted Cyber Defence Command"
+              onBackToPublic={() => handleNav('academy')}
+              onSuccess={() => handleNav('aegis-nexus')}
+            />
+          )
+        )}
+
         {currentPage === 'free' && (
           <FreePage
             onNavigateToAcademy={() => handleNav('academy')}
@@ -863,6 +996,7 @@ function AppContent() {
         {/* BAA AI Explainer Theater & Multi-Currency Checkout Modals */}
         <ExplainerTheaterModal />
         <GlobalCheckoutModal />
+        </Suspense>
       </main>
 
       <Footer
@@ -876,17 +1010,19 @@ function AppContent() {
         onSuccess={() => handleNav('admin')}
       />
 
-      {/* Floating Device View Mode Switcher (inner pages) */}
-      {currentPage !== 'home' && <ViewModeSwitcherBar />}
+      <Suspense fallback={null}>
+        {/* Floating Device View Mode Switcher (inner pages) */}
+        {currentPage !== 'home' && <ViewModeSwitcherBar />}
 
-      {/* Floating Quick Navigation Dock on inner pages */}
-      {currentPage !== 'home' && <FloatingNavDock />}
+        {/* Floating Quick Navigation Dock on inner pages */}
+        {currentPage !== 'home' && <FloatingNavDock />}
 
-      {/* Searchable All Pages Directory Modal */}
-      <AllPagesDirectoryModal />
+        {/* Searchable All Pages Directory Modal */}
+        <AllPagesDirectoryModal />
 
-      {/* Computer Smart Reading Assistant Companion Console */}
-      {currentPage !== 'home' && <ComputerSmartReadingAssistant />}
+        {/* Computer Smart Reading Assistant Companion Console */}
+        {currentPage !== 'home' && <ComputerSmartReadingAssistant />}
+      </Suspense>
     </div>
     </DeviceViewportFrame>
   );

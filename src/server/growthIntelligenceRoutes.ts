@@ -22,6 +22,7 @@ import {
   RevenueTargetRecord
 } from '../types/growthIntelligence';
 import { INITIAL_GROWTH_INTELLIGENCE_STATE } from '../data/growthIntelligenceInitialState';
+import { extractVerifiedAdmin, isAdminAccessKeyConfigured, requireAdminAuth } from './adminAuthHelper';
 
 const PRIMARY_DATA_DIR = '/data';
 const FALLBACK_DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -131,23 +132,21 @@ function probeIntegrations(): GrowthIntegrationProbe[] {
     {
       id: 'admin_auth',
       name: 'Server Admin Route Guard',
-      status: 'connected',
-      detail: hasAdminKey
-        ? 'ADMIN_ACCESS_KEY enforced via x-admin-access-key header.'
-        : 'Server validation & governance guard active (set ADMIN_ACCESS_KEY in .env to lock mutations).',
+      status: isAdminAccessKeyConfigured() ? 'connected' : 'not_configured',
+      detail: isAdminAccessKeyConfigured()
+        ? 'ADMIN_ACCESS_KEY enforced via signed Bearer administrator sessions.'
+        : 'Fail-closed guard active: all administrative mutations locked until ADMIN_ACCESS_KEY is set on the server.',
       lastCheckedAt: now
     }
   ];
 }
 
 function verifyAdminRequest(req: Request, res: Response): boolean {
-  const configuredKey = process.env.ADMIN_ACCESS_KEY;
-  if (!configuredKey) return true;
-  const provided = req.header('x-admin-access-key');
-  if (provided && provided === configuredKey) return true;
+  const verified = extractVerifiedAdmin(req);
+  if (verified) return true;
   res.status(401).json({
     success: false,
-    error: 'Unauthorized: valid x-admin-access-key header required for this admin mutation.'
+    error: 'Unauthorized: valid server-signed administrator Authorization Bearer session required.'
   });
   return false;
 }
@@ -325,20 +324,44 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
     }, 1500);
   }
 
-  // GET full Growth OS state + live integration probes + derived metrics
-  app.get('/api/growth-os/state', (_req: Request, res: Response) => {
+  // GET full Growth OS state + live integration probes + derived metrics (PII redacted for non-admin requests)
+  app.get('/api/growth-os/state', (req: Request, res: Response) => {
     const state = loadState();
     state.integrations = probeIntegrations();
     saveState(state);
+    const isVerifiedAdmin = Boolean(extractVerifiedAdmin(req));
+    if (isVerifiedAdmin) {
+      return res.json({
+        success: true,
+        state,
+        metrics: computeVerifiedMetrics(state)
+      });
+    }
+    const sanitizedState: GrowthIntelligenceState = {
+      ...state,
+      crmLeads: state.crmLeads.map((l) => ({
+        ...l,
+        email: l.email ? '[admin-protected]' : null,
+        phoneWhatsapp: l.phoneWhatsapp ? '[admin-protected]' : null
+      })),
+      outreachQueue: state.outreachQueue.map((o) => ({
+        ...o,
+        messageBody: '[Sign in as Admin to inspect outreach drafts]'
+      })),
+      policy: {
+        ...state.policy,
+        suppressionList: []
+      }
+    };
     res.json({
       success: true,
-      state,
+      state: sanitizedState,
       metrics: computeVerifiedMetrics(state)
     });
   });
 
   // POST reset to clean verified baseline
-  app.post('/api/growth-os/reset', (req: Request, res: Response) => {
+  app.post('/api/growth-os/reset', requireAdminAuth, (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const fresh = cloneInitialState();
     fresh.integrations = probeIntegrations();
@@ -348,7 +371,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
   });
 
   // MODULE 2: Autonomous Market Hunter
-  app.post('/api/growth-os/hunters/market', async (req: Request, res: Response) => {
+  app.post('/api/growth-os/hunters/market', requireAdminAuth, async (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     if (state.policy.emergencyPause) {
@@ -393,7 +416,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
   });
 
   // MODULE 3: B2C Student Hunter (consent-first, zero private database scraping)
-  app.post('/api/growth-os/hunters/b2c', (req: Request, res: Response) => {
+  app.post('/api/growth-os/hunters/b2c', requireAdminAuth, (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     if (state.policy.emergencyPause) {
@@ -462,7 +485,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
   });
 
   // MODULE 4: B2B Institution Hunter
-  app.post('/api/growth-os/hunters/b2b', (req: Request, res: Response) => {
+  app.post('/api/growth-os/hunters/b2b', requireAdminAuth, (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     if (state.policy.emergencyPause) {
@@ -548,7 +571,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
   });
 
   // MODULE 5: Shared CRM Updates (Stage, Suppression/Opt-out, Follow-up)
-  app.patch('/api/growth-os/crm/leads/:id', (req: Request, res: Response) => {
+  app.patch('/api/growth-os/crm/leads/:id', requireAdminAuth, (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     const lead = state.crmLeads.find((l) => l.id === req.params.id);
@@ -576,7 +599,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
   });
 
   // MODULE 6: AI Outreach Commander (Generate Draft & Dispatch with Approval + Limits)
-  app.post('/api/growth-os/outreach/generate', async (req: Request, res: Response) => {
+  app.post('/api/growth-os/outreach/generate', requireAdminAuth, async (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     const lead = state.crmLeads.find((l) => l.id === req.body?.leadId);
@@ -618,7 +641,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
     res.json({ success: true, outreach: item, state, metrics: computeVerifiedMetrics(state) });
   });
 
-  app.post('/api/growth-os/outreach/:id/dispatch', (req: Request, res: Response) => {
+  app.post('/api/growth-os/outreach/:id/dispatch', requireAdminAuth, (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     if (state.policy.emergencyPause) {
@@ -673,7 +696,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
   });
 
   // MODULE 7: AI Marketing Factory (10 Agents + 30-Day Calendar)
-  app.post('/api/growth-os/marketing/generate', async (req: Request, res: Response) => {
+  app.post('/api/growth-os/marketing/generate', requireAdminAuth, async (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     const agentRole = (req.body?.agentRole as MarketingAgentRole) || 'Content Creator';
@@ -709,7 +732,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
     res.json({ success: true, asset, state, metrics: computeVerifiedMetrics(state) });
   });
 
-  app.post('/api/growth-os/marketing/:id/approve', (req: Request, res: Response) => {
+  app.post('/api/growth-os/marketing/:id/approve', requireAdminAuth, (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     const asset = state.marketingAssets.find((a) => a.id === req.params.id);
@@ -730,7 +753,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
   });
 
   // MODULE 8: Broadcasting Command Centre
-  app.post('/api/growth-os/broadcasts/create', (req: Request, res: Response) => {
+  app.post('/api/growth-os/broadcasts/create', requireAdminAuth, (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     const title = String(req.body?.title || '').trim();
@@ -772,7 +795,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
     res.json({ success: true, campaign, state, metrics: computeVerifiedMetrics(state) });
   });
 
-  app.post('/api/growth-os/broadcasts/:id/execute', (req: Request, res: Response) => {
+  app.post('/api/growth-os/broadcasts/:id/execute', requireAdminAuth, (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     if (state.policy.emergencyPause) {
@@ -805,7 +828,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
   });
 
   // MODULE 9: Institutional Partnership Engine (Human Approval Mandatory for Contracts)
-  app.patch('/api/growth-os/partnerships/:id', (req: Request, res: Response) => {
+  app.patch('/api/growth-os/partnerships/:id', requireAdminAuth, (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     const partner = state.institutionalPartners.find((p) => p.id === req.params.id);
@@ -834,7 +857,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
   });
 
   // MODULE 10: Three Autonomous Strategic Action Agents + AI Recommended Selector
-  app.post('/api/growth-os/strategies/select', (req: Request, res: Response) => {
+  app.post('/api/growth-os/strategies/select', requireAdminAuth, (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     const tier = req.body?.tier as 'Conservative' | 'Base Case' | 'Ambitious';
@@ -851,7 +874,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
   });
 
   // MODULE 11: Revenue Goal Intelligence (Verified Transactions & Targets)
-  app.patch('/api/growth-os/revenue/targets', (req: Request, res: Response) => {
+  app.patch('/api/growth-os/revenue/targets', requireAdminAuth, (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     const period = req.body?.period as RevenueTargetRecord['period'];
@@ -868,7 +891,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
     res.json({ success: true, state, metrics: computeVerifiedMetrics(state) });
   });
 
-  app.post('/api/growth-os/revenue/verify-transaction', (req: Request, res: Response) => {
+  app.post('/api/growth-os/revenue/verify-transaction', requireAdminAuth, (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     const amountUsd = Number(req.body?.amountUsd);
@@ -900,7 +923,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
   });
 
   // MODULE 12: AI Course Demand & Creation (Human Review Mandatory Before Publish)
-  app.post('/api/growth-os/courses/generate', async (req: Request, res: Response) => {
+  app.post('/api/growth-os/courses/generate', requireAdminAuth, async (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     const title = String(req.body?.title || '').trim();
@@ -943,7 +966,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
     res.json({ success: true, courseDraft: draft, state, metrics: computeVerifiedMetrics(state) });
   });
 
-  app.post('/api/growth-os/courses/:id/review', (req: Request, res: Response) => {
+  app.post('/api/growth-os/courses/:id/review', requireAdminAuth, (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     const draft = state.courseDrafts.find((c) => c.id === req.params.id);
@@ -968,7 +991,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
   });
 
   // MODULE 13: Student Retention Engine
-  app.post('/api/growth-os/retention/nudge', (req: Request, res: Response) => {
+  app.post('/api/growth-os/retention/nudge', requireAdminAuth, (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     if (state.policy.emergencyPause) {
@@ -988,7 +1011,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
   });
 
   // MODULE 14: Chief Growth Agent Orchestrator (Persistent Task Queue + Executive Report)
-  app.post('/api/growth-os/chief-agent/orchestrate', async (req: Request, res: Response) => {
+  app.post('/api/growth-os/chief-agent/orchestrate', requireAdminAuth, async (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
     if (state.policy.emergencyPause) {
@@ -1035,7 +1058,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
   });
 
   // MODULE 15: Administrator Autonomy & Safety Controls
-  app.patch('/api/growth-os/controls', (req: Request, res: Response) => {
+  app.patch('/api/growth-os/controls', requireAdminAuth, (req: Request, res: Response) => {
     if (!verifyAdminRequest(req, res)) return;
     const state = loadState();
 
@@ -1073,7 +1096,7 @@ export function registerGrowthIntelligenceRoutes(app: Express): void {
   });
 
   // MODULE 16: Webhook & Event Ingestion + Background Jobs Inspector
-  app.post('/api/growth-os/webhooks/events', (req: Request, res: Response) => {
+  app.post('/api/growth-os/webhooks/events', requireAdminAuth, (req: Request, res: Response) => {
     const state = loadState();
     const source = (req.body?.source || 'website_form') as 'paystack' | 'whatsapp_cloud' | 'email_provider' | 'website_form';
     const eventType = String(req.body?.eventType || 'custom.event').trim();

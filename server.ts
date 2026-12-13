@@ -22,6 +22,7 @@ import { registerDealRoomRoutes } from './src/server/dealRoomRoutes';
 import { registerNyaieRoutes } from './src/server/nyaieRoutes';
 import { registerFutureTechAcademyRoutes } from './src/server/futureTechAcademyRoutes';
 import { registerExpoverseRoutes } from './src/server/expoverseRoutes';
+import { registerGdixRoutes } from './src/server/gdixRoutes';
 import {
   isPaystackConfigured,
   requireAdminAuth,
@@ -1162,6 +1163,8 @@ registerFutureTechAcademyRoutes(app);
 
 // Register BAA EXPOVERSE Global Exhibition Ecosystem Routes
 registerExpoverseRoutes(app);
+
+registerGdixRoutes(app);
 
 // AI-powered course thumbnail generator endpoint (Admin / Owner protected)
 app.post('/api/generate-thumbnail', requireAdminAuth, async (req: Request, res: Response) => {

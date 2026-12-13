@@ -110,6 +110,16 @@ export const ALL_PAGES: PageMetadata[] = [
     iconName: 'Handshake'
   },
   {
+    id: 'gdix',
+    title: 'BAA G-DIX — Global Data & Intelligence Exchange',
+    shortTitle: 'G-DIX Exchange',
+    category: 'ai_autonomous',
+    categoryLabel: 'Global Data Economy',
+    description: 'Authorized African market intelligence (AMIN), enterprise research commissions, AI training datasets, subscriptions & Enterprise Data API.',
+    iconName: 'Database',
+    badge: 'G-DIX'
+  },
+  {
     id: 'nyaie',
     title: 'NYAIE — Nigeria & Global Youth AI Engineering Flagship',
     shortTitle: 'NYAIE Youth AI',
@@ -610,6 +620,17 @@ export const ALL_PAGES: PageMetadata[] = [
     badge: 'OWNER'
   },
   {
+    id: 'gdix-command',
+    title: 'BAA G-DIX — Global Data Economic Command Centre',
+    shortTitle: 'G-DIX Command',
+    category: 'admin_command',
+    categoryLabel: 'Admin & Governance',
+    description: 'Restricted Owner control over G-DIX Rights Registry, Privacy Firewall, Refinery, Buyer-Hunting Legions, Enterprise API Keys & Revenue Ledger.',
+    iconName: 'Shield',
+    adminOnly: true,
+    badge: 'G-DIX CMD'
+  },
+  {
     id: 'banner-spotlight-admin',
     title: 'Homepage Banners & AI News Editorial Studio',
     shortTitle: 'Banner & News Studio',
@@ -806,6 +827,8 @@ export const NavigationProvider: React.FC<{
     if (page === 'future-tech-academy' || page === 'certification-academy' || page === 'future-academy') targetPage = 'future-academy';
     if (page === 'expo' || page === 'expoverse-universe' || page === 'expoverse') targetPage = 'expoverse';
     if (page === 'global-summits' || page === 'global-exhibitions' || page === 'expoverse-programmes') targetPage = 'expoverse-programmes';
+    if (page === 'g-dix' || page === 'amin' || page === 'data-exchange' || page === 'gdix') targetPage = 'gdix';
+    if (page === 'gdix-owner' || page === 'gdix-command') targetPage = 'gdix-command';
     if (targetPage === currentPage) return;
 
     setCurrentPage(targetPage);

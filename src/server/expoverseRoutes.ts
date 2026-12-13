@@ -72,6 +72,7 @@ import {
   runProgrammeAmbassadorChat,
   runProgrammeIntelligenceAgent
 } from './expoverseAgents';
+import { registerExpoverseAcquisitionRoutes } from './expoverseAcquisitionRoutes';
 import type {
   CityCategoryId,
   ExhibitionBooth,
@@ -1362,4 +1363,7 @@ export function registerExpoverseRoutes(app: Express): void {
     }
     return res.status(200).json({ success: true, backupPath: backup.backupPath });
   });
+
+  // 10. PHASE 2 GLOBAL OPPORTUNITY & ACQUISITION INTELLIGENCE ROUTES
+  registerExpoverseAcquisitionRoutes(app);
 }

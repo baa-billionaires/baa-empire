@@ -142,6 +142,11 @@ export const Footer: React.FC<FooterProps> = ({ setCurrentPage, openAdminModal }
                 </button>
               </li>
               <li>
+                <button onClick={() => setCurrentPage('gdix')} className="hover:text-white text-[#FFD700] font-semibold transition">
+                  BAA G-DIX (Data Exchange &amp; AMIN)
+                </button>
+              </li>
+              <li>
                 <button onClick={() => setCurrentPage('ebooks')} className="hover:text-white transition">
                   50 Ebooks Catalog
                 </button>

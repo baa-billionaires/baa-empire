@@ -39,7 +39,8 @@ import {
   Wrench,
   Code2,
   Share2,
-  Activity
+  Activity,
+  Database
 } from 'lucide-react';
 import { useAmbience } from '../context/AmbienceContext';
 import { ViewModeSwitcherBar } from './viewmodes/ViewModeSwitcherBar';
@@ -69,6 +70,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navLinks = [
     { id: 'home', label: 'Home', icon: Compass },
     { id: 'expoverse', label: 'BAA EXPOVERSE (12 Cities)', icon: Globe2, badge: 'UNIVERSE' },
+    { id: 'gdix', label: 'BAA G-DIX (Data Exchange)', icon: Database, badge: 'G-DIX' },
     { id: 'future-academy', label: 'Future Tech Academy (6 Schools)', icon: GraduationCap, badge: '30 CERTS' },
     { id: 'nyaie', label: 'NYAIE · Youth AI Flagship', icon: GraduationCap, badge: 'FLAGSHIP' },
     { id: 'children-ai', label: 'Children AI Safe Portal (6–17)', icon: Shield, badge: 'GUARDIAN' },
@@ -109,6 +111,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const desktopPrimaryLinks = [
     { id: 'home', label: 'Home' },
     { id: 'expoverse', label: 'EXPOVERSE' },
+    { id: 'gdix', label: 'G-DIX' },
     { id: 'nyaie', label: 'Youth AI · NYAIE' },
     { id: 'academy', label: 'Courses' },
     { id: 'explainer-studio', label: 'Explainers' },
@@ -405,6 +408,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     <span>🌐</span>
                     <span>EXPOVERSE Owner Command</span>
+                  </button>
+                  <button
+                    onClick={() => handleNav('gdix-command')}
+                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-zinc-900 text-[#38BDF8] transition flex items-center gap-2"
+                  >
+                    <span>📊</span>
+                    <span>G-DIX Economic Command</span>
                   </button>
                   <button
                     onClick={() => handleNav('banner-spotlight-admin')}

@@ -159,6 +159,10 @@ function getDb(): DatabaseSync {
   return db;
 }
 
+export function getExpoverseDb(): DatabaseSync {
+  return getDb();
+}
+
 function initSchemaAndSeed(db: DatabaseSync): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS expoverse_packages (

@@ -35,6 +35,7 @@ import {
   GlobalProgrammesDirectorySection
 } from '../../components/expoverse/ExpoverseGlobalProgrammesSection';
 import { ExpoverseExhibitorPortal } from './ExpoverseExhibitorPortal';
+import { ExpoverseParticipantHubSection } from '../../components/expoverse/ExpoverseParticipantHubSection';
 import type {
   BoothMeetingBooking,
   CityCategoryId,
@@ -1963,6 +1964,8 @@ export const ExpoverseUniversePage: React.FC<ExpoverseUniversePageProps> = ({
               </div>
             </div>
           )}
+
+          <ExpoverseParticipantHubSection onOpenProgramme={(slug) => openProgramme(slug)} />
         </div>
       )}
     </div>

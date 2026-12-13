@@ -16,8 +16,10 @@ import {
   RefreshCw,
   ShieldCheck,
   Sliders,
+  Sparkles,
   XCircle
 } from 'lucide-react';
+import { ExpoverseAcquisitionCommandSection } from '../../components/expoverse/ExpoverseAcquisitionCommandSection';
 import { getAdminAuthHeaders } from '../../lib/adminSession';
 import type {
   ExhibitionBooth,
@@ -91,7 +93,14 @@ interface ExpoverseOwnerCommandPageProps {
   onBack: () => void;
 }
 
-type OwnerTab = 'moderation' | 'programmes' | 'legions' | 'pricing' | 'events_sponsors' | 'revenue_vitalis';
+type OwnerTab =
+  | 'acquisition'
+  | 'moderation'
+  | 'programmes'
+  | 'legions'
+  | 'pricing'
+  | 'events_sponsors'
+  | 'revenue_vitalis';
 
 export const ExpoverseOwnerCommandPage: React.FC<ExpoverseOwnerCommandPageProps> = ({ cities, onBack }) => {
   const [activeTab, setActiveTab] = useState<OwnerTab>('programmes');
@@ -456,6 +465,7 @@ export const ExpoverseOwnerCommandPage: React.FC<ExpoverseOwnerCommandPageProps>
         {/* Sub-Navigation */}
         <div className="flex flex-wrap gap-2 border-b border-[#1E273B] pb-3">
           {[
+            { id: 'acquisition' as OwnerTab, label: 'Global Acquisition Intelligence (6 Agents)', icon: Sparkles },
             { id: 'programmes' as OwnerTab, label: `Global Programmes (${snapshot?.globalProgrammes?.length || 24})`, icon: Globe2 },
             { id: 'moderation' as OwnerTab, label: 'Booth Moderation & Exhibitors', icon: FileCheck2 },
             { id: 'legions' as OwnerTab, label: '15 AI Legions & Approvals', icon: Bot },
@@ -1332,6 +1342,14 @@ export const ExpoverseOwnerCommandPage: React.FC<ExpoverseOwnerCommandPageProps>
               </div>
             </div>
           </div>
+        )}
+
+        {/* TAB: GLOBAL OPPORTUNITY & ACQUISITION INTELLIGENCE (PHASE 2) */}
+        {activeTab === 'acquisition' && snapshot && (
+          <ExpoverseAcquisitionCommandSection
+            programmes={snapshot.globalProgrammes || []}
+            onRefreshParent={loadOwnerData}
+          />
         )}
       </div>
     </div>

@@ -95,6 +95,8 @@ const FutureTechAcademyPage = lazy(() => import('./pages/FutureTechAcademyPage')
 const AegisNexusCommandPage = lazy(() => import('./pages/AegisNexusCommandPage').then((m) => ({ default: m.AegisNexusCommandPage })));
 const ExpoverseUniversePage = lazy(() => import('./pages/expoverse/ExpoverseUniversePage').then((m) => ({ default: m.ExpoverseUniversePage })));
 const ExpoverseOwnerCommandPage = lazy(() => import('./pages/expoverse/ExpoverseOwnerCommandPage').then((m) => ({ default: m.ExpoverseOwnerCommandPage })));
+const GdixExchangePage = lazy(() => import('./pages/gdix/GdixExchangePage').then((m) => ({ default: m.GdixExchangePage })));
+const GdixCommandPage = lazy(() => import('./pages/gdix/GdixCommandPage').then((m) => ({ default: m.GdixCommandPage })));
 import { EXHIBITION_CITIES } from './data/expoverseCatalog';
 
 const PageLoadingFallback: React.FC = () => (
@@ -344,6 +346,14 @@ function AppContent() {
       if (window.location.pathname === '/expoverse-owner') {
         setSelectedProgrammeSlug(undefined);
         navigateTo('expoverse-owner');
+        return;
+      }
+      if (window.location.pathname === '/gdix' || window.location.pathname === '/amin') {
+        navigateTo('gdix');
+        return;
+      }
+      if (window.location.pathname === '/gdix-command' || window.location.pathname === '/gdix-owner') {
+        navigateTo('gdix-command');
         return;
       }
 
@@ -614,6 +624,25 @@ function AppContent() {
               targetFeatureName="BAA EXPOVERSE — Private Owner Command Centre"
               onBackToPublic={() => handleNav('expoverse')}
               onSuccess={() => handleNav('expoverse-owner')}
+            />
+          )
+        )}
+
+        {currentPage === 'gdix' && (
+          <GdixExchangePage isAdmin={isAdmin} onNavigate={handleNav} />
+        )}
+
+        {currentPage === 'gdix-command' && (
+          isAdmin ? (
+            <GdixCommandPage
+              onBack={() => handleNav('admin')}
+              onOpenExchange={() => handleNav('gdix')}
+            />
+          ) : (
+            <AdminGate
+              targetFeatureName="BAA G-DIX — Global Data Economic Command Centre"
+              onBackToPublic={() => handleNav('gdix')}
+              onSuccess={() => handleNav('gdix-command')}
             />
           )
         )}
